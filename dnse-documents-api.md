@@ -1,8 +1,10 @@
 # DNSEClientV2 API Documentation
 
-Tài liệu này mô tả **thực tế** class `DNSEClientV2` (`dnse_auto_bot/client.py`) sau khi đối chiếu toàn bộ surface của `dnse/api` + `dnse/websocket` và chạy live với `.env` (`api-key` / `secret-key`).
+Tài liệu này mô tả **thực tế** class `DNSEClientV2` (`dnse_auto_bot/sdk/client.py`) sau khi đối chiếu toàn bộ surface của `dnse/api` + `dnse/websocket` và chạy live với `.env` (`api-key` / `secret-key`).
 
 Ngày xác minh: **2026-08-04** · Account test: `0003863448` · Investor: `1000602800`
+
+Cập nhật gần đây (auto-bot): email OTP canonical, nested exchange TP/SL (`pnl-configs`), soft-fail orders/positions, `use_exchange_tp_sl`. Xem thêm [dnse_auto_bot_tutorial.md](dnse_auto_bot_tutorial.md).
 
 ---
 
@@ -22,7 +24,7 @@ Ngày xác minh: **2026-08-04** · Account test: `0003863448` · Investor: `1000
 
 | Nguồn | Tính năng | Trong DNSEClientV2 |
 |-------|-----------|--------------------|
-| `dnse.api.DNSEClient` | `get_accounts`, balances, loan packages, ppse, orders, order detail/history, executions, positions, position by id, close price, corporate actions, send OTP, trading token, post/put/cancel order, close position | Có |
+| `dnse.api.DNSEClient` | `get_accounts`, balances, loan packages, ppse, orders, order detail/history, executions, positions, position by id, **pnl-configs (TP/SL)**, close price, corporate actions, send OTP, trading token, post/put/cancel order, close position | Có |
 | `dnse.api.DNSEClient` | Market: instruments, secdef, trades/quotes/foreign, latest trade/quote, ohlc, working dates, lastest session, list care-by | Có (+ alias `get_trading_session`) |
 | `dnse.websocket.TradingClient` | trades, trade_extra, quotes, ohlc, ohlc_closed, sec_def, expected_price, foreign, market_index, estimated_market_index, session | Có |
 | `dnse.websocket.TradingClient` | order_event, position_event, broker_order, broker_position, orders, positions, account, unsubscribe, on, queue | Có |
@@ -171,6 +173,51 @@ Fields stock thực tế: `totalCash`, `availableCash`, `withdrawableCash`, …
 | `get_order_history(from_date, to_date, page_size, page_index)` | `{"accountNo", "data": [], "total", ...}` — date `YYYY-MM-DD` |
 | `get_corporate_action_history(...)` | `{"data": {"cashDividend": [], ...}, "pagination": {...}}` |
 | `get_positions(market_type="STOCK"\|"DERIVATIVE")` | `{"positions": []}` |
+
+**Auto-bot soft-fail:** `DerivativeTrading.get_orders(raise_on_error=False)` / `get_positions(raise_on_error=False)` trả `[]` khi HTTP ≥ 400 (không raise) — dùng trong `snapshot()` / reconcile để loop không chết vì API flake.
+
+### `get_pnl_configs_position` / `set_tp_sl_position` (exchange TP/SL)
+
+Endpoint (low-level `dnse.api` + V2):
+
+```text
+GET  /accounts/positions/{position_id}/pnl-configs?marketType=DERIVATIVE
+POST /accounts/positions/{position_id}/pnl-configs?marketType=DERIVATIVE
+```
+
+**Body nested OpenAPI (đã verify live route):**
+
+```json
+{
+  "takeProfit": {
+    "enabled": true,
+    "strategy": "DELTA_PRICE",
+    "deltaPrice": 10.0,
+    "orderMethod": "FASTEST",
+    "orderDeltaPrice": 0
+  },
+  "stopLoss": {
+    "enabled": true,
+    "strategy": "DELTA_PRICE",
+    "deltaPrice": 5.0,
+    "orderMethod": "FASTEST",
+    "orderDeltaPrice": 0
+  },
+  "trailingEnabled": false
+}
+```
+
+Helpers V2:
+
+| Method | Vai trò |
+|--------|---------|
+| `build_pnl_config_body(...)` | Absolute SL/TP + `entry_price` + `side` → `deltaPrice` dương |
+| `set_tp_sl_position(..., verify=True)` | POST rồi GET verify config ACTIVE |
+| `pnl_config_matches(...)` | So khớp expected vs GET response |
+
+Không có deal mở: POST/GET thường `404 RESOURCE_NOT_FOUND` (route OK). Set đầy đủ cần vị thế + token + ký quỹ.
+
+Facade: `DerivativeTrading.set_tp_sl_position` / `get_tp_sl_position` (token qua email OTP khi thiếu).
 
 ### `get_order_detail(order_id, ...)` / `get_execution_detail(order_id, ...)`
 
@@ -431,10 +478,10 @@ EMAIL_PASSWORD=your-app-password
 IMAP_HOST=imap.gmail.com
 IMAP_PORT=993
 
-# Tuỳ chọn
+# Tuỳ chọn debug
 # TRADING_OTP=123456
-# TRADING_TOKEN=...
 # PLACE_LIVE_ORDER=1
+# (Auto-bot không dùng TRADING_TOKEN / SKIP_TOKEN làm shortcut chính)
 ```
 
 ### 9.3. Các bước luồng đầy đủ
@@ -452,6 +499,7 @@ IMAP_PORT=993
 10. (tuỳ chọn) get_orders / get_order_detail / cancel_order
 ```
 
+**Phái sinh auto-bot:** bước 6–8 luôn chạy qua `ensure_trading_token()` / `TokenManager` (không seed `TRADING_TOKEN`). Sau fill: `set_tp_sl_position` nếu `use_exchange_tp_sl=true`.
 ### 9.4. Code khuyến nghị
 
 ```python
@@ -561,11 +609,16 @@ python examples/trading_flow_live_test.py
 | `examples/place_order_recommended.py` | Luồng OTP email → token → order |
 | `examples/trading_flow_live_test.py` | Place/modify/cancel + error matrix + balances |
 | `examples/trading_flow_results.json` | Kết quả trading flow gần nhất |
-| `dnse_auto_bot/examples/derivative_ema_strategy.py` | EMA auto-trade phái sinh (list FU → OHLC → OTP → place) |
+| `dnse_auto_bot/examples/derivative_ema_strategy.py` | EMA: OTP email, nested TP/SL preview, soft-fail, affordability |
 | `dnse_auto_bot/examples/derivative_ema_results.json` | Kết quả EMA derivative gần nhất |
-| `dnse_auto_bot/` | Package bot: `trading`, `bot`, `strategy`, `risk`, `runtime_helpers` |
-| `dnse_auto_bot/examples/derivative_auto_trade_bot.py` | Bot chuyên nghiệp (paper / live / smoke / forever) |
+| `dnse_auto_bot/` | Package: `sdk/`, `engine/`, `strategies/` (`ema`, `smc_lq_ob`, …) |
+| `dnse_auto_bot/examples/derivative_auto_trade_bot.py` | Bot engine (paper / live / smoke / forever) + exchange TP/SL |
+| `dnse_auto_bot/examples/smc_full_bot_example.py` | SMC LQ→OB đầy đủ + verify pipeline |
+| `dnse_auto_bot/examples/test_otp_email_token_flow.py` | Canonical OTP → trading token |
+| `dnse_auto_bot/examples/test_set_tp_sl_position.py` | Nested pnl-configs set + GET verify |
+| `dnse_auto_bot/examples/check_derivative_affordability.py` | qmax / ước margin các mã FU |
 | `dnse_auto_bot/examples/derivative_auto_trade_results.json` | Kết quả bot gần nhất |
+| `dnse_auto_bot_tutorial.md` | Hướng dẫn vận hành auto-bot |
 
 ```bash
 python examples/basic_usage.py
@@ -575,9 +628,9 @@ python examples/place_order_recommended.py
 python examples/trading_flow_live_test.py
 python dnse_auto_bot/examples/derivative_ema_strategy.py
 python dnse_auto_bot/examples/derivative_auto_trade_bot.py paper
+python dnse_auto_bot/examples/smc_full_bot_example.py verify
 python dnse_auto_bot/examples/derivative_auto_trade_bot.py smoke
 ```
-
 ---
 
 ## 10b. Phái sinh (DERIVATIVE / DVX / FIO)
@@ -591,9 +644,12 @@ Verified live (2026-08-04):
 | OHLC / loanPackages | `symbol=VN30F1M` (symbolType), `bar_type=DERIVATIVE` |
 | Giá | điểm chỉ số, tick **0.1**, lot **1** |
 | Helpers (V2) | `list_derivative_instruments`, `get_derivative_order_limits`, `build_derivative_order`, `place_derivative_order` |
-| Facade bot | **`DerivativeTrading`** (`dnse_auto_bot.trading`) — chỉ cần `symbol="VN30F1M"` |
+| Facade bot | **`DerivativeTrading`** (`dnse_auto_bot.sdk.trading`) — chỉ cần `symbol="VN30F1M"` |
 | Reject khi thiếu ký quỹ | `orderStatus=Rejected`, `error=PURCHASING_POWER_NOT_ENOUGH` |
 | Ước lượng ký quỹ VN30 | ~`price × 100_000 × initialRate` ≈ **35M+** VND / 1 HĐ; `remainSecure=500_000` → `qmaxBuy=0` |
+| Leverage sản phẩm | ≈ `1/initialRate` (~5.4×); nạp tiền tăng **qmax**, không đổi leverage |
+| Exchange TP/SL | Nested `pnl-configs`; bot: `use_exchange_tp_sl=true` neo `averagePrice` + GET verify |
+| Soft-fail | `get_orders` / `get_positions` với `raise_on_error=False` trong snapshot/reconcile |
 
 ---
 
@@ -622,12 +678,12 @@ trader.ensure_trading_token()   # OTP email → trading token
 | Nhóm | Method | Mô tả |
 |------|--------|--------|
 | Symbol | `resolve` / `contract_of` / `trading_of` / `list_instruments` | Map VN30F1M ↔ 41I1G8000 (cache) |
-| Auth | `ensure_trading_token` / `trading_token` | OTP IMAP + cache token |
+| Auth | `ensure_trading_token` / `trading_token` | **Chỉ** email OTP IMAP + cache trong process (không seed `TRADING_TOKEN`) |
 | Market | `get_limits` / `get_quote` / `get_trade` / `get_last_price` / `get_ohlc` / `get_session` / `is_tradable` / `normalize_price` | Dữ liệu thị trường + band tick |
 | Risk | `get_balances` / `get_ppse` / `can_afford` / `check_risk` / `get_loan_package_id` | Ký quỹ & sức mua |
-| Order | `build_order` / `place` / `buy` / `sell` / `modify` / `cancel` / `get_order` / `get_orders` / `wait_order` / `cancel_open_orders` | Vòng đời lệnh |
-| Position | `get_positions` / `get_position` / `get_position_by_id` / `close_position` / `flatten` | Quản lý vị thế |
-| Bot helper | `snapshot` / `market_order_price` / `passive_order_price` | State pack + gợi ý giá |
+| Order | `build_order` / `place` / `buy` / `sell` / `modify` / `cancel` / `get_order` / `get_orders` / `wait_order` / `cancel_open_orders` | Vòng đời lệnh (`get_orders` soft-fail được) |
+| Position | `get_positions` / `get_position` / `get_position_by_id` / `set_tp_sl_position` / `get_tp_sl_position` / `close_position` / `flatten` | Vị thế + exchange TP/SL nested |
+| Bot helper | `snapshot` / `market_order_price` / `passive_order_price` | State pack (soft-fail positions/orders) + gợi ý giá |
 | WebSocket | `ws_connect` / `subscribe_quotes|trades|ohlc|orders|positions|…` | Auto-resolve symbol theo channel |
 
 ### Ví dụ đặt lệnh (chỉ cần symbol thân thiện)
@@ -644,14 +700,17 @@ trader.flatten("VN30F1M")                       # đóng hết vị thế mã n�
 ### Bot mẫu
 
 ```bash
-# Paper: tín hiệu + snapshot, không đặt lệnh
+# Paper: tín hiệu + snapshot, không đặt lệnh / không OTP
 python dnse_auto_bot/examples/derivative_auto_trade_bot.py paper
 
-# Smoke: LO sàn xa thị trường để test OTP/place/detail (có thể Rejected nếu thiếu ký quỹ)
+# Smoke: LO sàn xa thị trường để test email OTP / place / detail (có thể Rejected nếu thiếu ký quỹ)
 python dnse_auto_bot/examples/derivative_auto_trade_bot.py smoke
 
-# Live: chỉ đặt khi EMA cross + đủ sức mua
+# Live: tín hiệu + risk; sau fill đẩy nested TP/SL nếu BOT_USE_EXCHANGE_TP_SL=1
 BOT_MODE=live python dnse_auto_bot/examples/derivative_auto_trade_bot.py
+
+# SMC verify / paper
+python dnse_auto_bot/examples/smc_full_bot_example.py verify
 ```
 
 ---
@@ -660,7 +719,7 @@ BOT_MODE=live python dnse_auto_bot/examples/derivative_auto_trade_bot.py
 
 1. Ngoài giờ giao dịch, WS có thể **subscribe OK nhưng 0 tick** — không phải lỗi auth.
 2. `get_trades` / `get_quotes` / `get_foreign_trading` cần giới hạn time range.
-3. Đặt/sửa/hủy lệnh **bắt buộc** trading token từ OTP hợp lệ.
+3. Đặt/sửa/hủy lệnh **bắt buộc** trading token từ OTP hợp lệ (auto-bot: email OTP canonical).
 4. Giá market data (display) ≠ giá order (VND): dùng `normalize_order_price` / `build_stock_order`.
 5. Đọc OTP email cần `EMAIL_ADDRESS` + `EMAIL_PASSWORD` (IMAP) trong `.env`.
 6. Sửa lệnh chỉ hợp lệ trong phiên liên tục — ngoài phiên: `EDIT_ORDER_INVALID_SESSION`.
@@ -668,3 +727,6 @@ BOT_MODE=live python dnse_auto_bot/examples/derivative_auto_trade_bot.py
 8. `close_position` chỉ cho `DERIVATIVE`; đóng vị thế cổ phiếu = lệnh bán `NS`.
 9. Hàm broker vẫn expose trong V2; với key retail sẽ nhận lỗi đã document ở trên.
 10. Lệnh phái sinh dùng **mã hợp đồng** (`41I1…`); OHLC dùng `symbolType` (`VN30F1M`) — `DerivativeTrading` xử lý giúp.
+11. Live fill 1 HĐ VN30 thường cần ~35–40M `remainSecure` (`qmax≥1`); 500k chỉ đủ paper/OTP/route test.
+12. Exchange TP/SL: POST nested body rồi GET verify; bot đánh dấu OK chỉ khi verify thành công (reconcile retry).
+13. Soft-fail `get_orders`/`get_positions` trong bot dài hạn — HTTP 400 tạm không kill eval loop.

@@ -16,6 +16,7 @@ SDK Python chính thức để tích hợp DNSE OpenAPI — REST giao dịch, d�
 - [Danh mục method DNSEClientV2](#danh-mục-method-dnseclientv2)
 - [WebSocket](#websocket)
 - [Ví dụ chạy thử](#ví-dụ-chạy-thử)
+- [Portfolio risk](#portfolio-risk)
 - [Ghi chú giá & độ chính xác](#ghi-chú-giá--độ-chính-xác)
 - [Cài đặt](#cài-đặt)
 - [Dùng SDK tầng thấp](#dùng-sdk-tầng-thấp)
@@ -48,11 +49,11 @@ dnse/                         # SDK DNSE chính thức (api + websocket)
 dnse_auto_bot/
   sdk/                        # DNSEClientV2, order_utils, DerivativeTrading (nâng cấp độc lập)
   engine/                     # config, registry, bot, execution, paper, backtest, alerts, metrics, tokens
-  strategies/                 # factory strategy @register (ema, hold, …)
-  configs/default.json        # Config bot theo phiên bản
+  strategies/                 # factory strategy @register (ema, ema_with_bracket, hold, smc_lq_ob, …)
+  configs/                    # default, paper, live_conservative, smc_paper, smc_live
   tests/                      # Unit test (paper/backtest, registry, config)
   strategy.py / risk.py       # Hợp đồng strategy + rủi ro danh mục
-  examples/                   # CLI chạy bot
+  examples/                   # CLI bot, OTP, TP/SL, affordability, SMC
 dnse-documents-api.md         # Tài liệu API đã kiểm chứng live
 examples/                     # Script cổ phiếu / suite V2
 trading-api/ …                # Sample REST / WS thô
@@ -140,9 +141,10 @@ JSON engine (`dnse_auto_bot/configs/default.json`) là nền; **mọi biến env
 | `IMAP_HOST` | Không | `imap.gmail.com` | Host IMAP |
 | `IMAP_PORT` | Không | `993` | Cổng IMAP SSL |
 | `TEST_SEND_EMAIL_OTP` | Không | — | `1` = suite test được phép gọi `send_email_otp` |
-| `TRADING_TOKEN` | Không | — | Tái sử dụng trading token (bỏ OTP đến khi hết hạn / bị từ chối) |
-| `TRADING_OTP` / `DNSE_OTP` | Không | — | Dán OTP thủ công thay vì đọc IMAP |
-| `SKIP_TOKEN` | Không | `0` | `1` = bot bỏ qua `ensure_trading_token` / OTP (paper/dev) |
+| `TRADING_OTP` / `DNSE_OTP` | Không | — | Dán OTP thủ công thay vì đọc IMAP (debug) |
+
+**Luồng token auto-bot (chuẩn):** `send_email_otp` → IMAP đọc OTP → `create_trading_token`.  
+Live/smoke luôn dùng khi `obtain_token=true`. **Không** dựa vào shortcut `SKIP_TOKEN` / `TRADING_TOKEN` (`TokenManager` không còn seed từ `TRADING_TOKEN`).
 
 ### Bot tự động phái sinh
 
@@ -151,15 +153,16 @@ JSON engine (`dnse_auto_bot/configs/default.json`) là nền; **mọi biến env
 | `BOT_CONFIG` | Không | `dnse_auto_bot/configs/default.json` | Đường dẫn JSON config engine |
 | `BOT_MODE` | Không | từ JSON (`paper`) | `paper` \| `live` \| `smoke` \| `forever` (`forever` → live + `run_forever`) |
 | `DERIV_SYMBOL` | Không | từ JSON | `symbolType` phái sinh (vd. `VN30F1M`). Thay `symbols` trong config bằng một mã |
-| `BOT_STRATEGY` | Không | `ema` | Tên trong registry: `ema`, `hold`, hoặc `@register(...)` tùy chỉnh |
+| `BOT_STRATEGY` | Không | `ema` | Registry: `ema`, `ema_with_bracket`, `hold`, `smc_lq_ob`, hoặc `@register(...)` tùy chỉnh |
 | `EMA_FAST` | Không | `9` | Chu kỳ EMA nhanh (khi dùng EMA) |
 | `EMA_SLOW` | Không | `21` | Chu kỳ EMA chậm |
 | `OHLC_RESOLUTION` | Không | `5` | Khung nến (phút dạng chuỗi: `1`, `5`, `15`, …) áp dụng mọi mã |
 | `OHLC_LOOKBACK_DAYS` | Không | `5` | Số ngày lịch sử OHLC cho context strategy |
-| `BOT_RISK_PROFILE` | Không | `balanced` | `conservative` \| `balanced` \| `aggressive` \| `fixed_qty` \| `custom` |
+| `BOT_RISK_PROFILE` | Không | `balanced` | Preset danh mục — xem [Portfolio risk](#portfolio-risk): `conservative` \| `balanced` \| `aggressive` \| `fixed_qty` \| `custom` |
 | `BOT_QTY` | Không | theo profile | Khối lượng lệnh mặc định (CLI / ghi đè risk) |
 | `BOT_MAX_QTY` | Không | theo profile | Khối lượng tối đa mỗi lệnh |
 | `BOT_REQUIRE_AFFORDABLE` | Không | `1` | `0` = vẫn đặt lệnh khi `qmax=0` (**nguy hiểm**) |
+| `BOT_USE_EXCHANGE_TP_SL` | Không | live=`1` | `1` = sau fill đẩy SL/TP nested lên DNSE pnl-configs + GET verify; `0` = bot poll hard exit |
 | `BOT_POLL_SECONDS` | Không | `60` | Giây giữa các vòng đánh giá |
 | `BOT_MAX_LOOPS` | Không | `1` | Số vòng `bot.run()` đồng bộ (`run_forever` bỏ qua) |
 | `BOT_ENABLE_WS` | Không | `1` | `0` = chỉ REST (không WebSocket) |
@@ -199,21 +202,23 @@ JSON engine (`dnse_auto_bot/configs/default.json`) là nền; **mọi biến env
 
 ```env
 BOT_MODE=paper
-SKIP_TOKEN=1
 BOT_ENABLE_WS=0
 BOT_MAX_LOOPS=1
+BOT_USE_EXCHANGE_TP_SL=0
 SKIP_LIVE_ORDER=1
 ```
 
-**Live forever (cần ký quỹ + IMAP hoặc TRADING_TOKEN):**
+**Live forever (cần ~35–40M remainSecure / qmax≥1 + IMAP email OTP):**
 
 ```env
 BOT_MODE=forever
-SKIP_TOKEN=0
 BOT_ENABLE_WS=1
 BOT_RISK_PROFILE=conservative
 BOT_QTY=1
 BOT_REQUIRE_AFFORDABLE=1
+BOT_USE_EXCHANGE_TP_SL=1
+EMAIL_ADDRESS=you@gmail.com
+EMAIL_PASSWORD=your_gmail_app_password
 ```
 
 ---
@@ -236,9 +241,10 @@ BOT_REQUIRE_AFFORDABLE=1
 |------|----------|
 | Tài khoản | `get_accounts`, `default_account_no`, `investor_id`, `custody_code`, `get_balances` |
 | Trading REST | gói vay, PPSE, lệnh, chi tiết/lịch sử lệnh, khớp, vị thế, giá đóng, quyền |
-| Auth / token | `send_email_otp`, `create_trading_token`, `read_email_otp`, `obtain_trading_token` |
+| Auth / token | `send_email_otp`, `create_trading_token`, `read_email_otp`, `obtain_trading_token` (chuẩn email OTP) |
 | Luồng lệnh cổ phiếu | `get_order_limits`, `normalize_order_*`, `build_stock_order`, `place/modify/cancel_stock_order` |
 | Helper phái sinh | `list_derivative_instruments`, `resolve_derivative_instrument`, `get_derivative_order_limits`, `build/place_derivative_order` |
+| Exchange TP/SL | `get_pnl_configs_position`, `set_tp_sl_position`, `build_pnl_config_body`, `pnl_config_matches` (OpenAPI nested) |
 | Lệnh thô | `post_order`, `put_order`, `cancel_order`, `close_position` |
 | Market data | instruments, secdef, trade & quote mới/lịch sử, khối ngoại, OHLC, ngày làm việc, phiên |
 | Broker | `get_list_care_by` (cần quyền broker) |
@@ -339,8 +345,8 @@ trader = DerivativeTrading(
 
 | Method | Mô tả |
 |--------|-------|
-| `ensure_trading_token(...)` | OTP email → trading token (hoặc tái dùng `TRADING_TOKEN`) |
-| `trading_token` | Lấy / gán token hiện tại |
+| `ensure_trading_token(...)` | Chuẩn: gửi OTP email → IMAP → trading token (cache trong process) |
+| `trading_token` | Lấy / gán token trong bộ nhớ |
 
 #### Dữ liệu thị trường
 
@@ -373,7 +379,7 @@ trader = DerivativeTrading(
 | `place` / `buy` / `sell` | Đặt LO (NB/NS) |
 | `modify(order_id, price=, quantity=)` | Sửa lệnh |
 | `cancel(order_id)` | Hủy một lệnh |
-| `get_order` / `get_orders` | Chi tiết / sổ lệnh |
+| `get_order` / `get_orders` | Chi tiết / sổ lệnh (`raise_on_error=False` → soft-fail) |
 | `wait_order(order_id, timeout=)` | Poll đến trạng thái kết thúc |
 | `cancel_open_orders(symbol=)` | Hủy lệnh đang mở |
 
@@ -381,9 +387,11 @@ trader = DerivativeTrading(
 
 | Method | Mô tả |
 |--------|-------|
-| `get_positions()` | Toàn bộ vị thế phái sinh |
+| `get_positions(raise_on_error=True)` | Toàn bộ vị thế phái sinh (`False` = soft-fail → `[]`) |
 | `get_position(symbol)` | Vị thế một mã |
 | `get_position_by_id(id)` | Chi tiết theo id |
+| `set_tp_sl_position(id, …)` | Nested pnl-configs POST + tùy chọn GET verify |
+| `get_tp_sl_position(id)` | GET pnl-configs hiện tại của deal |
 | `close_position(id)` | Đóng theo id |
 | `flatten(symbol=)` | Đóng hết (lọc tùy chọn) |
 
@@ -391,7 +399,7 @@ trader = DerivativeTrading(
 
 | Method | Mô tả |
 |--------|-------|
-| `snapshot(symbol)` | Snapshot một lần: limits, quote, PPSE, session, positions, orders |
+| `snapshot(symbol)` | State pack; **soft-fail** `positions` / `orders` để HTTP 400 tạm không giết loop |
 | `market_order_price(side, ...)` | Gợi ý LO gần thị trường |
 | `passive_order_price(side, ...)` | Sàn/trần (smoke API an toàn) |
 | `events` | Nhật ký sự kiện nội bộ |
@@ -454,9 +462,11 @@ Ký quỹ ban đầu VN30 điển hình ≈ `giá × 100_000 × initialRate` (~3
 | `get_orders` / `get_order_detail` / `get_order_history` | Sổ lệnh |
 | `get_execution_detail` | Khớp lệnh |
 | `get_positions` / `get_position_by_id` | `STOCK` \| `DERIVATIVE` |
+| `get_pnl_configs_position` / `set_tp_sl_position` | Exchange TP/SL (`…/pnl-configs?marketType=DERIVATIVE`) |
+| `build_pnl_config_body` / `pnl_config_matches` | Body nested OpenAPI + matcher verify |
 | `get_close_price` | Giá đóng / tham chiếu |
 | `get_corporate_action_history` | Quyền / sự kiện doanh nghiệp |
-| `send_email_otp` / `create_trading_token` | Auth giao dịch |
+| `send_email_otp` / `create_trading_token` | Auth giao dịch (email OTP) |
 | `post_order` / `put_order` / `cancel_order` | CRUD lệnh thô |
 | `close_position` | **Chỉ DERIVATIVE** |
 
@@ -491,6 +501,7 @@ Ký quỹ ban đầu VN30 điển hình ≈ `giá × 100_000 × initialRate` (~3
 | `resolve_derivative_instrument` | Map symbolType ↔ hợp đồng |
 | `get_derivative_order_limits` | Điểm / tick 0.1 / lot 1 |
 | `build_derivative_order` / `place_derivative_order` | Ưu tiên mã hợp đồng trong payload |
+| `set_tp_sl_position` / `build_pnl_config_body` | Nested takeProfit/stopLoss; absolute → `deltaPrice` dương |
 
 Với bot, nên dùng **`DerivativeTrading`** thay vì gọi trực tiếp các helper này.
 
@@ -567,12 +578,11 @@ python examples/order_flow.py
 python examples/place_order_recommended.py
 python examples/trading_flow_live_test.py
 
-# Phái sinh
+# Phái sinh / auto-bot
 python dnse_auto_bot/examples/derivative_ema_strategy.py
 python dnse_auto_bot/examples/derivative_auto_trade_bot.py paper
-python dnse_auto_bot/examples/derivative_auto_trade_bot.py smoke
-python dnse_auto_bot/examples/derivative_auto_trade_bot.py live
-python dnse_auto_bot/examples/derivative_auto_trade_bot.py forever
+python dnse_auto_bot/examples/smc_full_bot_example.py verify
+python dnse_auto_bot/examples/test_otp_email_token_flow.py
 ```
 
 | File | Mô tả |
@@ -582,27 +592,33 @@ python dnse_auto_bot/examples/derivative_auto_trade_bot.py forever
 | `examples/order_flow.py` | Độ chính xác tick/lot cổ phiếu |
 | `examples/place_order_recommended.py` | OTP → token → lệnh cổ phiếu |
 | `examples/trading_flow_live_test.py` | Place/modify/cancel + ma trận lỗi |
-| `dnse_auto_bot/examples/derivative_ema_strategy.py` | Pipeline EMA trên phái sinh |
-| `dnse_auto_bot/examples/derivative_auto_trade_bot.py` | Bot chuyên nghiệp (`paper` / `live` / `smoke` / `forever`) |
+| `dnse_auto_bot/examples/derivative_ema_strategy.py` | Walkthrough EMA: OTP, nested TP/SL, soft-fail |
+| `dnse_auto_bot/examples/derivative_auto_trade_bot.py` | CLI engine (`paper` / `live` / `smoke` / `forever`) |
+| `dnse_auto_bot/examples/smc_full_bot_example.py` | SMC đầy đủ + pipeline verify |
+| `dnse_auto_bot/examples/test_otp_email_token_flow.py` | Luồng chuẩn email OTP → trading token |
+| `dnse_auto_bot/examples/test_set_tp_sl_position.py` | Exchange pnl-configs set + verify |
+| `dnse_auto_bot/examples/check_derivative_affordability.py` | Ước qmax / ký quỹ các mã FU |
 
 ### Chế độ bot (`dnse_auto_bot/examples/derivative_auto_trade_bot.py`)
 
 | Mode | Hành vi |
 |------|---------|
-| `paper` | OHLC + tín hiệu strategy + cổng risk — **không đặt lệnh thật** |
-| `smoke` | LO xa (sàn/trần) để tập OTP/place/detail |
-| `live` | Place/close theo tín hiệu khi risk cho phép |
-| `forever` | Vòng asyncio dài hạn + WS keepalive/reconnect |
+| `paper` | OHLC + strategy + risk — **không lệnh thật**, không OTP, PositionRisk local |
+| `smoke` | LO xa (sàn/trần) để tập **email OTP** / place / detail |
+| `live` | Place/close theo tín hiệu; mặc định **`use_exchange_tp_sl`** sau fill |
+| `forever` | Vòng asyncio dài hạn + WS + reconcile + refresh token |
 
 ```console
 python dnse_auto_bot/examples/derivative_auto_trade_bot.py paper
 python dnse_auto_bot/examples/derivative_auto_trade_bot.py smoke
 python dnse_auto_bot/examples/derivative_auto_trade_bot.py live
 python dnse_auto_bot/examples/derivative_auto_trade_bot.py forever
+python dnse_auto_bot/examples/smc_full_bot_example.py verify
 ```
 
 Tham số env: xem [Biến môi trường](#biến-môi-trường) (hoặc `.env.example`).  
-Thường dùng: `BOT_MODE`, `DERIV_SYMBOL`, `BOT_STRATEGY`, `BOT_RISK_PROFILE`, `SKIP_TOKEN`, `BOT_ENABLE_WS`.
+Thường dùng: `BOT_MODE`, `DERIV_SYMBOL`, `BOT_STRATEGY`, `BOT_RISK_PROFILE`, `BOT_USE_EXCHANGE_TP_SL`, `BOT_ENABLE_WS`, `EMAIL_*`.  
+Tutorial: [dnse_auto_bot_tutorial.md](dnse_auto_bot_tutorial.md).
 
 ### Strategy pluggable + rủi ro danh mục
 
@@ -610,7 +626,7 @@ Thường dùng: `BOT_MODE`, `DERIV_SYMBOL`, `BOT_STRATEGY`, `BOT_RISK_PROFILE`,
 |--------|---------|
 | `dnse_auto_bot/strategy.py` | `Strategy` ABC, `TradeSignal` (BUY/SELL/HOLD/CLOSE* → NB/NS), `EmaStrategy`, `HoldStrategy` |
 | `dnse_auto_bot/strategies/` | Factory registry (`@register("ema")`, …) — đổi strategy qua config |
-| `dnse_auto_bot/risk.py` | Profile `conservative\|balanced\|aggressive\|fixed_qty\|custom` + kill-switch / sizing |
+| `dnse_auto_bot/risk.py` | **Portfolio risk** preset + kill-switch / sizing — xem [Portfolio risk](#portfolio-risk) |
 | `dnse_auto_bot/runtime_helpers.py` | Event JSONL, journal CSV, state, health.json, instance lock |
 | `dnse_auto_bot/engine/bot.py` | `DerivativeAutoBot` đa mã + execution pipeline |
 | `dnse_auto_bot/sdk/trading.py` | Facade `DerivativeTrading` (`symbol="VN30F1M"` → tự map hợp đồng) |
@@ -654,7 +670,110 @@ result = run_backtest(
 )
 ```
 
-Vận hành: cảnh báo Telegram/Discord (`TELEGRAM_*` / `DISCORD_WEBHOOK_URL`), metrics live trong `health.json`, refresh trading-token qua `TokenManager`.
+Vận hành: cảnh báo Telegram/Discord (`TELEGRAM_*` / `DISCORD_WEBHOOK_URL`), metrics live trong `health.json`, refresh trading-token qua `TokenManager` (**chỉ email OTP**), exchange TP/SL qua nested `pnl-configs` khi `use_exchange_tp_sl=true`, soft-fail `get_orders`/`get_positions` trong snapshot/reconcile.
+
+**Ký quỹ:** initial margin VN30 ≈ `price × 100_000 × initialRate` (~35–40M VND / lot). Leverage sản phẩm ≈ `1/initialRate` (~5.4×); nạp tiền tăng `qmax`, không đổi leverage sản phẩm.
+
+---
+
+## Portfolio risk
+
+Nguồn: [`dnse_auto_bot/risk.py`](dnse_auto_bot/risk.py) — `RiskProfile`, `PortfolioRiskConfig`, `PortfolioRiskManager`.
+
+Portfolio risk là lớp **pre-trade + kill-switch** của bot. **Khác** các lớp sau:
+
+| Lớp | Module | Vai trò |
+|-----|--------|---------|
+| **Portfolio risk** | `risk.py` | Pause theo lỗ ngày / drawdown, max vị thế, cổng spread, sizing qty, flatten tín hiệu ngược |
+| **Order risk (SDK)** | `OrderRiskConfig` trên `DerivativeTrading` | `require_affordable`, `qmax`, min remainSecure trước `place` |
+| **Position risk** | `engine/position_risk.py` | SL/TP / trail / time-stop từng deal sau fill (hoặc nhường sàn khi `use_exchange_tp_sl`) |
+| **Market gates** | `engine/market_gates.py` | Allowlist, phiên, tradable, tuổi quote (trước strategy) |
+
+### `PortfolioRiskManager` làm gì
+
+1. **`check_kill(...)`** — mỗi vòng eval: tạm dừng entry mới (và có thể flatten nếu `flatten_on_kill`) khi chạm lỗ ngày, drawdown, max open positions, hoặc min remainSecure.
+2. **`check_pretrade(...)`** — trước OMS place: trần qty, một vị thế / mã, max spread, lệch giá tín hiệu vs last.
+3. **`size_quantity(...)`** — kẹp qty vào `[0, max_quantity_per_order]`, dùng `default_quantity` nếu strategy không chỉ định.
+
+PnL ngày cho kill có thể là:
+- **Mark secure** (mặc định): `remainSecure − day_start_secure`, hoặc
+- **PnL vị thế**: `realized + unrealized` khi `use_position_pnl_for_kill=true`.
+
+Cấu hình:
+
+```json
+"risk_profile": "conservative",
+"risk_overrides": {
+  "default_quantity": 1,
+  "max_loss_per_trade_points": 8,
+  "daily_loss_limit_pct": 2.0,
+  "use_position_pnl_for_kill": true
+}
+```
+
+Env: `BOT_RISK_PROFILE=conservative` (ghi đè tên profile JSON). Tham số chi tiết vẫn lấy từ `risk_overrides` (+ `BOT_QTY` / `BOT_MAX_QTY` / `BOT_REQUIRE_AFFORDABLE` ở CLI ví dụ).
+
+### Các profile được hỗ trợ (`RiskProfile`)
+
+Giá trị mặc định từ `PortfolioRiskConfig.from_profile(...)`:
+
+| Profile | Mục đích | default / max qty | max open | lỗ ngày % | max DD % | max spread (điểm) | Cờ nổi bật |
+|---------|----------|-------------------|----------|-----------|----------|-------------------|------------|
+| **`conservative`** | Live / bảo toàn vốn | 1 / 1 | 1 | **2%** | **5%** | **1.0** | `closed_bar_only=true`, không add vị thế |
+| **`balanced`** | Mặc định paper / dùng chung | 1 / **2** | **2** | **5%** | **10%** | **2.0** | `closed_bar_only=true` |
+| **`aggressive`** | Throughput cao / nghiên cứu | 1 / **5** | **5** | **10%** | **20%** | **5.0** | `allow_add_to_position=true`, **`closed_bar_only=false`** |
+| **`fixed_qty`** | Size cố định, ít cổng | 1 / 1 | 1 | **tắt (0)** | **tắt (0)** | **tắt (0)** | Vẫn `require_affordable`, closed-bar, flatten ngược |
+| **`custom`** | Nền trống | default dataclass (qty 1, kill **0=tắt**, …) | tương tự | tắt | tắt | tắt | Phải điền hết qua `risk_overrides` |
+
+#### `conservative`
+
+Preset an toàn nhất cho **tiền thật**. 1 lot, 1 vị thế mở, lọc spread chặt, chỉ vào lệnh trên nến đóng, ngưỡng lỗ ngày / drawdown thấp. Dùng trong `configs/live_conservative.json` và config SMC (thường kèm `risk_overrides` thêm).
+
+#### `balanced`
+
+Profile mặc định engine (`configs/default.json`, `paper.json`). Cho phép tới **2** lot / **2** vị thế mở, lỗ ngày nới hơn conservative — vẫn closed-bar và chặn khi không đủ sức mua.
+
+#### `aggressive`
+
+Giới hạn rộng hơn, cho phép **scale-in** (`allow_add_to_position`). Có thể đánh giá **trong nến** (`closed_bar_only=false`) — nhiễu / tín hiệu nhiều hơn; chỉ bật khi hiểu hệ quả.
+
+#### `fixed_qty`
+
+“Chỉ trade đúng size này” với **% lỗ ngày / drawdown / spread tắt** (0). Vẫn chặn place khi `require_affordable=true`, giữ one-position / closed-bar / flatten tín hiệu ngược. Phù hợp smoke hoặc thí nghiệm size; muốn kill thì bổ sung qua `risk_overrides`.
+
+#### `custom`
+
+Bắt đầu từ default dataclass (hầu hết kill **tắt**). Bắt buộc tự set `risk_overrides` — nếu không gần như không có bảo vệ danh mục.
+
+### Nhóm tham số (mọi profile + overrides)
+
+| Nhóm | Trường | Ý nghĩa |
+|------|--------|---------|
+| Sizing | `default_quantity`, `max_quantity_per_order`, `max_open_positions`, `one_position_per_symbol`, `allow_add_to_position` | Độ lớn / số deal |
+| Margin | `require_affordable`, `min_remain_secure`, `margin_buffer` | Sức mua (mirror sang SDK `OrderRiskConfig`) |
+| Kill-switch | `daily_loss_limit_pct`, `daily_loss_limit_vnd`, `daily_realized_loss_limit_vnd`, `max_drawdown_pct`, `pause_on_kill`, `use_position_pnl_for_kill` | Pause entry khi chạm ngưỡng |
+| Chất lượng thị trường | `max_spread_points`, `max_price_deviation_points` | Chặn entry nếu BBO quá rộng / tín hiệu lệch last |
+| Chính sách thực thi | `closed_bar_only`, `flatten_on_opposite_signal` | Cổng nến đóng + tín hiệu ngược → đóng |
+| Bracket vị thế* | `max_loss_per_trade_points`, `max_hold_seconds`, `trailing_stop_points`, `point_value_vnd` | Đưa vào **PositionRisk** / quy đổi PnL kill (*không* thay pnl-configs sàn) |
+
+\*SL/TP cứng từ strategy ưu tiên `set_tp_sl_position` khi `use_exchange_tp_sl=true`; các trường trên bổ sung cho lớp local.
+
+### Ví dụ
+
+```python
+from dnse_auto_bot import PortfolioRiskConfig, RiskProfile, DerivativeAutoBot, load_config
+
+risk = PortfolioRiskConfig.from_profile(
+    RiskProfile.CONSERVATIVE,
+    default_quantity=1,
+    daily_loss_limit_pct=1.5,
+    use_position_pnl_for_kill=True,
+)
+cfg = load_config("dnse_auto_bot/configs/live_conservative.json")
+DerivativeAutoBot(cfg, portfolio_risk=risk).run()
+```
+
+Hướng dẫn tiếng Việt: [dnse_auto_bot_tutorial.md § Portfolio risk](dnse_auto_bot_tutorial.md#9-risk-gates-oms-remote-kill).
 
 ### Tuổi thọ WebSocket (quy tắc DNSE)
 
@@ -698,6 +817,8 @@ Artifact runtime: `dnse_auto_bot/runtime/{events.jsonl,journal.csv,state.json,he
 - Nên dùng `DerivativeTrading` để `VN30F1M` tự map sang `41I1G8000` khi đặt lệnh
 - Dùng thẳng `VN30F1M` trong `post_order` có thể nhận `STOCK_PRICE_UNDEFINED`
 - Thiếu ký quỹ → lệnh nhận rồi `Rejected` / `PURCHASING_POWER_NOT_ENOUGH`
+- Exchange TP/SL: object nested `takeProfit` / `stopLoss`; giá tuyệt đối → `deltaPrice` dương từ `averagePrice` + side
+- Soft-fail: dùng `get_orders(raise_on_error=False)` / `get_positions(raise_on_error=False)` trong bot dài hạn
 
 ### Lỗi thường gặp (live)
 

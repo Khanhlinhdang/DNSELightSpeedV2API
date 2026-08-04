@@ -63,6 +63,7 @@
   "paper_slippage_ticks": 1,
   "paper_fee_points": 0.05,
   "paper_qmax": 10,
+  "use_exchange_tp_sl": false,
   "use_instance_lock": false,
   "alerts": {
     "enabled": true,

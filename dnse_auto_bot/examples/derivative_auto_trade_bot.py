@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-CLI entry for DNSE DerivativeAutoBot.
+CLI entry for DNSE DerivativeAutoBot (EMA / hold / smc_lq_ob / …).
 
 Examples
 --------
@@ -15,14 +15,25 @@ Env
   DERIV_SYMBOL=VN30F1M
   BOT_MODE=paper|live|smoke|forever
   BOT_RISK_PROFILE=conservative|balanced|aggressive|fixed_qty|custom
+  BOT_STRATEGY=ema|ema_with_bracket|smc_lq_ob|hold
   EMA_FAST=9 EMA_SLOW=21
-  BOT_STRATEGY=ema|hold
   BOT_POLL_SECONDS=60
   BOT_MAX_LOOPS=1
   BOT_ENABLE_WS=1
+  BOT_USE_EXCHANGE_TP_SL=1   # live: nested pnl-configs + GET verify (default on)
+  BOT_QTY=1 BOT_MAX_QTY=1
+  BOT_REQUIRE_AFFORDABLE=0   # only for intentional margin-bypass tests
 
-Live/smoke always uses: send_email_otp → IMAP OTP → trading token
-(requires EMAIL_ADDRESS / EMAIL_PASSWORD in .env).
+Live / smoke token flow (no TRADING_TOKEN / SKIP_TOKEN shortcuts)
+------------------------------------------------------------------
+  send_email_otp → IMAP (EMAIL_ADDRESS / EMAIL_PASSWORD) → create_trading_token
+
+Live notes
+----------
+  - ``use_exchange_tp_sl=true`` pushes SL/TP to DNSE after fill (averagePrice anchor).
+  - Local PositionRisk keeps trailing / time-stop when exchange TP/SL is on.
+  - ``get_orders`` / ``get_positions`` soft-fail so flaky 400s do not kill the loop.
+  - 1 VN30 lot typically needs ~35–40M remainSecure (qmax≥1); 500k will gate out.
 """
 from __future__ import annotations
 
@@ -51,6 +62,24 @@ logging.basicConfig(
 log = logging.getLogger("deriv_bot_cli")
 
 
+def _build_portfolio_risk(cfg) -> PortfolioRiskConfig:
+    """Apply JSON risk_overrides + optional BOT_QTY / affordability env."""
+    try:
+        risk = PortfolioRiskConfig.from_profile(
+            RiskProfile(cfg.risk_profile),
+            **(cfg.risk_overrides or {}),
+        )
+    except Exception:
+        risk = PortfolioRiskConfig.from_profile(RiskProfile.BALANCED)
+    if os.getenv("BOT_QTY"):
+        risk.default_quantity = int(os.getenv("BOT_QTY", "1"))
+    if os.getenv("BOT_MAX_QTY"):
+        risk.max_quantity_per_order = int(os.getenv("BOT_MAX_QTY", "1"))
+    if os.getenv("BOT_REQUIRE_AFFORDABLE", "").strip().lower() in {"0", "false", "no"}:
+        risk.require_affordable = False
+    return risk
+
+
 def main() -> int:
     forever = False
     mode_arg = None
@@ -62,36 +91,40 @@ def main() -> int:
         elif arg in {"paper", "live", "smoke"}:
             mode_arg = arg
 
-    overrides = {}
+    overrides: dict = {
+        "runtime_dir": str(PKG_ROOT / "runtime"),
+        "results_path": str(PKG_ROOT / "examples" / "derivative_auto_trade_results.json"),
+    }
     if mode_arg:
         overrides["mode"] = mode_arg
-    overrides["runtime_dir"] = str(PKG_ROOT / "runtime")
-    overrides["results_path"] = str(PKG_ROOT / "examples" / "derivative_auto_trade_results.json")
+    if forever or mode_arg in {"live", "smoke"}:
+        overrides["obtain_token"] = True  # email OTP → IMAP → trading token
+        # Exchange nested TP/SL unless explicitly disabled via env (applied in load_config).
+        if os.getenv("BOT_USE_EXCHANGE_TP_SL", "").strip().lower() not in {"0", "false", "no"}:
+            overrides["use_exchange_tp_sl"] = True
+    if mode_arg == "paper":
+        overrides["obtain_token"] = False
+        overrides["use_exchange_tp_sl"] = False
 
     cfg = load_config(overrides=overrides)
     if forever:
         cfg.mode = "live"
+        cfg.obtain_token = True
 
-    try:
-        risk = PortfolioRiskConfig.from_profile(RiskProfile(cfg.risk_profile))
-    except Exception:
-        risk = PortfolioRiskConfig.from_profile(RiskProfile.BALANCED)
-
-    if os.getenv("BOT_QTY"):
-        risk.default_quantity = int(os.getenv("BOT_QTY", "1"))
-    if os.getenv("BOT_MAX_QTY"):
-        risk.max_quantity_per_order = int(os.getenv("BOT_MAX_QTY", "1"))
-    if os.getenv("BOT_REQUIRE_AFFORDABLE", "").strip().lower() in {"0", "false", "no"}:
-        risk.require_affordable = False
-
+    risk = _build_portfolio_risk(cfg)
     bot = DerivativeAutoBot(cfg, portfolio_risk=risk)
+
     log.info(
-        "Starting strategy=%s profile=%s symbols=%s mode=%s forever=%s",
+        "Starting strategy=%s profile=%s symbols=%s mode=%s forever=%s "
+        "obtain_token=%s use_exchange_tp_sl=%s require_affordable=%s",
         getattr(bot.strategy, "name", type(bot.strategy).__name__),
         risk.profile.value,
         [s.symbol for s in cfg.enabled_symbols()],
         cfg.mode,
         forever,
+        cfg.obtain_token,
+        cfg.use_exchange_tp_sl,
+        risk.require_affordable,
     )
     try:
         if forever:

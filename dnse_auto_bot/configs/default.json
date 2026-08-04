@@ -34,6 +34,7 @@
   "flatten_on_kill": true,
   "event_driven_bars": false,
   "min_strategy_bars": 30,
+  "use_exchange_tp_sl": true,
   "alerts": {
     "enabled": true,
     "min_level": "warning",

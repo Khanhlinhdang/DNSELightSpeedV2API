@@ -15,6 +15,7 @@ Official Python SDK for integrating with DNSE OpenAPI — REST trading, market d
 - [DNSEClientV2 method catalog](#dnseclientv2-method-catalog)
 - [WebSocket](#websocket)
 - [Examples](#examples)
+- [Portfolio risk](#portfolio-risk)
 - [Price & precision notes](#price--precision-notes)
 - [Installation](#installation)
 - [Low-level SDK usage](#low-level-sdk-usage)
@@ -47,11 +48,11 @@ dnse/                         # Official DNSE SDK (api + websocket)
 dnse_auto_bot/
   sdk/                        # DNSEClientV2, order_utils, DerivativeTrading (upgrade independently)
   engine/                     # config, registry, bot, execution, paper, backtest, alerts, metrics, tokens
-  strategies/                 # @register strategy factories (ema, hold, …)
-  configs/default.json        # Versioned bot config
+  strategies/                 # @register strategy factories (ema, ema_with_bracket, hold, smc_lq_ob, …)
+  configs/                    # default, paper, live_conservative, smc_paper, smc_live
   tests/                      # Unit tests (paper/backtest parity, registry, config)
   strategy.py / risk.py       # Strategy contract + portfolio risk
-  examples/                   # Runnable bot CLIs
+  examples/                   # Bot CLIs, OTP flow, TP/SL, affordability, SMC
 dnse-documents-api.md         # Live-verified API reference
 examples/                     # Stock / V2 suite scripts
 trading-api/ …                # Raw REST / WS samples
@@ -139,9 +140,10 @@ Engine JSON (`dnse_auto_bot/configs/default.json`) is the base; **any set env va
 | `IMAP_HOST` | No | `imap.gmail.com` | IMAP server host |
 | `IMAP_PORT` | No | `993` | IMAP SSL port |
 | `TEST_SEND_EMAIL_OTP` | No | — | `1` = feature-test suites may call `send_email_otp` |
-| `TRADING_TOKEN` | No | — | Reuse an existing trading token (skip OTP until it expires / is rejected) |
-| `TRADING_OTP` / `DNSE_OTP` | No | — | Paste OTP manually instead of reading IMAP |
-| `SKIP_TOKEN` | No | `0` | `1` = bot setup skips `ensure_trading_token` / OTP (paper/dev) |
+| `TRADING_OTP` / `DNSE_OTP` | No | — | Paste OTP manually instead of reading IMAP (debug) |
+
+**Auto-bot token flow (canonical):** `send_email_otp` → IMAP read OTP → `create_trading_token`.  
+Live/smoke always use this when `obtain_token=true`. Do **not** rely on `SKIP_TOKEN` / `TRADING_TOKEN` shortcuts for the bot (`TokenManager` no longer seeds from `TRADING_TOKEN`).
 
 ### Derivative auto-bot
 
@@ -150,15 +152,16 @@ Engine JSON (`dnse_auto_bot/configs/default.json`) is the base; **any set env va
 | `BOT_CONFIG` | No | `dnse_auto_bot/configs/default.json` | Path to engine JSON config |
 | `BOT_MODE` | No | from JSON (`paper`) | `paper` \| `live` \| `smoke` \| `forever` (`forever` → live + `run_forever`) |
 | `DERIV_SYMBOL` | No | from JSON | Futures `symbolType` (e.g. `VN30F1M`). Replaces config `symbols` with one symbol |
-| `BOT_STRATEGY` | No | `ema` | Registry name: `ema`, `hold`, or custom `@register(...)` |
+| `BOT_STRATEGY` | No | `ema` | Registry: `ema`, `ema_with_bracket`, `hold`, `smc_lq_ob`, or custom `@register(...)` |
 | `EMA_FAST` | No | `9` | Fast EMA period (when strategy is EMA) |
 | `EMA_SLOW` | No | `21` | Slow EMA period |
 | `OHLC_RESOLUTION` | No | `5` | Bar size (minutes as string: `1`, `5`, `15`, …) applied to all symbols |
 | `OHLC_LOOKBACK_DAYS` | No | `5` | OHLC history window for strategy context |
-| `BOT_RISK_PROFILE` | No | `balanced` | `conservative` \| `balanced` \| `aggressive` \| `fixed_qty` \| `custom` |
+| `BOT_RISK_PROFILE` | No | `balanced` | Portfolio preset — see [Portfolio risk](#portfolio-risk): `conservative` \| `balanced` \| `aggressive` \| `fixed_qty` \| `custom` |
 | `BOT_QTY` | No | profile default | Default order quantity (CLI / risk override) |
 | `BOT_MAX_QTY` | No | profile default | Max quantity per order |
 | `BOT_REQUIRE_AFFORDABLE` | No | `1` | `0` = allow place even when `qmax=0` (**unsafe**) |
+| `BOT_USE_EXCHANGE_TP_SL` | No | live=`1` | `1` = after fill, push nested SL/TP to DNSE pnl-configs + GET verify; `0` = bot-polled hard exits |
 | `BOT_POLL_SECONDS` | No | `60` | Seconds between evaluate loops |
 | `BOT_MAX_LOOPS` | No | `1` | Sync `bot.run()` loop count (`run_forever` ignores this) |
 | `BOT_ENABLE_WS` | No | `1` | `0` = REST-only (no WebSocket) |
@@ -198,21 +201,23 @@ Engine JSON (`dnse_auto_bot/configs/default.json`) is the base; **any set env va
 
 ```env
 BOT_MODE=paper
-SKIP_TOKEN=1
 BOT_ENABLE_WS=0
 BOT_MAX_LOOPS=1
+BOT_USE_EXCHANGE_TP_SL=0
 SKIP_LIVE_ORDER=1
 ```
 
-**Live forever (needs margin + IMAP or TRADING_TOKEN):**
+**Live forever (needs ~35–40M remainSecure / qmax≥1 + IMAP email OTP):**
 
 ```env
 BOT_MODE=forever
-SKIP_TOKEN=0
 BOT_ENABLE_WS=1
 BOT_RISK_PROFILE=conservative
 BOT_QTY=1
 BOT_REQUIRE_AFFORDABLE=1
+BOT_USE_EXCHANGE_TP_SL=1
+EMAIL_ADDRESS=you@gmail.com
+EMAIL_PASSWORD=your_gmail_app_password
 ```
 
 ---
@@ -235,9 +240,10 @@ BOT_REQUIRE_AFFORDABLE=1
 |-------|----------------|
 | Account | `get_accounts`, `default_account_no`, `investor_id`, `custody_code`, `get_balances` |
 | Trading REST | loan packages, PPSE, orders, order detail/history, executions, positions, close price, corporate actions |
-| Auth / token | `send_email_otp`, `create_trading_token`, `read_email_otp`, `obtain_trading_token` |
+| Auth / token | `send_email_otp`, `create_trading_token`, `read_email_otp`, `obtain_trading_token` (email OTP canonical) |
 | Stock order flow | `get_order_limits`, `normalize_order_*`, `build_stock_order`, `place/modify/cancel_stock_order` |
 | Derivative helpers | `list_derivative_instruments`, `resolve_derivative_instrument`, `get_derivative_order_limits`, `build/place_derivative_order` |
+| Exchange TP/SL | `get_pnl_configs_position`, `set_tp_sl_position`, `build_pnl_config_body`, `pnl_config_matches` (nested OpenAPI) |
 | Orders raw | `post_order`, `put_order`, `cancel_order`, `close_position` |
 | Market data | instruments, secdef, latest/historical trade & quote, foreign, OHLC, working dates, trading session |
 | Broker | `get_list_care_by` (broker role required) |
@@ -338,8 +344,8 @@ trader = DerivativeTrading(
 
 | Method | Description |
 |--------|-------------|
-| `ensure_trading_token(...)` | OTP email → trading token (or reuse `TRADING_TOKEN`) |
-| `trading_token` | Get / set current token |
+| `ensure_trading_token(...)` | Canonical: send email OTP → IMAP → trading token (process cache) |
+| `trading_token` | Get / set current in-memory token |
 
 #### Market data
 
@@ -372,7 +378,7 @@ trader = DerivativeTrading(
 | `place` / `buy` / `sell` | Place LO (NB/NS) |
 | `modify(order_id, price=, quantity=)` | Replace order |
 | `cancel(order_id)` | Cancel one order |
-| `get_order` / `get_orders` | Detail / book |
+| `get_order` / `get_orders` | Detail / book (`get_orders(..., raise_on_error=False)` soft-fail) |
 | `wait_order(order_id, timeout=)` | Poll until terminal |
 | `cancel_open_orders(symbol=)` | Cancel working orders |
 
@@ -380,9 +386,11 @@ trader = DerivativeTrading(
 
 | Method | Description |
 |--------|-------------|
-| `get_positions()` | All derivative positions |
+| `get_positions(raise_on_error=True)` | All derivative positions (`False` = soft-fail → `[]`) |
 | `get_position(symbol)` | Position for one symbol |
 | `get_position_by_id(id)` | Detail by id |
+| `set_tp_sl_position(id, …)` | Nested pnl-configs POST + optional GET verify |
+| `get_tp_sl_position(id)` | GET current pnl-configs for a deal |
 | `close_position(id)` | Close by id |
 | `flatten(symbol=)` | Close all (optionally filtered) |
 
@@ -390,7 +398,7 @@ trader = DerivativeTrading(
 
 | Method | Description |
 |--------|-------------|
-| `snapshot(symbol)` | One-shot state: limits, quote, PPSE, session, positions, orders |
+| `snapshot(symbol)` | One-shot state; **soft-fail** `positions` / `orders` so flaky 400s do not kill loops |
 | `market_order_price(side, ...)` | Near-market LO suggestion |
 | `passive_order_price(side, ...)` | Floor/ceiling (safe API smoke) |
 | `events` | Internal event log |
@@ -453,9 +461,11 @@ Typical VN30 initial margin ≈ `price × 100_000 × initialRate` (~35M+ VND / c
 | `get_orders` / `get_order_detail` / `get_order_history` | Order book |
 | `get_execution_detail` | Fills |
 | `get_positions` / `get_position_by_id` | `STOCK` \| `DERIVATIVE` |
+| `get_pnl_configs_position` / `set_tp_sl_position` | Exchange TP/SL (`…/pnl-configs?marketType=DERIVATIVE`) |
+| `build_pnl_config_body` / `pnl_config_matches` | Nested OpenAPI body + verify matcher |
 | `get_close_price` | Close / reference |
 | `get_corporate_action_history` | Corporate actions |
-| `send_email_otp` / `create_trading_token` | Trading auth |
+| `send_email_otp` / `create_trading_token` | Trading auth (email OTP) |
 | `post_order` / `put_order` / `cancel_order` | Raw order CRUD |
 | `close_position` | **DERIVATIVE only** |
 
@@ -490,6 +500,7 @@ Typical VN30 initial margin ≈ `price × 100_000 × initialRate` (~35M+ VND / c
 | `resolve_derivative_instrument` | Map symbolType ↔ contract |
 | `get_derivative_order_limits` | Points / tick 0.1 / lot 1 |
 | `build_derivative_order` / `place_derivative_order` | Prefer contract code in payload |
+| `set_tp_sl_position` / `build_pnl_config_body` | Nested takeProfit/stopLoss; absolute → positive `deltaPrice` |
 
 For bots, prefer **`DerivativeTrading`** over calling these helpers directly.
 
@@ -566,12 +577,11 @@ python examples/order_flow.py
 python examples/place_order_recommended.py
 python examples/trading_flow_live_test.py
 
-# Derivatives
+# Derivatives / auto-bot
 python dnse_auto_bot/examples/derivative_ema_strategy.py
 python dnse_auto_bot/examples/derivative_auto_trade_bot.py paper
-python dnse_auto_bot/examples/derivative_auto_trade_bot.py smoke
-python dnse_auto_bot/examples/derivative_auto_trade_bot.py live
-python dnse_auto_bot/examples/derivative_auto_trade_bot.py forever
+python dnse_auto_bot/examples/smc_full_bot_example.py verify
+python dnse_auto_bot/examples/test_otp_email_token_flow.py
 ```
 
 | File | Description |
@@ -581,27 +591,33 @@ python dnse_auto_bot/examples/derivative_auto_trade_bot.py forever
 | `examples/order_flow.py` | Stock tick/lot precision |
 | `examples/place_order_recommended.py` | OTP → token → stock order |
 | `examples/trading_flow_live_test.py` | Place/modify/cancel + error matrix |
-| `dnse_auto_bot/examples/derivative_ema_strategy.py` | EMA pipeline on derivatives |
-| `dnse_auto_bot/examples/derivative_auto_trade_bot.py` | Professional bot (`paper` / `live` / `smoke` / `forever`) |
+| `dnse_auto_bot/examples/derivative_ema_strategy.py` | EMA walkthrough: OTP, nested TP/SL preview, soft-fail |
+| `dnse_auto_bot/examples/derivative_auto_trade_bot.py` | Engine CLI (`paper` / `live` / `smoke` / `forever`) |
+| `dnse_auto_bot/examples/smc_full_bot_example.py` | Full SMC strategy + verify pipeline |
+| `dnse_auto_bot/examples/test_otp_email_token_flow.py` | Canonical email OTP → trading token |
+| `dnse_auto_bot/examples/test_set_tp_sl_position.py` | Exchange pnl-configs set + verify |
+| `dnse_auto_bot/examples/check_derivative_affordability.py` | qmax / margin estimate across FU symbols |
 
 ### Bot modes (`dnse_auto_bot/examples/derivative_auto_trade_bot.py`)
 
 | Mode | Behavior |
 |------|----------|
-| `paper` | OHLC + strategy signal + risk gates — **no orders** |
-| `smoke` | Far LO (floor/ceiling) to exercise OTP/place/detail |
-| `live` | Place/close on strategy signals when risk allows |
-| `forever` | Long-running asyncio loop + WS keepalive/reconnect |
+| `paper` | OHLC + strategy + risk — **no orders**, no OTP, local PositionRisk |
+| `smoke` | Far LO (floor/ceiling) to exercise **email OTP** / place / detail |
+| `live` | Place/close on signals; default **`use_exchange_tp_sl`** after fill |
+| `forever` | Long-running asyncio + WS + reconcile + token refresh |
 
 ```console
 python dnse_auto_bot/examples/derivative_auto_trade_bot.py paper
 python dnse_auto_bot/examples/derivative_auto_trade_bot.py smoke
 python dnse_auto_bot/examples/derivative_auto_trade_bot.py live
 python dnse_auto_bot/examples/derivative_auto_trade_bot.py forever
+python dnse_auto_bot/examples/smc_full_bot_example.py verify
 ```
 
-Env knobs: see [Environment variables](#environment-variables) (or `.env.example`).
-Common: `BOT_MODE`, `DERIV_SYMBOL`, `BOT_STRATEGY`, `BOT_RISK_PROFILE`, `SKIP_TOKEN`, `BOT_ENABLE_WS`.
+Env knobs: see [Environment variables](#environment-variables) (or `.env.example`).  
+Common: `BOT_MODE`, `DERIV_SYMBOL`, `BOT_STRATEGY`, `BOT_RISK_PROFILE`, `BOT_USE_EXCHANGE_TP_SL`, `BOT_ENABLE_WS`, `EMAIL_*`.  
+Tutorial: [dnse_auto_bot_tutorial.md](dnse_auto_bot_tutorial.md).
 
 ### Pluggable strategy + portfolio risk
 
@@ -609,7 +625,7 @@ Common: `BOT_MODE`, `DERIV_SYMBOL`, `BOT_STRATEGY`, `BOT_RISK_PROFILE`, `SKIP_TO
 |--------|------|
 | `dnse_auto_bot/strategy.py` | `Strategy` ABC, `TradeSignal` (BUY/SELL/HOLD/CLOSE* → NB/NS), `EmaStrategy`, `HoldStrategy` |
 | `dnse_auto_bot/strategies/` | Registry factories (`@register("ema")`, …) — swap via config |
-| `dnse_auto_bot/risk.py` | Profiles `conservative\|balanced\|aggressive\|fixed_qty\|custom` + kill-switch / sizing |
+| `dnse_auto_bot/risk.py` | **Portfolio risk** presets + kill-switch / sizing — see [Portfolio risk](#portfolio-risk) |
 | `dnse_auto_bot/runtime_helpers.py` | Event JSONL, CSV journal, state store, health.json, instance lock |
 | `dnse_auto_bot/engine/bot.py` | Multi-symbol `DerivativeAutoBot` + execution pipeline |
 | `dnse_auto_bot/sdk/trading.py` | `DerivativeTrading` facade (`symbol="VN30F1M"` → contract auto) |
@@ -653,7 +669,110 @@ result = run_backtest(
 )
 ```
 
-Ops: Telegram/Discord alerts (`TELEGRAM_*` / `DISCORD_WEBHOOK_URL`), live metrics in `health.json`, trading-token refresh via `TokenManager`.
+Ops: Telegram/Discord alerts (`TELEGRAM_*` / `DISCORD_WEBHOOK_URL`), live metrics in `health.json`, trading-token refresh via `TokenManager` (**email OTP only**), exchange TP/SL via nested `pnl-configs` when `use_exchange_tp_sl=true`, soft-fail `get_orders`/`get_positions` in snapshot/reconcile.
+
+**Margin note:** VN30 initial margin ≈ `price × 100_000 × initialRate` (~35–40M VND / lot). Product leverage ≈ `1/initialRate` (~5.4×); depositing cash raises `qmax`, not product leverage.
+
+---
+
+## Portfolio risk
+
+Source: [`dnse_auto_bot/risk.py`](dnse_auto_bot/risk.py) — `RiskProfile`, `PortfolioRiskConfig`, `PortfolioRiskManager`.
+
+Portfolio risk is the bot’s **pre-trade + kill-switch** layer. It is **not** the same as:
+
+| Layer | Module | Role |
+|-------|--------|------|
+| **Portfolio risk** | `risk.py` | Daily loss / drawdown pause, max positions, spread gate, qty sizing, opposite-signal flatten |
+| **Order risk (SDK)** | `OrderRiskConfig` on `DerivativeTrading` | Per-order `require_affordable`, `qmax`, min remainSecure before `place` |
+| **Position risk** | `engine/position_risk.py` | Per-deal SL/TP / trail / time-stop after fill (or deferred when `use_exchange_tp_sl`) |
+| **Market gates** | `engine/market_gates.py` | Allowlist, session, tradable, quote age (before strategy) |
+
+### What `PortfolioRiskManager` does
+
+1. **`check_kill(...)`** — each eval loop: pause new entries (and optionally flatten via `flatten_on_kill`) when daily loss, drawdown, max open positions, or min remainSecure trips.
+2. **`check_pretrade(...)`** — before OMS place: qty cap, one-position-per-symbol, max spread, price deviation vs last.
+3. **`size_quantity(...)`** — clamp requested qty to `[0, max_quantity_per_order]` using `default_quantity` when unset.
+
+Day PnL for kill can be:
+- **Secure mark** (default): `remainSecure − day_start_secure`, or
+- **Position PnL**: `realized + unrealized` when `use_position_pnl_for_kill=true`.
+
+Config:
+
+```json
+"risk_profile": "conservative",
+"risk_overrides": {
+  "default_quantity": 1,
+  "max_loss_per_trade_points": 8,
+  "daily_loss_limit_pct": 2.0,
+  "use_position_pnl_for_kill": true
+}
+```
+
+Env: `BOT_RISK_PROFILE=conservative` (overrides JSON profile name). Overrides still come from JSON `risk_overrides` (+ CLI `BOT_QTY` / `BOT_MAX_QTY` / `BOT_REQUIRE_AFFORDABLE` in examples).
+
+### Supported profiles (`RiskProfile`)
+
+Defaults from `PortfolioRiskConfig.from_profile(...)`:
+
+| Profile | Intent | default / max qty | max open pos | daily loss % | max DD % | max spread (pts) | Notable flags |
+|---------|--------|-------------------|--------------|--------------|----------|------------------|---------------|
+| **`conservative`** | Live / capital preservation | 1 / 1 | 1 | **2%** | **5%** | **1.0** | `closed_bar_only=true`, no add-to-position |
+| **`balanced`** | Default paper / general | 1 / **2** | **2** | **5%** | **10%** | **2.0** | `closed_bar_only=true` |
+| **`aggressive`** | Higher throughput / research | 1 / **5** | **5** | **10%** | **20%** | **5.0** | `allow_add_to_position=true`, **`closed_bar_only=false`** |
+| **`fixed_qty`** | Minimal gates, fixed size | 1 / 1 | 1 | **off (0)** | **off (0)** | **off (0)** | Still `require_affordable=true`, closed-bar, flatten opposite |
+| **`custom`** | Blank slate | class defaults (qty 1, kill limits **0=off**, …) | same | off | off | off | Fill everything via `risk_overrides` |
+
+#### `conservative`
+
+Safest preset for **live money**. One lot, one open position, tight spread filter, closed-bar entries only, low daily loss / drawdown pause. Used by `configs/live_conservative.json` and SMC live/paper configs (often with extra `risk_overrides`).
+
+#### `balanced`
+
+Default engine profile (`configs/default.json`, `paper.json`). Allows up to **2** lots / **2** open positions and looser daily loss than conservative — still closed-bar and affordable-gated.
+
+#### `aggressive`
+
+Wider limits for more concurrent risk and optional **scale-in** (`allow_add_to_position`). Can evaluate **intrabar** (`closed_bar_only=false`) — higher noise / more signals; only use if you understand the side effects.
+
+#### `fixed_qty`
+
+“Just trade this size” with **kill % / drawdown / spread disabled** (0). Still blocks unaffordable places when `require_affordable=true`, keeps one-position / closed-bar / flatten-on-opposite. Good for smoke or controlled size experiments; add kill limits via `risk_overrides` if needed.
+
+#### `custom`
+
+Starts from dataclass defaults (most kill switches **off**). You must set `risk_overrides` explicitly — otherwise almost no portfolio kill protection.
+
+### Parameter groups (any profile + overrides)
+
+| Group | Fields | Meaning |
+|-------|--------|---------|
+| Sizing | `default_quantity`, `max_quantity_per_order`, `max_open_positions`, `one_position_per_symbol`, `allow_add_to_position` | How large / how many deals |
+| Margin | `require_affordable`, `min_remain_secure`, `margin_buffer` | Affordability (also mirrored into SDK `OrderRiskConfig`) |
+| Kill-switch | `daily_loss_limit_pct`, `daily_loss_limit_vnd`, `daily_realized_loss_limit_vnd`, `max_drawdown_pct`, `pause_on_kill`, `use_position_pnl_for_kill` | Pause entries when day/DD trips |
+| Market quality | `max_spread_points`, `max_price_deviation_points` | Reject entry if BBO too wide / signal far from last |
+| Execution policy | `closed_bar_only`, `flatten_on_opposite_signal` | Bar gate + reverse signal → close |
+| Position brackets* | `max_loss_per_trade_points`, `max_hold_seconds`, `trailing_stop_points`, `point_value_vnd` | Fed into **PositionRisk** / kill PnL conversion (*not* exchange pnl-configs themselves) |
+
+\*Hard SL/TP from the strategy still prefer exchange `set_tp_sl_position` when `use_exchange_tp_sl=true`; portfolio fields above complement that.
+
+### Example
+
+```python
+from dnse_auto_bot import PortfolioRiskConfig, RiskProfile, DerivativeAutoBot, load_config
+
+risk = PortfolioRiskConfig.from_profile(
+    RiskProfile.CONSERVATIVE,
+    default_quantity=1,
+    daily_loss_limit_pct=1.5,
+    use_position_pnl_for_kill=True,
+)
+cfg = load_config("dnse_auto_bot/configs/live_conservative.json")
+DerivativeAutoBot(cfg, portfolio_risk=risk).run()
+```
+
+Vietnamese walkthrough: [dnse_auto_bot_tutorial.md § Portfolio risk](dnse_auto_bot_tutorial.md#9-risk-gates-oms-remote-kill).
 
 ### WebSocket longevity (DNSE rules)
 
@@ -697,6 +816,8 @@ Runtime artifacts: `dnse_auto_bot/runtime/{events.jsonl,journal.csv,state.json,h
 - Prefer `DerivativeTrading` so `VN30F1M` auto-maps to `41I1G8000` for orders
 - Using `VN30F1M` directly in `post_order` can return `STOCK_PRICE_UNDEFINED`
 - Insufficient margin → order accepted then `Rejected` / `PURCHASING_POWER_NOT_ENOUGH`
+- Exchange TP/SL: nested `takeProfit` / `stopLoss` objects; absolute prices convert to positive `deltaPrice` from `averagePrice` + side
+- Soft-fail: prefer `get_orders(raise_on_error=False)` / `get_positions(raise_on_error=False)` inside long-running bots
 
 ### Common errors (live)
 
