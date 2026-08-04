@@ -625,17 +625,32 @@ class DNSEClientV2:
         Lấy trần/sàn/tick/lot từ ``get_security_definition``.
 
         Market data trả giá *display* (nghìn đồng). Limits được quy đổi sang VND.
+        Retries briefly on HTTP 429 rate-limit.
         """
-        status, body = self.get_security_definition(symbol)
-        if status >= 400:
-            raise DNSEAPIError(
-                f"Cannot load security definition for {symbol}",
-                status=status,
-                code=_extract_error_code(body),
-                body=body,
-                method="get_order_limits",
-            )
-        return limits_from_secdef(body, board_id=board_id)
+        last_exc: Optional[Exception] = None
+        for attempt in range(3):
+            status, body = self.get_security_definition(symbol)
+            if status == 429:
+                time.sleep(1.5 * (attempt + 1))
+                last_exc = DNSEAPIError(
+                    f"Rate limited loading security definition for {symbol}",
+                    status=status,
+                    code=_extract_error_code(body),
+                    body=body,
+                    method="get_order_limits",
+                )
+                continue
+            if status >= 400:
+                raise DNSEAPIError(
+                    f"Cannot load security definition for {symbol}",
+                    status=status,
+                    code=_extract_error_code(body),
+                    body=body,
+                    method="get_order_limits",
+                )
+            return limits_from_secdef(body, board_id=board_id)
+        assert last_exc is not None
+        raise last_exc
 
     def normalize_order_price(
         self,
@@ -956,10 +971,13 @@ class DNSEClientV2:
             token_info = self.obtain_trading_token(otp=otp, send_otp=True, read_from_email=True)
             trading_token = token_info["trading_token"]
         if not trading_token:
-            trading_token = os.getenv("TRADING_TOKEN")
+            # Prefer email OTP over TRADING_TOKEN shortcut (aligned with auto-bot).
+            token_info = self.obtain_trading_token(otp=otp, send_otp=True, read_from_email=True)
+            trading_token = token_info["trading_token"]
         if not trading_token:
             raise ValueError(
-                "trading_token required (pass trading_token=, obtain_token=True, or TRADING_TOKEN env)"
+                "trading_token required (pass trading_token= or obtain_token=True "
+                "for send_email_otp → IMAP → create_trading_token)"
             )
 
         status, body = self.post_order(
@@ -1176,9 +1194,29 @@ class DNSEClientV2:
         """Trần/sàn/tick/lot phái sinh (giá điểm chỉ số, tick 0.1, lot 1)."""
         resolved = self.resolve_derivative_instrument(symbol)
         contract = str(resolved["contract_symbol"])
-        status, body = self.get_security_definition(contract)
+        body: Any = None
+        status = 0
+        last_err: Optional[DNSEAPIError] = None
+        for attempt in range(4):
+            status, body = self.get_security_definition(contract)
+            if status == 200 and body:
+                break
+            if status == 429:
+                time.sleep(0.6 * (attempt + 1))
+                continue
+            last_err = DNSEAPIError(
+                f"Cannot load derivative secdef for {contract}",
+                status=status,
+                code=_extract_error_code(body),
+                body=body,
+                method="get_derivative_order_limits",
+            )
+            if status >= 500:
+                time.sleep(0.4 * (attempt + 1))
+                continue
+            raise last_err
         if status >= 400 or not body:
-            raise DNSEAPIError(
+            raise last_err or DNSEAPIError(
                 f"Cannot load derivative secdef for {contract}",
                 status=status,
                 code=_extract_error_code(body),
@@ -1866,7 +1904,14 @@ class DNSEClientV2:
         page: Optional[int] = None,
         dry_run: bool = False,
     ) -> Response:
-        """Danh sách mã / metadata. ``symbol`` có thể ``\"HPG,SSI\"``."""
+        """
+        Danh sách mã / metadata. ``symbol`` có thể ``\"HPG,SSI\"``.
+
+        DNSE pagination is **1-based**. ``page=0`` is coerced to ``1`` (API
+        otherwise returns HTTP 400 ``BAD_REQUEST``).
+        """
+        if page is not None and int(page) <= 0:
+            page = 1
         return self._call(
             "get_instruments",
             self._rest.get_instruments,
@@ -1878,6 +1923,63 @@ class DNSEClientV2:
             page=page,
             dry_run=dry_run,
         )
+
+    def list_stock_instruments(
+        self,
+        *,
+        security_group_id: str = "ST",
+        market_ids: Optional[List[str]] = None,
+        limit: int = 100,
+        max_pages: int = 200,
+    ) -> List[JsonDict]:
+        """
+        Paginate equity instruments (``securityGroupId=ST`` by default).
+
+        Markets (when ``market_ids`` is None): merge unique symbols from
+        ``STO`` (HOSE), ``STX`` (HNX), ``UPX`` (UPCOM). Pass ``market_ids=[]``
+        (empty list) to query ``securityGroupId`` only (all markets).
+        """
+        markets: Optional[List[Optional[str]]]
+        if market_ids is None:
+            markets = ["STO", "STX", "UPX"]
+        elif len(market_ids) == 0:
+            markets = [None]
+        else:
+            markets = list(market_ids)
+
+        by_symbol: Dict[str, JsonDict] = {}
+        for mid in markets:
+            page = 1
+            while page <= max_pages:
+                kwargs: Dict[str, Any] = {
+                    "security_group_id": security_group_id,
+                    "limit": limit,
+                    "page": page,
+                }
+                if mid:
+                    kwargs["market_id"] = mid
+                status, body = self.get_instruments(**kwargs)
+                if status >= 400:
+                    raise DNSEAPIError(
+                        f"get_instruments(ST market={mid}) failed",
+                        status=status,
+                        code=_extract_error_code(body),
+                        body=body,
+                        method="list_stock_instruments",
+                    )
+                rows = list((body or {}).get("data") or []) if isinstance(body, dict) else []
+                total = int((body or {}).get("total") or 0) if isinstance(body, dict) else 0
+                for row in rows:
+                    sym = str(row.get("symbol") or "").upper()
+                    if not sym:
+                        continue
+                    item = dict(row)
+                    item["trading_symbol"] = sym
+                    by_symbol[sym] = item
+                if not rows or (total and page * limit >= total) or len(rows) < limit:
+                    break
+                page += 1
+        return list(by_symbol.values())
 
     def get_security_definition(
         self,

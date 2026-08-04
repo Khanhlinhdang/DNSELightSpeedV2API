@@ -48,5 +48,11 @@
   "flatten_on_kill": true,
   "min_strategy_bars": 100,
   "use_exchange_tp_sl": true,
+  "wait_for_session": true,
+  "include_night_session": true,
+  "session_poll_open_sec": 60,
+  "session_poll_closed_sec": 180,
+  "session_poll_weekend_sec": 900,
+  "session_poll_lunch_sec": 60,
   "alerts": { "enabled": true, "min_level": "warning", "cooldown_seconds": 120 }
 }

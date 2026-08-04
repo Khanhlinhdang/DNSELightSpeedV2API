@@ -10,6 +10,7 @@ from .oms import OmsIntent, OrderManagementSystem
 from .paper_broker import PaperBroker
 from .position_risk import PositionBracket, PositionRiskEngine
 from .registry import available, create, register, register_class
+from .session_watch import SessionStatus, SessionWatchConfig, SessionWatcher, resolve_windows
 
 __all__ = [
     "DerivativeAutoBot",
@@ -34,4 +35,8 @@ __all__ = [
     "OmsIntent",
     "PositionRiskEngine",
     "PositionBracket",
+    "SessionWatcher",
+    "SessionWatchConfig",
+    "SessionStatus",
+    "resolve_windows",
 ]

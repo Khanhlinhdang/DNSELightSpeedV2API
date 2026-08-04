@@ -51,6 +51,7 @@ Sơ đồ hệ thống (thành phần ↔ tương tác)
 │                     DerivativeAutoBot (engine/bot.py)                   │
 │  run() / run_forever()                                                  │
 │    ├─ TokenManager   email OTP → IMAP → create_trading_token            │
+│    ├─ SessionWatch calendar+clock+soft session API → wait / resume forever │
 │    ├─ MarketGates    allowlist, session, tradable, quote age            │
 │    ├─ PortfolioRisk  daily loss, drawdown, spread, qty, affordable      │
 │    ├─ PositionRisk   trail / time-stop (hard SL/TP deferred nếu         │
@@ -220,6 +221,19 @@ def build_engine_config(mode: str, *, forever: bool = False) -> Any:
         if os.getenv("BOT_USE_EXCHANGE_TP_SL", "").strip().lower() not in {"0", "false", "no"}:
             overrides["use_exchange_tp_sl"] = True
     cfg = load_config(base, overrides=overrides)
+    # CLI forever/live must win over BOT_MODE=paper in .env
+    if forever:
+        cfg.mode = "live"
+        cfg.obtain_token = True
+        cfg.use_exchange_tp_sl = True
+        if os.getenv("BOT_ENABLE_WS", "1").strip().lower() not in {"0", "false", "no"}:
+            cfg.enable_websocket = True
+        cfg.wait_for_session = True
+    elif mode in {"live", "smoke"}:
+        cfg.mode = mode
+        cfg.obtain_token = True
+    elif mode in {"paper", "verify"}:
+        cfg.mode = "paper" if mode == "paper" else cfg.mode
     return cfg
 
 

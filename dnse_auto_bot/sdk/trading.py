@@ -382,11 +382,43 @@ class DerivativeTrading:
             "raw": body,
         }
 
-    def get_session(self, board_id: str = BOARD_ID) -> JsonDict:
-        status, body = self.client.get_lastest_session(PRODUCT_GROUP, board_id)
+    def get_session(
+        self,
+        board_id: str = BOARD_ID,
+        *,
+        product_group: str = PRODUCT_GROUP,
+        raise_on_error: bool = True,
+    ) -> JsonDict:
+        """Latest board trading session. Soft-fail when ``raise_on_error=False``."""
+        try:
+            status, body = self.client.get_lastest_session(product_group, board_id)
+        except Exception as exc:
+            if raise_on_error:
+                raise
+            return {
+                "raw": None,
+                "session_id": None,
+                "event_id": None,
+                "time": None,
+                "market_id": None,
+                "board_id": board_id,
+                "error": str(exc),
+                "http_status": None,
+            }
         if status >= 400:
+            if not raise_on_error:
+                return {
+                    "raw": body,
+                    "session_id": None,
+                    "event_id": None,
+                    "time": None,
+                    "market_id": None,
+                    "board_id": board_id,
+                    "error": f"http_{status}",
+                    "http_status": status,
+                }
             raise DNSEAPIError(
-                "get_lastest_session(FIO) failed",
+                f"get_lastest_session({product_group}) failed",
                 status=status,
                 body=body,
                 method="get_session",
@@ -399,8 +431,29 @@ class DerivativeTrading:
             "event_id": row.get("eventId"),
             "time": row.get("time"),
             "market_id": row.get("marketId"),
-            "board_id": row.get("boardId"),
+            "board_id": row.get("boardId") or board_id,
+            "http_status": status,
         }
+
+    def get_working_dates(self, *, raise_on_error: bool = True) -> List[str]:
+        """Exchange working dates (YYYY-MM-DD). Soft-fail returns ``[]``."""
+        try:
+            status, body = self.client.get_working_dates()
+        except Exception:
+            if raise_on_error:
+                raise
+            return []
+        if status >= 400:
+            if not raise_on_error:
+                return []
+            raise DNSEAPIError(
+                "get_working_dates failed",
+                status=status,
+                body=body,
+                method="get_working_dates",
+            )
+        dates = (body or {}).get("workingDates") if isinstance(body, dict) else []
+        return [str(d) for d in (dates or []) if d]
 
     def is_tradable(self, symbol: Optional[str] = None) -> bool:
         return self.get_limits(symbol).is_tradable
@@ -948,16 +1001,35 @@ class DerivativeTrading:
     def snapshot(self, symbol: Optional[str] = None) -> JsonDict:
         """One-shot state pack for dashboards / bot decision loops."""
         resolved = self.resolve(symbol)
-        limits = self.get_limits(symbol)
-        quote = self.get_quote(symbol)
-        trade = self.get_trade(symbol)
-        bal = self.get_balances()
-        last = self.get_last_price(symbol)
-        ppse = self.get_ppse(symbol, price=last)
-        session = self.get_session()
+        try:
+            limits = self.get_limits(symbol)
+            limits_d = limits.to_dict()
+        except Exception as exc:
+            limits_d = {"error": str(exc)}
+        try:
+            quote = self.get_quote(symbol)
+        except Exception:
+            quote = None
+        try:
+            trade = self.get_trade(symbol)
+        except Exception:
+            trade = None
+        try:
+            bal = self.get_balances()
+        except Exception as exc:
+            bal = {"remain_secure": 0, "error": str(exc)}
+        try:
+            last = self.get_last_price(symbol)
+        except Exception:
+            last = None
+        try:
+            ppse = self.get_ppse(symbol, price=last) if last is not None else {}
+        except Exception as exc:
+            ppse = {"error": str(exc)}
+        session = self.get_session(raise_on_error=False)
         return {
             "resolved": resolved.to_dict(),
-            "limits": limits.to_dict(),
+            "limits": limits_d,
             "quote": quote,
             "trade": trade,
             "last_price": last,

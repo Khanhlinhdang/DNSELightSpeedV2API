@@ -97,6 +97,15 @@ class EngineConfig:
     min_strategy_bars: int = 0
     # Live: push SL/TP to DNSE pnl-configs instead of bot-polled hard exits.
     use_exchange_tp_sl: bool = True
+    # Wait outside trading hours (weekends / holidays / night) then resume.
+    wait_for_session: bool = True
+    session_product_group: str = "FIO"
+    session_board_id: str = "G1"
+    include_night_session: bool = True
+    session_poll_open_sec: float = 60.0
+    session_poll_closed_sec: float = 180.0
+    session_poll_weekend_sec: float = 900.0
+    session_poll_lunch_sec: float = 60.0
     extras: Dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -238,6 +247,18 @@ def apply_env_overrides(cfg: EngineConfig) -> EngineConfig:
         cfg.use_exchange_tp_sl = True
     if os.getenv("BOT_USE_EXCHANGE_TP_SL", "").strip().lower() in {"0", "false", "no"}:
         cfg.use_exchange_tp_sl = False
+    if os.getenv("BOT_WAIT_FOR_SESSION", "").strip().lower() in {"1", "true", "yes"}:
+        cfg.wait_for_session = True
+    if os.getenv("BOT_WAIT_FOR_SESSION", "").strip().lower() in {"0", "false", "no"}:
+        cfg.wait_for_session = False
+    if os.getenv("BOT_INCLUDE_NIGHT_SESSION", "").strip().lower() in {"0", "false", "no"}:
+        cfg.include_night_session = False
+    if os.getenv("BOT_INCLUDE_NIGHT_SESSION", "").strip().lower() in {"1", "true", "yes"}:
+        cfg.include_night_session = True
+    if os.getenv("BOT_SESSION_POLL_CLOSED_SEC"):
+        cfg.session_poll_closed_sec = float(os.getenv("BOT_SESSION_POLL_CLOSED_SEC", "180"))
+    if os.getenv("BOT_SESSION_POLL_WEEKEND_SEC"):
+        cfg.session_poll_weekend_sec = float(os.getenv("BOT_SESSION_POLL_WEEKEND_SEC", "900"))
     if os.getenv("ALERTS_ENABLED", "").strip().lower() in {"0", "false", "no"}:
         cfg.alerts["enabled"] = False
     if os.getenv("ALERTS_MIN_LEVEL"):

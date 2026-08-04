@@ -30,6 +30,7 @@ from dnse_auto_bot.engine.oms import OrderManagementSystem
 from dnse_auto_bot.engine.paper_broker import PaperBroker
 from dnse_auto_bot.engine.position_risk import PositionBracket, PositionRiskConfig, PositionRiskEngine
 from dnse_auto_bot.engine.registry import create as create_strategy
+from dnse_auto_bot.engine.session_watch import SessionStatus, SessionWatchConfig, SessionWatcher
 from dnse_auto_bot.engine.token_manager import TokenManager
 from dnse_auto_bot.risk import PortfolioRiskConfig, PortfolioRiskManager
 from dnse_auto_bot.runtime_helpers import (
@@ -138,6 +139,26 @@ class DerivativeAutoBot:
             max_quote_age_ms=self.config.max_quote_age_ms,
             symbol_allowlist=self.config.symbol_allowlist or None,
         )
+        self.session_watcher = SessionWatcher(
+            fetch_session=lambda: self.trader.get_session(
+                board_id=self.config.session_board_id,
+                product_group=self.config.session_product_group,
+                raise_on_error=False,
+            ),
+            fetch_working_dates=lambda: self.trader.get_working_dates(raise_on_error=False),
+            config=SessionWatchConfig(
+                enabled=bool(self.config.wait_for_session),
+                product_group=self.config.session_product_group,
+                board_id=self.config.session_board_id,
+                include_night_session=bool(self.config.include_night_session),
+                poll_open_sec=float(self.config.session_poll_open_sec),
+                poll_closed_sec=float(self.config.session_poll_closed_sec),
+                poll_weekend_sec=float(self.config.session_poll_weekend_sec),
+                poll_lunch_sec=float(self.config.session_poll_lunch_sec),
+            ),
+        )
+        self._session_status: SessionStatus = self.session_watcher.last
+        self._market_open = True
         self._pipeline: Optional[ExecutionPipeline] = None
         self._lock: Optional[InstanceLock] = None
         self._stop_flag = False
@@ -150,6 +171,7 @@ class DerivativeAutoBot:
             "strategy": getattr(self.strategy, "name", type(self.strategy).__name__),
             "portfolio_risk": self.portfolio_cfg.to_dict(),
             "loops": [],
+            "session_wait": {"enabled": bool(self.config.wait_for_session)},
         }
 
     @staticmethod
@@ -215,9 +237,18 @@ class DerivativeAutoBot:
         )
         try:
             await self._pipeline.start()
+            # Initial session probe before spinning eval (soft; never blocks forever).
+            try:
+                self._apply_session_status(
+                    await asyncio.to_thread(self.session_watcher.poll, force_api=True)
+                )
+            except Exception as exc:
+                self.events.emit("session_watch_init_error", error=str(exc))
             if self.config.enable_websocket and self.config.mode in {"live", "smoke", "paper"}:
-                await self._ws_start()
+                if self._market_open or not self.config.wait_for_session:
+                    await self._ws_start()
                 tasks.append(asyncio.create_task(self._ws_watchdog_loop(), name="ws_watchdog"))
+            tasks.append(asyncio.create_task(self._session_watch_loop(), name="session_watch"))
             tasks.append(asyncio.create_task(self._eval_loop(), name="eval_loop"))
             tasks.append(asyncio.create_task(self._reconcile_loop(), name="reconcile_loop"))
             tasks.append(asyncio.create_task(self._heartbeat_loop(), name="heartbeat_loop"))
@@ -338,20 +369,148 @@ class DerivativeAutoBot:
                 pass
 
     async def _wait_stop(self, tasks: List[asyncio.Task]) -> None:
+        """Keep forever loops alive: restart crashed tasks instead of killing the bot."""
+        factories = {
+            "session_watch": self._session_watch_loop,
+            "eval_loop": self._eval_loop,
+            "reconcile_loop": self._reconcile_loop,
+            "heartbeat_loop": self._heartbeat_loop,
+            "token_loop": self._token_refresh_loop,
+            "ws_watchdog": self._ws_watchdog_loop,
+        }
+        running = {t.get_name(): t for t in tasks}
         while not self._stop_flag:
-            done, _pending = await asyncio.wait(
-                tasks, timeout=1.0, return_when=asyncio.FIRST_EXCEPTION
-            )
-            for t in done:
-                exc = t.exception() if not t.cancelled() else None
-                if exc:
-                    self.events.emit("task_crashed", task=t.get_name(), error=str(exc))
-                    self.metrics.mark_error(f"task_crashed:{t.get_name()}")
-                    self.alerts.emit("task_crashed", level="error", task=t.get_name(), error=str(exc))
+            await asyncio.sleep(1.0)
+            for name, task in list(running.items()):
+                if not task.done():
+                    continue
+                exc = None
+                try:
+                    exc = task.exception() if not task.cancelled() else None
+                except asyncio.CancelledError:
+                    exc = None
+                if self._stop_flag:
+                    break
+                self.events.emit(
+                    "task_crashed",
+                    task=name,
+                    error=str(exc) if exc else "finished",
+                )
+                self.metrics.mark_error(f"task_crashed:{name}")
+                self.alerts.emit(
+                    "task_crashed",
+                    level="error",
+                    task=name,
+                    error=str(exc) if exc else "finished",
+                )
+                factory = factories.get(name)
+                if factory is None:
                     self.request_stop()
                     break
-            if self._stop_flag:
-                break
+                # Soft restart after short pause — months of uptime require this.
+                await asyncio.sleep(2.0)
+                if self._stop_flag:
+                    break
+                newt = asyncio.create_task(factory(), name=name)
+                running[name] = newt
+                tasks.append(newt)
+                self.events.emit("task_restarted", task=name)
+
+    def _apply_session_status(self, status: SessionStatus) -> None:
+        prev_open = self._market_open
+        self._session_status = status
+        self._market_open = bool(status.is_open) if self.config.wait_for_session else True
+        self.report["session_wait"] = {
+            "enabled": bool(self.config.wait_for_session),
+            **status.to_dict(),
+            "market_open": self._market_open,
+        }
+        if not self.config.wait_for_session:
+            self.session_watcher.consume_transition()
+            return
+        transition = self.session_watcher.consume_transition()
+        became_closed = (transition == "closed") or (prev_open and not self._market_open)
+        became_open = (transition == "opened") or ((not prev_open) and self._market_open)
+        if became_closed and not self._market_open:
+            self.events.emit("session_wait_start", **status.to_dict())
+            self.alerts.emit(
+                "session_wait_start",
+                level="info",
+                phase=status.phase,
+                reason=status.reason,
+            )
+        elif became_open and self._market_open:
+            self.events.emit("session_resumed", **status.to_dict())
+            self.alerts.emit(
+                "session_resumed",
+                level="info",
+                phase=status.phase,
+                reason=status.reason,
+            )
+
+    async def _session_watch_loop(self) -> None:
+        while not self._stop_flag:
+            sleep_for = float(self.config.session_poll_closed_sec)
+            try:
+                status = await asyncio.to_thread(self.session_watcher.poll)
+                was_open = self._market_open
+                self._apply_session_status(status)
+                sleep_for = float(status.next_poll_seconds or sleep_for)
+                if (
+                    self._market_open
+                    and not was_open
+                    and self.config.enable_websocket
+                    and self.config.mode in {"live", "smoke", "paper"}
+                ):
+                    try:
+                        await self._ws_start()
+                    except Exception as exc:
+                        self.events.emit("session_resume_ws_error", error=str(exc))
+                if (
+                    self.config.wait_for_session
+                    and not self._market_open
+                    and status.phase in {"weekend", "holiday", "closed"}
+                ):
+                    ws = self.trader.client.ws
+                    if ws and getattr(ws, "is_connected", False):
+                        try:
+                            await self._ws_stop()
+                            self.events.emit("ws_paused_outside_session", phase=status.phase)
+                        except Exception:
+                            pass
+            except Exception as exc:
+                self.events.emit("session_watch_error", error=str(exc))
+                logger.exception("session_watch_loop error")
+                sleep_for = max(sleep_for, 120.0)
+
+            # Slice sleep so clock can open within ~30–60s of session start,
+            # without hammering the trading-session API (skip_api=True).
+            deadline = time.monotonic() + max(5.0, sleep_for)
+            while not self._stop_flag and time.monotonic() < deadline:
+                slice_s = 30.0 if self._market_open else 60.0
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                await asyncio.sleep(min(slice_s, remaining))
+                if self._stop_flag:
+                    break
+                if self.config.wait_for_session and not self._market_open:
+                    try:
+                        light = await asyncio.to_thread(
+                            self.session_watcher.poll, force_api=False, skip_api=True
+                        )
+                        was_open = self._market_open
+                        self._apply_session_status(light)
+                        if self._market_open and not was_open:
+                            break
+                    except Exception:
+                        pass
+
+    def _session_sleep_seconds(self) -> float:
+        st = self._session_status
+        if st and st.next_poll_seconds:
+            return max(5.0, float(st.next_poll_seconds))
+        return max(30.0, float(self.config.session_poll_closed_sec))
 
     def reconcile_exchange(self, *, startup: bool = False) -> Dict[str, Any]:
         out: Dict[str, Any] = {"startup": startup}
@@ -1077,6 +1236,14 @@ class DerivativeAutoBot:
         loop_idx = 0
         while not self._stop_flag:
             try:
+                if self.config.wait_for_session and not self._market_open:
+                    self.events.emit(
+                        "eval_waiting_session",
+                        phase=getattr(self._session_status, "phase", None),
+                        reason=getattr(self._session_status, "reason", None),
+                    )
+                    await asyncio.sleep(self._session_sleep_seconds())
+                    continue
                 # Event-driven: wake early on bar close
                 if self.config.event_driven_bars and self._bar_close_event is not None:
                     try:
@@ -1099,13 +1266,25 @@ class DerivativeAutoBot:
                 self.events.emit("eval_error", error=str(exc))
                 self.metrics.mark_error(str(exc))
                 logger.exception("eval_loop error")
-            if not (self.config.event_driven_bars and self._pending_eval):
+            if self.config.wait_for_session and not self._market_open:
+                await asyncio.sleep(self._session_sleep_seconds())
+            elif not (self.config.event_driven_bars and self._pending_eval):
                 await asyncio.sleep(self.config.poll_seconds)
             self._pending_eval = False
 
     async def _reconcile_loop(self) -> None:
         while not self._stop_flag:
             try:
+                if self.config.wait_for_session and not self._market_open:
+                    # Light touch only — avoid rate limits outside hours.
+                    try:
+                        await asyncio.to_thread(
+                            self.trader.get_positions, raise_on_error=False
+                        )
+                    except Exception:
+                        pass
+                    await asyncio.sleep(self._session_sleep_seconds())
+                    continue
                 self.reconcile_exchange(startup=False)
                 bal = await asyncio.to_thread(self.trader.get_balances)
                 self.portfolio.reset_day_if_needed(bal["remain_secure"])
@@ -1117,7 +1296,10 @@ class DerivativeAutoBot:
                 )
             except Exception as exc:
                 self.events.emit("reconcile_error", error=str(exc))
-            await asyncio.sleep(self.config.reconcile_seconds)
+            sleep_for = self.config.reconcile_seconds
+            if self.config.wait_for_session and not self._market_open:
+                sleep_for = max(sleep_for, self._session_sleep_seconds())
+            await asyncio.sleep(sleep_for)
 
     async def _heartbeat_loop(self) -> None:
         while not self._stop_flag:
@@ -1194,15 +1376,26 @@ class DerivativeAutoBot:
 
     async def _ws_watchdog_loop(self) -> None:
         while not self._stop_flag:
-            ws = self.trader.client.ws
-            healthy = bool(ws and getattr(ws, "is_healthy", False))
-            self.events.emit("ws_watchdog", healthy=healthy)
-            if ws and not healthy and self.config.mode != "paper":
-                try:
-                    await self.trader.ws_disconnect()
-                    await self._ws_start()
-                except Exception as exc:
-                    self.events.emit("ws_watchdog_error", error=str(exc))
+            try:
+                if self.config.wait_for_session and not self._market_open:
+                    await asyncio.sleep(max(30.0, self._session_sleep_seconds()))
+                    continue
+                ws = self.trader.client.ws
+                healthy = bool(ws and getattr(ws, "is_healthy", False))
+                self.events.emit("ws_watchdog", healthy=healthy)
+                if ws and not healthy and self.config.mode != "paper":
+                    try:
+                        await self.trader.ws_disconnect()
+                        await self._ws_start()
+                    except Exception as exc:
+                        self.events.emit("ws_watchdog_error", error=str(exc))
+                elif (ws is None or not getattr(ws, "is_connected", False)) and self.config.mode != "paper":
+                    try:
+                        await self._ws_start()
+                    except Exception as exc:
+                        self.events.emit("ws_watchdog_error", error=str(exc))
+            except Exception as exc:
+                self.events.emit("ws_watchdog_error", error=str(exc))
             await asyncio.sleep(60.0)
 
     def _persist_risk_state(self) -> None:
@@ -1239,6 +1432,8 @@ class DerivativeAutoBot:
                 "paper": self.paper.snapshot() if self.config.mode == "paper" else {},
                 "remote_kill": self._remote_kill_active(),
                 "exec": self._pipeline.stats() if self._pipeline else {},
+                "market_open": self._market_open,
+                "session": self._session_status.to_dict() if self._session_status else {},
             }
         )
 

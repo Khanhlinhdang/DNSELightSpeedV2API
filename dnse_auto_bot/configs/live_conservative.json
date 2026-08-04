@@ -36,6 +36,8 @@
   "event_driven_bars": true,
   "min_strategy_bars": 40,
   "use_exchange_tp_sl": true,
+  "wait_for_session": true,
+  "include_night_session": true,
   "use_passive_price": false,
   "aggressive_ticks": 0,
   "alerts": {

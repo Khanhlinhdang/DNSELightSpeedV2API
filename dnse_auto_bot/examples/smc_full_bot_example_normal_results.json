@@ -1,0 +1,71 @@
+{
+  "ts": "2026-08-04 22:51:14",
+  "mode": "afford",
+  "budget_vnd": 500000,
+  "lot": 100,
+  "markets_for_afford": [
+    "STO"
+  ],
+  "steps": [
+    {
+      "name": "get_balances",
+      "ok": true,
+      "detail": "availableCash=0 remainSecure(deriv)=500000"
+    },
+    {
+      "name": "load_instruments_cache",
+      "ok": true,
+      "detail": "n=1523"
+    },
+    {
+      "name": "affordability_scan",
+      "ok": true,
+      "detail": "scanned=403 if_budget=0 now=0"
+    }
+  ],
+  "notes": [
+    "STOCK trading uses DNSEClientV2 stock helpers (not DerivativeAutoBot).",
+    "500k on this account is typically derivative.remainSecure; stock.availableCash may be 0.",
+    "Exchange pnl-configs TP/SL is DERIVATIVE-only."
+  ],
+  "balances": {
+    "available_cash": 0,
+    "remain_secure_derivative": 500000,
+    "stock": {
+      "totalCash": 0,
+      "availableCash": 0,
+      "depositInterest": 0,
+      "totalDebt": 0,
+      "depositFeeAmount": 0,
+      "secureAmount": 0,
+      "orderSecured": 0,
+      "withdrawableCash": 0,
+      "cashDividendReceiving": 0
+    },
+    "derivative": {
+      "pendingDepositWithdraw": 0,
+      "remainSecure": 500000,
+      "usedSecure": 0,
+      "pendingSecure": 0,
+      "holdTaxAndFee": 0,
+      "totalLoanDebt": 0
+    }
+  },
+  "inventory": {
+    "n": 1523,
+    "by_market": {
+      "STO": 403,
+      "STX": 299,
+      "UPX": 821
+    },
+    "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\stock_instruments.json",
+    "cached": true
+  },
+  "affordability": {
+    "n_scanned": 403,
+    "n_affordable_if_budget": 0,
+    "n_affordable_now": 0,
+    "cheapest_top10": [],
+    "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\stock_affordability.json"
+  }
+}
