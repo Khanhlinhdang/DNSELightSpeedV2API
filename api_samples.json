@@ -1,0 +1,773 @@
+{
+  "get_accounts": {
+    "status": 200,
+    "sample": {
+      "name": "Phạm Công Chế",
+      "custodyCode": "064C5CHE91",
+      "investorId": "1000602800",
+      "accounts": [
+        {
+          "id": "0003863448",
+          "dealAccount": true,
+          "derivativeAccount": true,
+          "derivative": {
+            "status": "ACTIVE"
+          }
+        }
+      ]
+    }
+  },
+  "get_balances": {
+    "status": 200,
+    "sample": {
+      "stock": {
+        "totalCash": 0,
+        "availableCash": 0,
+        "depositInterest": 0,
+        "totalDebt": 0,
+        "depositFeeAmount": 0,
+        "secureAmount": 0,
+        "orderSecured": 0,
+        "withdrawableCash": 0,
+        "cashDividendReceiving": 0
+      },
+      "derivative": {
+        "pendingDepositWithdraw": 0,
+        "remainSecure": 0,
+        "usedSecure": 0,
+        "pendingSecure": 0,
+        "holdTaxAndFee": 0,
+        "totalLoanDebt": 0
+      }
+    }
+  },
+  "get_loan_packages": {
+    "status": 200,
+    "sample": {
+      "symbol": "HPG",
+      "marketType": "STOCK",
+      "loanPackages": [
+        {
+          "id": 1775,
+          "name": "GD Tiền mặt",
+          "initialRate": 1.0,
+          "interestRate": 0.125,
+          "liquidRate": 0.3,
+          "maintenanceRate": 0.4,
+          "type": "M",
+          "brokerFirmBuyingFeeRate": 0.0,
+          "brokerFirmSellingFeeRate": 0.0
+        },
+        {
+          "id": 1769,
+          "name": "RocketX",
+          "initialRate": 0.5,
+          "interestRate": 0.125,
+          "liquidRate": 0.3,
+          "maintenanceRate": 0.4,
+          "type": "M",
+          "brokerFirmBuyingFeeRate": 0.00045,
+          "brokerFirmSellingFeeRate": 0.00045
+        }
+      ]
+    }
+  },
+  "get_positions_STOCK": {
+    "status": 200,
+    "sample": {
+      "positions": []
+    }
+  },
+  "get_positions_DERIV": {
+    "status": 200,
+    "sample": {
+      "positions": [],
+      "pageIndex": 0,
+      "pageSize": 50,
+      "pageNumber": 0,
+      "total": 0
+    }
+  },
+  "get_orders": {
+    "status": 200,
+    "sample": {
+      "orders": []
+    }
+  },
+  "get_order_history": {
+    "status": 200,
+    "sample": {
+      "accountNo": "0003863448",
+      "fillQuantity": 0,
+      "total": 0,
+      "start": 0,
+      "end": 0,
+      "marketType": "STOCK",
+      "data": []
+    }
+  },
+  "get_corporate_action_history": {
+    "status": 200,
+    "sample": {
+      "accountNo": "0003863448",
+      "data": {
+        "cashDividend": [],
+        "stockDividend": [],
+        "stockBonus": [],
+        "rightsOffering": []
+      },
+      "pagination": {
+        "page": 0,
+        "pageSize": 5,
+        "totalRecords": 0
+      }
+    }
+  },
+  "get_instruments": {
+    "status": 200,
+    "sample": {
+      "data": [
+        {
+          "symbol": "HPG",
+          "marketId": "STO",
+          "securityGroupId": "ST",
+          "symbolType": "",
+          "listedDate": "2007-11-15",
+          "shortName": "Hòa Phát",
+          "name": "CTCP Tập đoàn Hòa Phát",
+          "indexName": [
+            "VN100",
+            "VN30"
+          ]
+        }
+      ],
+      "total": 1,
+      "page": 1,
+      "pageSize": 5
+    }
+  },
+  "get_security_definition": {
+    "status": 200,
+    "sample": [
+      {
+        "marketId": "STO",
+        "boardId": "T6",
+        "isin": "VN000000HPG4",
+        "symbol": "HPG",
+        "productGrpId": "STO",
+        "securityGroupId": "ST",
+        "basicPrice": 22.55,
+        "ceilingPrice": 24.1,
+        "floorPrice": 21,
+        "securityStatus": "UNSPECIFIED",
+        "symbolAdminStatusCode": "NRM",
+        "symbolTradingMethodStatusCode": "NRM",
+        "symbolTradingSanctionStatusCode": "NRM",
+        "finalTradeDate": null,
+        "listingDate": "2007-11-15T00:00:00Z",
+        "time": "2026-08-03 19:34:18.425"
+      },
+      {
+        "marketId": "STO",
+        "boardId": "T4",
+        "isin": "VN000000HPG4",
+        "symbol": "HPG",
+        "productGrpId": "STO",
+        "securityGroupId": "ST",
+        "basicPrice": 22.55,
+        "ceilingPrice": 24.1,
+        "floorPrice": 21,
+        "securityStatus": "UNSPECIFIED",
+        "symbolAdminStatusCode": "NRM",
+        "symbolTradingMethodStatusCode": "NRM",
+        "symbolTradingSanctionStatusCode": "NRM",
+        "finalTradeDate": null,
+        "listingDate": "2007-11-15T00:00:00Z",
+        "time": "2026-08-03 19:34:18.425"
+      },
+      {
+        "marketId": "STO",
+        "boardId": "G1",
+        "isin": "VN000000HPG4",
+        "symbol": "HPG",
+        "productGrpId": "STO",
+        "securityGroupId": "ST",
+        "basicPrice": 22.55,
+        "ceilingPrice": 24.1,
+        "floorPrice": 21,
+        "securityStatus": "UNSPECIFIED",
+        "symbolAdminStatusCode": "NRM",
+        "symbolTradingMethodStatusCode": "NRM",
+        "symbolTradingSanctionStatusCode": "NRM",
+        "finalTradeDate": null,
+        "listingDate": "2007-11-15T00:00:00Z",
+        "time": "2026-08-03 19:34:18.425"
+      },
+      {
+        "marketId": "STO",
+        "boardId": "T3",
+        "isin": "VN000000HPG4",
+        "symbol": "HPG",
+        "productGrpId": "STO",
+        "securityGroupId": "ST",
+        "basicPrice": 22.55,
+        "ceilingPrice": 24.1,
+        "floorPrice": 21,
+        "securityStatus": "UNSPECIFIED",
+        "symbolAdminStatusCode": "NRM",
+        "symbolTradingMethodStatusCode": "NRM",
+        "symbolTradingSanctionStatusCode": "NRM",
+        "finalTradeDate": null,
+        "listingDate": "2007-11-15T00:00:00Z",
+        "time": "2026-08-03 19:34:18.425"
+      },
+      {
+        "marketId": "STO",
+        "boardId": "T1",
+        "isin": "VN000000HPG4",
+        "symbol": "HPG",
+        "productGrpId": "STO",
+        "securityGroupId": "ST",
+        "basicPrice": 22.55,
+        "ceilingPrice": 24.1,
+        "floorPrice": 21,
+        "securityStatus": "UNSPECIFIED",
+        "symbolAdminStatusCode": "NRM",
+        "symbolTradingMethodStatusCode": "NRM",
+        "symbolTradingSanctionStatusCode": "NRM",
+        "finalTradeDate": null,
+        "listingDate": "2007-11-15T00:00:00Z",
+        "time": "2026-08-03 19:34:18.425"
+      },
+      {
+        "marketId": "STO",
+        "boardId": "G7",
+        "isin": "VN000000HPG4",
+        "symbol": "HPG",
+        "productGrpId": "STO",
+        "securityGroupId": "ST",
+        "basicPrice": 22.55,
+        "ceilingPrice": 24.1,
+        "floorPrice": 21,
+        "securityStatus": "UNSPECIFIED",
+        "symbolAdminStatusCode": "NRM",
+        "symbolTradingMethodStatusCode": "NRM",
+        "symbolTradingSanctionStatusCode": "NRM",
+        "finalTradeDate": null,
+        "listingDate": "2007-11-15T00:00:00Z",
+        "time": "2026-08-03 19:34:18.425"
+      },
+      {
+        "marketId": "STO",
+        "boardId": "G4",
+        "isin": "VN000000HPG4",
+        "symbol": "HPG",
+        "productGrpId": "STO",
+        "securityGroupId": "ST",
+        "basicPrice": 22.55,
+        "ceilingPrice": 24.1,
+        "floorPrice": 21,
+        "securityStatus": "UNSPECIFIED",
+        "symbolAdminStatusCode": "NRM",
+        "symbolTradingMethodStatusCode": "NRM",
+        "symbolTradingSanctionStatusCode": "NRM",
+        "finalTradeDate": null,
+        "listingDate": "2007-11-15T00:00:00Z",
+        "time": "2026-08-03 19:34:18.425"
+      }
+    ]
+  },
+  "get_latest_trade": {
+    "status": 200,
+    "sample": {
+      "trades": [
+        {
+          "marketId": "STO",
+          "boardId": "G1",
+          "isin": "VN000000HPG4",
+          "symbol": "HPG",
+          "matchPrice": 22.55,
+          "matchQtty": 500,
+          "side": "BUY",
+          "avgPrice": 22.299,
+          "totalVolumeTraded": 4444800,
+          "grossTradeAmount": 991.165785,
+          "highestPrice": 22.65,
+          "lowestPrice": 21.65,
+          "openPrice": 21.7,
+          "time": "2026-08-03 14:45:02.773"
+        }
+      ]
+    }
+  },
+  "get_latest_quote": {
+    "status": 200,
+    "sample": {
+      "quotes": [
+        {
+          "marketId": "STO",
+          "boardId": "G1",
+          "isin": "VN000000HPG4",
+          "symbol": "HPG",
+          "bid": [
+            {
+              "price": 22.5,
+              "quantity": 2840
+            },
+            {
+              "price": 22.45,
+              "quantity": 2380
+            },
+            {
+              "price": 22.4,
+              "quantity": 15360
+            }
+          ],
+          "offer": [
+            {
+              "price": 22.55,
+              "quantity": 33490
+            },
+            {
+              "price": 22.6,
+              "quantity": 49830
+            },
+            {
+              "price": 22.65,
+              "quantity": 79500
+            }
+          ],
+          "totalOfferQtty": 0,
+          "totalBidQtty": 0,
+          "time": "2026-08-03 14:45:02.774"
+        }
+      ]
+    }
+  },
+  "get_close_price": {
+    "status": 200,
+    "sample": {
+      "prices": [
+        {
+          "marketId": "STO",
+          "boardId": "G1",
+          "isin": "VN000000HPG4",
+          "symbol": "HPG",
+          "closePrice": 22.55,
+          "time": "2026-08-03 14:45:02.774"
+        }
+      ]
+    }
+  },
+  "get_working_dates": {
+    "status": 200,
+    "sample": {
+      "workingDates": [
+        "2026-08-04",
+        "2026-08-05",
+        "2026-08-06",
+        "2026-08-07",
+        "2026-08-10",
+        "2026-08-11",
+        "2026-08-12",
+        "2026-08-13",
+        "2026-08-14",
+        "2026-08-17",
+        "2026-08-18",
+        "2026-08-19",
+        "2026-08-20",
+        "2026-08-21",
+        "2026-08-24",
+        "2026-08-25",
+        "2026-08-26",
+        "2026-08-27",
+        "2026-08-28",
+        "2026-09-03",
+        "2026-09-04",
+        "2026-09-07",
+        "2026-09-08",
+        "2026-09-09",
+        "2026-09-10",
+        "2026-09-11",
+        "2026-09-14",
+        "2026-09-15",
+        "2026-09-16",
+        "2026-09-17",
+        "2026-09-18",
+        "2026-09-21",
+        "2026-09-22",
+        "2026-09-23",
+        "2026-09-24",
+        "2026-09-25",
+        "2026-09-28",
+        "2026-09-29",
+        "2026-09-30",
+        "2026-10-01",
+        "2026-10-02",
+        "2026-10-05",
+        "2026-10-06",
+        "2026-10-07",
+        "2026-10-08",
+        "2026-10-09",
+        "2026-10-12",
+        "2026-10-13",
+        "2026-10-14",
+        "2026-10-15",
+        "2026-10-16",
+        "2026-10-19",
+        "2026-10-20",
+        "2026-10-21",
+        "2026-10-22",
+        "2026-10-23",
+        "2026-10-26",
+        "2026-10-27",
+        "2026-10-28",
+        "2026-10-29",
+        "2026-10-30",
+        "2026-11-02",
+        "2026-11-03",
+        "2026-11-04",
+        "2026-11-05",
+        "2026-11-06",
+        "2026-11-09",
+        "2026-11-10",
+        "2026-11-11",
+        "2026-11-12",
+        "2026-11-13",
+        "2026-11-16",
+        "2026-11-17",
+        "2026-11-18",
+        "2026-11-19",
+        "2026-11-20",
+        "2026-11-23",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-30",
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-07",
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-14",
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-21",
+        "2026-12-22",
+        "2026-12-23",
+        "2026-12-24",
+        "2026-12-25",
+        "2026-12-28",
+        "2026-12-29",
+        "2026-12-30",
+        "2026-12-31",
+        "2027-01-04",
+        "2027-01-05",
+        "2027-01-06",
+        "2027-01-07",
+        "2027-01-08",
+        "2027-01-11",
+        "2027-01-12",
+        "2027-01-13",
+        "2027-01-14",
+        "2027-01-15",
+        "2027-01-18",
+        "2027-01-19",
+        "2027-01-20",
+        "2027-01-21",
+        "2027-01-22",
+        "2027-01-25",
+        "2027-01-26",
+        "2027-01-27",
+        "2027-01-28",
+        "2027-01-29",
+        "2027-02-01",
+        "2027-02-02",
+        "2027-02-03",
+        "2027-02-04",
+        "2027-02-05",
+        "2027-02-08",
+        "2027-02-09",
+        "2027-02-10",
+        "2027-02-11",
+        "2027-02-12",
+        "2027-02-15",
+        "2027-02-16",
+        "2027-02-17",
+        "2027-02-18",
+        "2027-02-19",
+        "2027-02-22",
+        "2027-02-23",
+        "2027-02-24",
+        "2027-02-25",
+        "2027-02-26",
+        "2027-03-01",
+        "2027-03-02",
+        "2027-03-03",
+        "2027-03-04",
+        "2027-03-05",
+        "2027-03-08",
+        "2027-03-09",
+        "2027-03-10",
+        "2027-03-11",
+        "2027-03-12",
+        "2027-03-15",
+        "2027-03-16",
+        "2027-03-17",
+        "2027-03-18",
+        "2027-03-19",
+        "2027-03-22",
+        "2027-03-23",
+        "2027-03-24",
+        "2027-03-25",
+        "2027-03-26",
+        "2027-03-29",
+        "2027-03-30",
+        "2027-03-31",
+        "2027-04-01",
+        "2027-04-02",
+        "2027-04-05",
+        "2027-04-06",
+        "2027-04-07",
+        "2027-04-08",
+        "2027-04-09",
+        "2027-04-12",
+        "2027-04-13",
+        "2027-04-14",
+        "2027-04-15",
+        "2027-04-16",
+        "2027-04-19",
+        "2027-04-20",
+        "2027-04-21",
+        "2027-04-22",
+        "2027-04-23",
+        "2027-04-26",
+        "2027-04-27",
+        "2027-04-28",
+        "2027-04-29",
+        "2027-05-03",
+        "2027-05-04",
+        "2027-05-05",
+        "2027-05-06",
+        "2027-05-07",
+        "2027-05-10",
+        "2027-05-11",
+        "2027-05-12",
+        "2027-05-13",
+        "2027-05-14",
+        "2027-05-17",
+        "2027-05-18",
+        "2027-05-19",
+        "2027-05-20",
+        "2027-05-21",
+        "2027-05-24",
+        "2027-05-25",
+        "2027-05-26",
+        "2027-05-27",
+        "2027-05-28",
+        "2027-05-31",
+        "2027-06-01",
+        "2027-06-02",
+        "2027-06-03",
+        "2027-06-04",
+        "2027-06-07",
+        "2027-06-08",
+        "2027-06-09",
+        "2027-06-10",
+        "2027-06-11",
+        "2027-06-14",
+        "2027-06-15",
+        "2027-06-16",
+        "2027-06-17",
+        "2027-06-18",
+        "2027-06-21",
+        "2027-06-22",
+        "2027-06-23",
+        "2027-06-24",
+        "2027-06-25",
+        "2027-06-28",
+        "2027-06-29",
+        "2027-06-30",
+        "2027-07-01",
+        "2027-07-02",
+        "2027-07-05",
+        "2027-07-06",
+        "2027-07-07",
+        "2027-07-08",
+        "2027-07-09",
+        "2027-07-12",
+        "2027-07-13",
+        "2027-07-14",
+        "2027-07-15",
+        "2027-07-16",
+        "2027-07-19",
+        "2027-07-20",
+        "2027-07-21",
+        "2027-07-22",
+        "2027-07-23",
+        "2027-07-26",
+        "2027-07-27",
+        "2027-07-28",
+        "2027-07-29",
+        "2027-07-30",
+        "2027-08-02",
+        "2027-08-03",
+        "2027-08-04"
+      ]
+    }
+  },
+  "get_lastest_session": {
+    "status": 200,
+    "sample": {
+      "tradingSessions": [
+        {
+          "marketId": "STX",
+          "boardId": "G1",
+          "tscProdGrpId": "STX",
+          "tradingSessionId": "99",
+          "eventId": "AB2",
+          "time": "2026-08-03 15:00:00.154"
+        }
+      ]
+    }
+  },
+  "get_list_care_by": {
+    "status": 400,
+    "sample": {
+      "id": "Alc72",
+      "code": "BROKER-API-004",
+      "message": "Invalid request",
+      "description": "Not found broker",
+      "path": "/v3/accounts/care-by"
+    }
+  },
+  "get_ppse": {
+    "status": 200,
+    "sample": {
+      "qmaxBuy": 0,
+      "qmaxSell": 0,
+      "price": 22550,
+      "pp0Buy": 0
+    }
+  },
+  "get_trades": {
+    "status": 200,
+    "sample": {
+      "trades": [],
+      "nextPageToken": null
+    }
+  },
+  "get_quotes": {
+    "status": 200,
+    "sample": {
+      "quotes": [],
+      "nextPageToken": null
+    }
+  },
+  "get_foreign_trading": {
+    "status": 200,
+    "sample": {
+      "foreigners": [],
+      "nextPageToken": null
+    }
+  },
+  "get_ohlc": {
+    "status": 200,
+    "sample": {
+      "t": [
+        1785722400
+      ],
+      "o": [
+        21.7
+      ],
+      "h": [
+        22.65
+      ],
+      "l": [
+        21.65
+      ],
+      "c": [
+        22.55
+      ],
+      "v": [
+        44448000
+      ],
+      "nextTime": 0
+    }
+  },
+  "send_email_otp": {
+    "status": 200,
+    "sample": {
+      "status": 200,
+      "code": "OA-000",
+      "message": "OK"
+    }
+  },
+  "create_trading_token_bad_otp": {
+    "status": 500,
+    "sample": {
+      "status": 500,
+      "code": "OA-301",
+      "message": "Failed to obtain trading token: status=0 code=INVALID_OTP, message=The SMS OTP is invalid; is expired; have not been requested or have been used."
+    }
+  },
+  "post_order_bad_token": {
+    "status": 400,
+    "sample": {
+      "status": 400,
+      "code": "INVALID_TRADING_TOKEN",
+      "message": "Fail to validate trading token"
+    }
+  },
+  "cancel_order_bad_token": {
+    "status": 400,
+    "sample": {
+      "status": 400,
+      "code": "INVALID_TRADING_TOKEN",
+      "message": "Fail to validate trading token"
+    }
+  },
+  "put_order_bad_token": {
+    "status": 400,
+    "sample": {
+      "status": 400,
+      "code": "INVALID_TRADING_TOKEN",
+      "message": "Fail to validate trading token"
+    }
+  },
+  "close_position_bad_token": {
+    "status": 400,
+    "sample": {
+      "code": "UNSUPPORTED_MARKET_TYPE"
+    }
+  },
+  "get_order_detail_missing": {
+    "status": 400,
+    "sample": {
+      "status": 400,
+      "code": "RESOURCE_NOT_FOUND",
+      "message": "OrderRepository: cannot find object with id: 1"
+    }
+  },
+  "get_execution_detail_missing": {
+    "status": 400,
+    "sample": {
+      "status": 400,
+      "code": "RESOURCE_NOT_FOUND",
+      "message": "OrderRepository: cannot find object with id: 1"
+    }
+  },
+  "get_position_by_id_missing": {
+    "status": 404,
+    "sample": {
+      "code": "RESOURCE_NOT_FOUND",
+      "message": "deal not found 1"
+    }
+  }
+}

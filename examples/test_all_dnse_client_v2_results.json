@@ -1,0 +1,311 @@
+{
+  "generated_at": "2026-08-04T01:00:58.663809+00:00",
+  "passed": 52,
+  "failed": 2,
+  "total": 54,
+  "results": [
+    {
+      "name": "get_accounts",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "default_account_no",
+      "ok": true,
+      "detail": "0003863448"
+    },
+    {
+      "name": "investor_id",
+      "ok": true,
+      "detail": "1000602800"
+    },
+    {
+      "name": "custody_code",
+      "ok": true,
+      "detail": "064C5CHE91"
+    },
+    {
+      "name": "get_balances",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_loan_packages",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_orders",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_order_history",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_corporate_action_history",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_positions_STOCK",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_positions_DERIVATIVE",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_close_price",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_ppse",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_order_detail",
+      "ok": true,
+      "detail": "HTTP 400",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_execution_detail",
+      "ok": true,
+      "detail": "HTTP 400",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_position_by_id",
+      "ok": true,
+      "detail": "HTTP 404",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_instruments",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_security_definition",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "list"
+    },
+    {
+      "name": "get_latest_trade",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_latest_quote",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_trades",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_quotes",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_foreign_trading",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_ohlc",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_working_dates",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_lastest_session",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_trading_session",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "get_list_care_by",
+      "ok": true,
+      "detail": "HTTP 400",
+      "body_type": "dict"
+    },
+    {
+      "name": "send_email_otp",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body_type": "dict"
+    },
+    {
+      "name": "create_trading_token",
+      "ok": true,
+      "detail": "HTTP 500",
+      "body_type": "dict"
+    },
+    {
+      "name": "post_order",
+      "ok": true,
+      "detail": "HTTP 400",
+      "body_type": "dict"
+    },
+    {
+      "name": "put_order",
+      "ok": true,
+      "detail": "HTTP 400",
+      "body_type": "dict"
+    },
+    {
+      "name": "cancel_order",
+      "ok": true,
+      "detail": "HTTP 400",
+      "body_type": "dict"
+    },
+    {
+      "name": "close_position",
+      "ok": true,
+      "detail": "HTTP 403",
+      "body_type": "dict"
+    },
+    {
+      "name": "raise_on_error",
+      "ok": true,
+      "detail": "Invalid request | method=get_list_care_by | status=400 | code=BROKER-API-004"
+    },
+    {
+      "name": "ws.subscribe_trades",
+      "ok": true,
+      "detail": "subscribed OK; events=0 in 3.0s"
+    },
+    {
+      "name": "ws.subscribe_trade_extra",
+      "ok": true,
+      "detail": "subscribed OK; events=0 in 3.0s"
+    },
+    {
+      "name": "ws.subscribe_quotes",
+      "ok": true,
+      "detail": "subscribed OK; events=0 in 3.0s"
+    },
+    {
+      "name": "ws.subscribe_ohlc",
+      "ok": true,
+      "detail": "subscribed OK; events=0 in 3.0s"
+    },
+    {
+      "name": "ws.subscribe_ohlc_closed",
+      "ok": true,
+      "detail": "subscribed OK; events=0 in 3.0s"
+    },
+    {
+      "name": "ws.subscribe_sec_def",
+      "ok": true,
+      "detail": "subscribed OK; events=0 in 3.0s"
+    },
+    {
+      "name": "ws.subscribe_expected_price",
+      "ok": true,
+      "detail": "subscribed OK; events=1 in 3.0s"
+    },
+    {
+      "name": "ws.subscribe_foreign_trading",
+      "ok": true,
+      "detail": "subscribed OK; events=0 in 3.0s"
+    },
+    {
+      "name": "ws.subscribe_market_index",
+      "ok": true,
+      "detail": "subscribed OK; events=0 in 3.0s"
+    },
+    {
+      "name": "ws.subscribe_estimated_market_index",
+      "ok": true,
+      "detail": "subscribed OK; events=0 in 3.0s"
+    },
+    {
+      "name": "ws.subscribe_session",
+      "ok": true,
+      "detail": "subscribed OK; events=0 in 3.0s"
+    },
+    {
+      "name": "ws.subscribe_order_event",
+      "ok": true,
+      "detail": "subscribed OK; events=0 in 3.0s"
+    },
+    {
+      "name": "ws.subscribe_position_event",
+      "ok": true,
+      "detail": "subscribed OK; events=0 in 3.0s"
+    },
+    {
+      "name": "ws.subscribe_orders",
+      "ok": true,
+      "detail": "subscribed OK; events=0 in 3.0s"
+    },
+    {
+      "name": "ws.subscribe_positions",
+      "ok": true,
+      "detail": "subscribed OK; events=0 in 3.0s"
+    },
+    {
+      "name": "ws.subscribe_account",
+      "ok": true,
+      "detail": "subscribed OK; events=0 in 3.0s"
+    },
+    {
+      "name": "ws.subscribe_broker_order_event",
+      "ok": false,
+      "detail": "WS errors=['internal error']; events=0",
+      "broker_only": true
+    },
+    {
+      "name": "ws.subscribe_broker_position_event",
+      "ok": false,
+      "detail": "WS errors=['internal error']; events=0",
+      "broker_only": true
+    },
+    {
+      "name": "ws.unsubscribe",
+      "ok": true,
+      "detail": "unsubscribed tick.G1.json"
+    }
+  ]
+}

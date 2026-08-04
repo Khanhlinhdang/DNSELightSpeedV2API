@@ -1,0 +1,678 @@
+{
+  "passed": 38,
+  "failed": 0,
+  "total": 38,
+  "results": [
+    {
+      "name": "get_balances",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body": {
+        "stock": {
+          "totalCash": 500000,
+          "availableCash": 500000,
+          "depositInterest": 0,
+          "totalDebt": 0,
+          "depositFeeAmount": 0,
+          "secureAmount": 0,
+          "orderSecured": 0,
+          "withdrawableCash": 500000,
+          "cashDividendReceiving": 0
+        },
+        "derivative": {
+          "pendingDepositWithdraw": 0,
+          "remainSecure": 0,
+          "usedSecure": 0,
+          "pendingSecure": 0,
+          "holdTaxAndFee": 0,
+          "totalLoanDebt": 0
+        }
+      }
+    },
+    {
+      "name": "availableCash",
+      "ok": true,
+      "detail": "cash=500000"
+    },
+    {
+      "name": "get_order_limits",
+      "ok": true,
+      "detail": {
+        "symbol": "HQC",
+        "board_id": "G1",
+        "market_id": "STO",
+        "basic_price_display": 2.18,
+        "ceiling_display": 2.33,
+        "floor_display": 2.03,
+        "basic_price_vnd": 2180,
+        "ceiling_vnd": 2330,
+        "floor_vnd": 2030,
+        "tick_size_vnd": 10,
+        "lot_size": 100,
+        "security_status": "NO_HALT",
+        "admin_status": "NRM",
+        "trading_method_status": "NRM",
+        "trading_sanction_status": "NRM"
+      }
+    },
+    {
+      "name": "get_loan_packages",
+      "ok": true,
+      "detail": "HTTP 200 n=1",
+      "body": {
+        "symbol": "HQC",
+        "marketType": "STOCK",
+        "loanPackages": [
+          {
+            "id": 1036,
+            "name": "GD tiền mặt",
+            "type": "N",
+            "brokerFirmBuyingFeeRate": 0.0,
+            "brokerFirmSellingFeeRate": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "get_ppse",
+      "ok": true,
+      "detail": "HTTP 200 qmaxBuy=246 price=2030",
+      "body": {
+        "qmaxBuy": 246,
+        "qmaxSell": 0,
+        "price": 2030,
+        "pp0Buy": 500000
+      }
+    },
+    {
+      "name": "err_ppse_bad_loan",
+      "ok": true,
+      "detail": "HTTP 400 code=RESOURCE_NOT_FOUND",
+      "body": {
+        "status": 400,
+        "code": "RESOURCE_NOT_FOUND",
+        "message": "Cannot find loan package: 1 of account 0003863448"
+      }
+    },
+    {
+      "name": "err_price_below_floor_local",
+      "ok": true,
+      "detail": "Price 1980 < floor 2030 (INVALID / PRICE_MUST_GREATER_THAN_OR_EQUAL_TO_FLOOR_PRICE)"
+    },
+    {
+      "name": "err_bad_lot_local",
+      "ok": true,
+      "detail": "Quantity 0 invalid after lot alignment (INVALID_QUANTITY_LOT); input=10, lot=100"
+    },
+    {
+      "name": "err_secdef_missing",
+      "ok": true,
+      "detail": "OrderValidationError: Empty security definition"
+    },
+    {
+      "name": "err_place_no_token",
+      "ok": true,
+      "detail": "trading_token required (pass trading_token=, obtain_token=True, or TRADING_TOKEN env)"
+    },
+    {
+      "name": "err_post_bad_token",
+      "ok": true,
+      "detail": "HTTP 400 {'status': 400, 'code': 'INVALID_TRADING_TOKEN', 'message': 'Fail to validate trading token'}",
+      "body": {
+        "status": 400,
+        "code": "INVALID_TRADING_TOKEN",
+        "message": "Fail to validate trading token"
+      }
+    },
+    {
+      "name": "err_bad_side",
+      "ok": true,
+      "detail": "side must be NB (buy) or NS (sell)"
+    },
+    {
+      "name": "err_halted_symbol_local",
+      "ok": true,
+      "detail": "Symbol ITA not tradable (securityStatus=HALT, method=NWE, sanction=SUS). API may return CAN_NOT_PLACE_ORDER_ON_HALTED_SYMBOL."
+    },
+    {
+      "name": "err_close_position_stock",
+      "ok": true,
+      "detail": "HTTP 400 {'code': 'UNSUPPORTED_MARKET_TYPE'}",
+      "body": {
+        "code": "UNSUPPORTED_MARKET_TYPE"
+      }
+    },
+    {
+      "name": "err_order_detail_missing",
+      "ok": true,
+      "detail": "HTTP 400 {'status': 400, 'code': 'RESOURCE_NOT_FOUND', 'message': 'OrderRepository: cannot find object with id: 99999999'}",
+      "body": {
+        "status": 400,
+        "code": "RESOURCE_NOT_FOUND",
+        "message": "OrderRepository: cannot find object with id: 99999999"
+      }
+    },
+    {
+      "name": "err_put_bad_token",
+      "ok": true,
+      "detail": "HTTP 400 {'status': 400, 'code': 'INVALID_TRADING_TOKEN', 'message': 'Fail to validate trading token'}",
+      "body": {
+        "status": 400,
+        "code": "INVALID_TRADING_TOKEN",
+        "message": "Fail to validate trading token"
+      }
+    },
+    {
+      "name": "err_cancel_bad_token",
+      "ok": true,
+      "detail": "HTTP 400 {'status': 400, 'code': 'INVALID_TRADING_TOKEN', 'message': 'Fail to validate trading token'}",
+      "body": {
+        "status": 400,
+        "code": "INVALID_TRADING_TOKEN",
+        "message": "Fail to validate trading token"
+      }
+    },
+    {
+      "name": "obtain_trading_token",
+      "ok": true,
+      "detail": "otp=*** token=********************************2065"
+    },
+    {
+      "name": "place_order",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body": {
+        "id": 30481,
+        "symbol": "HQC",
+        "side": "NB",
+        "orderType": "LO",
+        "orderStatus": "Pending",
+        "price": 2030,
+        "averagePrice": 0,
+        "quantity": 100,
+        "fillQuantity": 0,
+        "canceledQuantity": 0,
+        "leaveQuantity": 100,
+        "accountNo": "0003863448",
+        "marketType": "STOCK",
+        "orderCategory": "NORMAL",
+        "transDate": "2026-08-04",
+        "createdDate": "2026-08-04T01:55:15.822777255Z",
+        "modifiedDate": "2026-08-04T01:55:15.82277802Z"
+      },
+      "payload": {
+        "accountNo": "0003863448",
+        "symbol": "HQC",
+        "side": "NB",
+        "orderType": "LO",
+        "price": 2030,
+        "quantity": 100,
+        "loanPackageId": 1036
+      }
+    },
+    {
+      "name": "get_balances_after_place",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body": {
+        "stock": {
+          "totalCash": 500000,
+          "availableCash": 500000,
+          "depositInterest": 0,
+          "totalDebt": 0,
+          "depositFeeAmount": 0,
+          "secureAmount": 0,
+          "orderSecured": 0,
+          "withdrawableCash": 500000,
+          "cashDividendReceiving": 0
+        },
+        "derivative": {
+          "pendingDepositWithdraw": 0,
+          "remainSecure": 0,
+          "usedSecure": 0,
+          "pendingSecure": 0,
+          "holdTaxAndFee": 0,
+          "totalLoanDebt": 0
+        }
+      }
+    },
+    {
+      "name": "get_orders",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body": {
+        "orders": [
+          {
+            "id": 30481,
+            "side": "NB",
+            "accountNo": "0003863448",
+            "symbol": "HQC",
+            "price": 2030,
+            "priceSecure": 2030,
+            "averagePrice": 0,
+            "quantity": 100,
+            "fillQuantity": 0,
+            "canceledQuantity": 0,
+            "leaveQuantity": 100,
+            "orderType": "LO",
+            "orderCategory": "NORMAL",
+            "orderStatus": "PendingNew",
+            "loanPackageId": 1036,
+            "marketType": "STOCK",
+            "transDate": "2026-08-04",
+            "createdDate": "2026-08-04T01:55:15.822777255Z",
+            "modifiedDate": "2026-08-04T01:55:15.82277802Z"
+          },
+          {
+            "id": 30121,
+            "side": "NB",
+            "accountNo": "0003863448",
+            "symbol": "HQC",
+            "price": 2030,
+            "priceSecure": 2030,
+            "averagePrice": 0,
+            "quantity": 10,
+            "fillQuantity": 0,
+            "canceledQuantity": 10,
+            "leaveQuantity": 0,
+            "orderType": "LO",
+            "orderCategory": "NORMAL",
+            "orderStatus": "Canceled",
+            "loanPackageId": 1036,
+            "marketType": "STOCK",
+            "transDate": "2026-08-04",
+            "createdDate": "2026-08-04T01:53:33.815479334Z",
+            "modifiedDate": "2026-08-04T01:53:34.105289075Z"
+          },
+          {
+            "id": 30111,
+            "side": "NB",
+            "accountNo": "0003863448",
+            "symbol": "HQC",
+            "price": 2030,
+            "priceSecure": 2030,
+            "averagePrice": 0,
+            "quantity": 100,
+            "fillQuantity": 0,
+            "canceledQuantity": 100,
+            "leaveQuantity": 0,
+            "orderType": "LO",
+            "orderCategory": "NORMAL",
+            "orderStatus": "Canceled",
+            "loanPackageId": 1036,
+            "marketType": "STOCK",
+            "transDate": "2026-08-04",
+            "createdDate": "2026-08-04T01:53:33.068373905Z",
+            "modifiedDate": "2026-08-04T01:53:33.538606876Z"
+          },
+          {
+            "id": 28301,
+            "side": "NB",
+            "accountNo": "0003863448",
+            "symbol": "HPG",
+            "price": 22550,
+            "priceSecure": 22550,
+            "averagePrice": 0,
+            "quantity": 100,
+            "fillQuantity": 0,
+            "canceledQuantity": 100,
+            "leaveQuantity": 0,
+            "orderType": "LO",
+            "orderCategory": "NORMAL",
+            "orderStatus": "Rejected",
+            "loanPackageId": 1775,
+            "marketType": "STOCK",
+            "transDate": "2026-08-04",
+            "createdDate": "2026-08-04T01:36:36.257287801Z",
+            "modifiedDate": "2026-08-04T01:36:36.265210304Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "get_order_detail",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body": {
+        "id": 30481,
+        "side": "NB",
+        "accountNo": "0003863448",
+        "symbol": "HQC",
+        "price": 2030,
+        "quantity": 100,
+        "orderType": "LO",
+        "loanPackageId": 1036,
+        "orderCategory": "NORMAL",
+        "orderStatus": "PendingNew",
+        "fillQuantity": 0,
+        "lastQuantity": 0,
+        "lastPrice": 0,
+        "averagePrice": 0,
+        "transDate": "2026-08-04",
+        "taxRate": 0,
+        "exchangeFeeRate": 0.00027,
+        "feeRate": 0.00027,
+        "leaveQuantity": 100,
+        "canceledQuantity": 0,
+        "error": "<no value>",
+        "marketType": "STOCK",
+        "priceSecure": 2030,
+        "createdDate": "2026-08-04T01:55:15.822777255Z",
+        "modifiedDate": "2026-08-04T01:55:15.82277802Z",
+        "metadata": "{\"orderSession\":\"ATO\",\"ip\":\"171.255.68.156\",\"maker\":\"1000602800\",\"isForeigner\":false,\"reqId\":\"6efd7a\",\"probType\":\"CUSTOMER_8000\",\"eventNo\":1.0}"
+      }
+    },
+    {
+      "name": "get_execution_detail",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body": {
+        "id": 30481,
+        "side": "NB",
+        "accountNo": "0003863448",
+        "symbol": "HQC",
+        "price": 2030,
+        "quantity": 100,
+        "orderType": "LO",
+        "loanPackageId": 1036,
+        "orderCategory": "NORMAL",
+        "orderStatus": "PendingNew",
+        "fillQuantity": 0,
+        "lastQuantity": 0,
+        "lastPrice": 0,
+        "averagePrice": 0,
+        "transDate": "2026-08-04",
+        "taxRate": 0,
+        "exchangeFeeRate": 0.00027,
+        "feeRate": 0.00027,
+        "leaveQuantity": 100,
+        "canceledQuantity": 0,
+        "error": "<no value>",
+        "marketType": "STOCK",
+        "priceSecure": 2030,
+        "createdDate": "2026-08-04T01:55:15.822777255Z",
+        "modifiedDate": "2026-08-04T01:55:15.82277802Z",
+        "metadata": "{\"orderSession\":\"ATO\",\"ip\":\"171.255.68.156\",\"maker\":\"1000602800\",\"isForeigner\":false,\"reqId\":\"6efd7a\",\"probType\":\"CUSTOMER_8000\",\"eventNo\":1.0}",
+        "reports": [
+          {
+            "id": 30481,
+            "side": "NB",
+            "accountNo": "0003863448",
+            "symbol": "HQC",
+            "price": 2030,
+            "quantity": 100,
+            "orderType": "LO",
+            "orderStatus": "PendingNew",
+            "fillQuantity": 0,
+            "lastQuantity": 0,
+            "lastPrice": 0,
+            "averagePrice": 0,
+            "transDate": "2026-08-04",
+            "createdDate": "2026-08-04T01:55:15.822777255Z",
+            "modifiedDate": "2026-08-04T01:55:15.82277802Z",
+            "taxRate": 0,
+            "exchangeFeeRate": 0,
+            "feeRate": 0.00027,
+            "leaveQuantity": 100,
+            "canceledQuantity": 0,
+            "error": "<no value>",
+            "priceSecure": 2030,
+            "metadata": "{\"orderSession\":\"ATO\",\"ip\":\"171.255.68.156\",\"maker\":\"1000602800\",\"isForeigner\":false,\"reqId\":\"6efd7a\",\"probType\":\"CUSTOMER_8000\",\"eventNo\":1}",
+            "loanPackageId": 1036
+          }
+        ]
+      }
+    },
+    {
+      "name": "put_order_modify",
+      "ok": true,
+      "detail": "edit order in invalid session | method=modify_stock_order | status=400 | code=EDIT_ORDER_INVALID_SESSION",
+      "body": {
+        "status": 400,
+        "code": "EDIT_ORDER_INVALID_SESSION",
+        "message": "edit order in invalid session"
+      },
+      "code": "EDIT_ORDER_INVALID_SESSION",
+      "expected_outside_continuous_session": true
+    },
+    {
+      "name": "get_order_detail_after_modify",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body": {
+        "id": 30481,
+        "side": "NB",
+        "accountNo": "0003863448",
+        "symbol": "HQC",
+        "price": 2030,
+        "quantity": 100,
+        "orderType": "LO",
+        "loanPackageId": 1036,
+        "orderCategory": "NORMAL",
+        "orderStatus": "PendingNew",
+        "fillQuantity": 0,
+        "lastQuantity": 0,
+        "lastPrice": 0,
+        "averagePrice": 0,
+        "transDate": "2026-08-04",
+        "taxRate": 0,
+        "exchangeFeeRate": 0.00027,
+        "feeRate": 0.00027,
+        "leaveQuantity": 100,
+        "canceledQuantity": 0,
+        "error": "<no value>",
+        "marketType": "STOCK",
+        "priceSecure": 2030,
+        "createdDate": "2026-08-04T01:55:15.822777255Z",
+        "modifiedDate": "2026-08-04T01:55:15.82277802Z",
+        "metadata": "{\"orderSession\":\"ATO\",\"ip\":\"171.255.68.156\",\"maker\":\"1000602800\",\"isForeigner\":false,\"reqId\":\"6efd7a\",\"probType\":\"CUSTOMER_8000\",\"eventNo\":1.0}"
+      }
+    },
+    {
+      "name": "cancel_order",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body": {
+        "id": 30481,
+        "symbol": "HQC",
+        "side": "NB",
+        "orderType": "LO",
+        "orderStatus": "PendingCancel",
+        "loanPackageId": "1036",
+        "price": 2030,
+        "averagePrice": 0,
+        "quantity": 100,
+        "fillQuantity": 0,
+        "canceledQuantity": 0,
+        "leaveQuantity": 100,
+        "accountNo": "0003863448",
+        "orderCategory": "NORMAL",
+        "marketType": "STOCK",
+        "transDate": "2026-08-04",
+        "createdDate": "2026-08-04T01:55:15.822777255Z",
+        "modifiedDate": "2026-08-04T01:55:16.30587967Z"
+      }
+    },
+    {
+      "name": "get_order_detail_final",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body": {
+        "id": 30481,
+        "side": "NB",
+        "accountNo": "0003863448",
+        "symbol": "HQC",
+        "price": 2030,
+        "quantity": 100,
+        "orderType": "LO",
+        "loanPackageId": 1036,
+        "orderCategory": "NORMAL",
+        "orderStatus": "Canceled",
+        "fillQuantity": 0,
+        "lastQuantity": 0,
+        "lastPrice": 0,
+        "averagePrice": 0,
+        "transDate": "2026-08-04",
+        "taxRate": 0,
+        "exchangeFeeRate": 0.00027,
+        "feeRate": 0.00027,
+        "leaveQuantity": 0,
+        "canceledQuantity": 100,
+        "error": "<no value>",
+        "marketType": "STOCK",
+        "priceSecure": 2030,
+        "createdDate": "2026-08-04T01:55:15.822777255Z",
+        "modifiedDate": "2026-08-04T01:55:16.329100062Z",
+        "metadata": "{\"orderSession\":\"ATO\",\"ip\":\"171.255.68.156\",\"maker\":\"1000602800\",\"cancel_ip\":\"171.255.68.156\",\"isForeigner\":false,\"reqId\":\"6efd7a\",\"probType\":\"CUSTOMER_8000\",\"eventNo\":3.0}"
+      }
+    },
+    {
+      "name": "flatten_sell",
+      "ok": true,
+      "detail": "skipped; no fill"
+    },
+    {
+      "name": "get_positions",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body": {
+        "positions": []
+      }
+    },
+    {
+      "name": "get_order_history",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body": {
+        "accountNo": "0003863448",
+        "fillQuantity": 0,
+        "total": 4,
+        "start": 4,
+        "end": 4,
+        "marketType": "STOCK",
+        "data": []
+      }
+    },
+    {
+      "name": "get_corporate_action_history",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body": {
+        "accountNo": "0003863448",
+        "data": {
+          "cashDividend": [],
+          "stockDividend": [],
+          "stockBonus": [],
+          "rightsOffering": []
+        },
+        "pagination": {
+          "page": 0,
+          "pageSize": 5,
+          "totalRecords": 0
+        }
+      }
+    },
+    {
+      "name": "get_close_price",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body": {
+        "prices": [
+          {
+            "marketId": "STO",
+            "boardId": "G1",
+            "isin": "VN000000HQC1",
+            "symbol": "HQC",
+            "closePrice": 2.18,
+            "time": "2026-08-03 14:45:02.779"
+          }
+        ]
+      }
+    },
+    {
+      "name": "err_post_price_below_floor",
+      "ok": true,
+      "detail": "HTTP 400",
+      "body": {
+        "status": 400,
+        "code": "PRICE_MUST_GREATER_THAN_OR_EQUAL_TO_FLOOR_PRICE",
+        "message": "Price must be greater than or equal to floor price"
+      }
+    },
+    {
+      "name": "err_post_bad_lot_raw_api",
+      "ok": true,
+      "detail": "HTTP 200 (raw post_order may accept odd lot; use place_stock_order to block)",
+      "body": {
+        "id": 30491,
+        "symbol": "HQC",
+        "side": "NB",
+        "orderType": "LO",
+        "orderStatus": "Pending",
+        "price": 2030,
+        "averagePrice": 0,
+        "quantity": 10,
+        "fillQuantity": 0,
+        "canceledQuantity": 0,
+        "leaveQuantity": 10,
+        "accountNo": "0003863448",
+        "marketType": "STOCK",
+        "orderCategory": "NORMAL",
+        "transDate": "2026-08-04",
+        "createdDate": "2026-08-04T01:55:16.664655951Z",
+        "modifiedDate": "2026-08-04T01:55:16.664656671Z"
+      }
+    },
+    {
+      "name": "err_place_bad_lot_client",
+      "ok": true,
+      "detail": "Quantity 0 invalid after lot alignment (INVALID_QUANTITY_LOT); input=10, lot=100"
+    },
+    {
+      "name": "err_post_bad_tick",
+      "ok": true,
+      "detail": "HTTP 400",
+      "body": {
+        "status": 400,
+        "code": "INVALID_PRICE_LOT",
+        "message": "Invalid price lot"
+      }
+    },
+    {
+      "name": "err_cancel_already_final",
+      "ok": true,
+      "detail": "HTTP 400",
+      "body": {
+        "status": 400,
+        "code": "ORDER_CANCEL_STATUS_REJECTED",
+        "message": "Order status is not valid to cancel"
+      }
+    },
+    {
+      "name": "get_balances_final",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body": {
+        "stock": {
+          "totalCash": 500000,
+          "availableCash": 500000,
+          "depositInterest": 0,
+          "totalDebt": 0,
+          "depositFeeAmount": 0,
+          "secureAmount": 0,
+          "orderSecured": 0,
+          "withdrawableCash": 500000,
+          "cashDividendReceiving": 0
+        },
+        "derivative": {
+          "pendingDepositWithdraw": 0,
+          "remainSecure": 0,
+          "usedSecure": 0,
+          "pendingSecure": 0,
+          "holdTaxAndFee": 0,
+          "totalLoanDebt": 0
+        }
+      }
+    }
+  ]
+}

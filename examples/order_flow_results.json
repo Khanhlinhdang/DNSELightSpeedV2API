@@ -1,0 +1,219 @@
+[
+  {
+    "name": "tick_rules",
+    "ok": true,
+    "detail": "HOSE tick bands verified",
+    "data": null
+  },
+  {
+    "name": "quote_align_HPG_bid",
+    "ok": true,
+    "detail": "22.5 -> 22500 tick=50",
+    "data": null
+  },
+  {
+    "name": "quote_align_HPG_offer",
+    "ok": true,
+    "detail": "22.55 -> 22550 tick=50",
+    "data": null
+  },
+  {
+    "name": "quote_align_AAA_bid",
+    "ok": true,
+    "detail": "7.19 -> 7190 tick=10",
+    "data": null
+  },
+  {
+    "name": "quote_align_AAA_offer",
+    "ok": true,
+    "detail": "7.2 -> 7200 tick=10",
+    "data": null
+  },
+  {
+    "name": "quote_align_SSI_bid",
+    "ok": true,
+    "detail": "24.5 -> 24500 tick=50",
+    "data": null
+  },
+  {
+    "name": "quote_align_SSI_offer",
+    "ok": true,
+    "detail": "24.55 -> 24550 tick=50",
+    "data": null
+  },
+  {
+    "name": "quote_align_SHB_bid",
+    "ok": true,
+    "detail": "11.85 -> 11850 tick=50",
+    "data": null
+  },
+  {
+    "name": "quote_align_SHB_offer",
+    "ok": true,
+    "detail": "11.9 -> 11900 tick=50",
+    "data": null
+  },
+  {
+    "name": "quote_align_VNM_bid",
+    "ok": true,
+    "detail": "60.2 -> 60200 tick=100",
+    "data": null
+  },
+  {
+    "name": "quote_align_VNM_offer",
+    "ok": true,
+    "detail": "60.3 -> 60300 tick=100",
+    "data": null
+  },
+  {
+    "name": "quote_align_FPT_bid",
+    "ok": true,
+    "detail": "71.7 -> 71700 tick=100",
+    "data": null
+  },
+  {
+    "name": "quote_align_VIC_bid",
+    "ok": true,
+    "detail": "212.9 -> 212900 tick=100",
+    "data": null
+  },
+  {
+    "name": "quote_align_VIC_offer",
+    "ok": true,
+    "detail": "213 -> 213000 tick=100",
+    "data": null
+  },
+  {
+    "name": "normalize_odd_tick",
+    "ok": true,
+    "detail": "22551 -> 22550",
+    "data": {
+      "input": 22551,
+      "unit": "vnd",
+      "price_vnd": 22550,
+      "price_display": 22.55,
+      "tick_size_vnd": 50,
+      "notes": [
+        "price aligned to tick 50: 22551 -> 22550"
+      ],
+      "limits": {
+        "symbol": "HPG",
+        "board_id": "G1",
+        "market_id": "STO",
+        "basic_price_display": 22.55,
+        "ceiling_display": 24.1,
+        "floor_display": 21.0,
+        "basic_price_vnd": 22550,
+        "ceiling_vnd": 24100,
+        "floor_vnd": 21000,
+        "tick_size_vnd": 50,
+        "lot_size": 100
+      }
+    }
+  },
+  {
+    "name": "normalize_display",
+    "ok": true,
+    "detail": "22.55 -> 22550",
+    "data": {
+      "input": 22.55,
+      "unit": "display",
+      "price_vnd": 22550,
+      "price_display": 22.55,
+      "tick_size_vnd": 50,
+      "notes": [],
+      "limits": {
+        "symbol": "HPG",
+        "board_id": "G1",
+        "market_id": "STO",
+        "basic_price_display": 22.55,
+        "ceiling_display": 24.1,
+        "floor_display": 21.0,
+        "basic_price_vnd": 22550,
+        "ceiling_vnd": 24100,
+        "floor_vnd": 21000,
+        "tick_size_vnd": 50,
+        "lot_size": 100
+      }
+    }
+  },
+  {
+    "name": "lot_reject_10",
+    "ok": true,
+    "detail": "Quantity 0 invalid after lot alignment (INVALID_QUANTITY_LOT); input=10, lot=100",
+    "data": null
+  },
+  {
+    "name": "lot_round_150",
+    "ok": true,
+    "detail": "{'input': 150, 'quantity': 100, 'lot_size': 100, 'notes': ['quantity aligned to lot 100: 150 -> 100']}",
+    "data": null
+  },
+  {
+    "name": "build_stock_order",
+    "ok": true,
+    "detail": "payload={'accountNo': '0003863448', 'symbol': 'HPG', 'side': 'NB', 'orderType': 'LO', 'price': 22550, 'quantity': 100, 'loanPackageId': 1775} warnings=['quantity 100 > qmaxBuy 0 (risk QMAX_EXCEED)']",
+    "data": {
+      "payload": {
+        "accountNo": "0003863448",
+        "symbol": "HPG",
+        "side": "NB",
+        "orderType": "LO",
+        "price": 22550,
+        "quantity": 100,
+        "loanPackageId": 1775
+      },
+      "warnings": [
+        "quantity 100 > qmaxBuy 0 (risk QMAX_EXCEED)"
+      ],
+      "ppse": {
+        "qmaxBuy": 0,
+        "qmaxSell": 0,
+        "price": 22550,
+        "pp0Buy": 0
+      }
+    }
+  },
+  {
+    "name": "extract_otp_from_text",
+    "ok": true,
+    "detail": "123456",
+    "data": null
+  },
+  {
+    "name": "imap_config",
+    "ok": true,
+    "detail": "configured=False",
+    "data": null
+  },
+  {
+    "name": "obtain_trading_token_skip",
+    "ok": true,
+    "detail": "skipped (set TRADING_OTP or EMAIL_* + RUN_LIVE_ORDER_FLOW=1)",
+    "data": null
+  },
+  {
+    "name": "place_stock_order_dry_run",
+    "ok": true,
+    "detail": "status=0",
+    "data": {
+      "accountNo": "0003863448",
+      "symbol": "HPG",
+      "side": "NB",
+      "orderType": "LO",
+      "price": 22550,
+      "quantity": 100,
+      "loanPackageId": 1775
+    }
+  },
+  {
+    "name": "post_order_payload_accepted",
+    "ok": true,
+    "detail": "token rejected as expected; payload={'accountNo': '0003863448', 'symbol': 'HPG', 'side': 'NB', 'orderType': 'LO', 'price': 22550, 'quantity': 100, 'loanPackageId': 1775}",
+    "data": {
+      "status": 400,
+      "code": "INVALID_TRADING_TOKEN",
+      "message": "Fail to validate trading token"
+    }
+  }
+]

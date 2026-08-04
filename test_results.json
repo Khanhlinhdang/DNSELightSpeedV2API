@@ -1,0 +1,424 @@
+{
+  "generated_at": "2026-08-04T00:34:57.688696+00:00",
+  "account_no": "0003863448",
+  "total": 46,
+  "passed": 34,
+  "failed": 8,
+  "skipped": 4,
+  "results": [
+    {
+      "category": "broker-api",
+      "name": "get_list_care_by",
+      "ok": false,
+      "skip": false,
+      "detail": "HTTP 400: {\"id\":\"pAmIU\",\"code\":\"BROKER-API-004\",\"message\":\"Invalid request\",\"description\":\"Not found broker\",\"path\":\"/v3/accounts/care-by\"}",
+      "status": 400,
+      "body_preview": "{\"id\":\"pAmIU\",\"code\":\"BROKER-API-004\",\"message\":\"Invalid request\",\"description\":\"Not found broker\",\"path\":\"/v3/accounts/care-by\"}"
+    },
+    {
+      "category": "marketdata-api",
+      "name": "get_instruments",
+      "ok": true,
+      "skip": false,
+      "detail": "HTTP 200",
+      "status": 200,
+      "body_preview": "{\n  \"data\": [\n    {\n      \"symbol\": \"FPT\",\n      \"marketId\": \"STO\",\n      \"securityGroupId\": \"ST\",\n      \"symbolType\": \"\",\n      \"listedDate\": \"2006-12-13\",\n      \"shortName\": \"CTCP FPT\",\n      \"name\": \"CTCP FPT\",\n      \"indexName\": [\"VN100\",\"VN30\"]\n    },\n    {\n      \"symbol\": \"HPG\",\n      \"marketI"
+    },
+    {
+      "category": "marketdata-api",
+      "name": "get_security_definition",
+      "ok": true,
+      "skip": false,
+      "detail": "HTTP 200",
+      "status": 200,
+      "body_preview": "[{\"marketId\":\"STO\",\"boardId\":\"T6\",\"isin\":\"VN000000HPG4\",\"symbol\":\"HPG\",\"productGrpId\":\"STO\",\"securityGroupId\":\"ST\",\"basicPrice\":22.55,\"ceilingPrice\":24.1,\"floorPrice\":21,\"securityStatus\":\"UNSPECIFIED\",\"symbolAdminStatusCode\":\"NRM\",\"symbolTradingMethodStatusCode\":\"NRM\",\"symbolTradingSanctionStatusCod"
+    },
+    {
+      "category": "marketdata-api",
+      "name": "get_latest_trade",
+      "ok": true,
+      "skip": false,
+      "detail": "HTTP 200",
+      "status": 200,
+      "body_preview": "{\n  \"trades\": [\n    {\n      \"marketId\": \"STO\",\n      \"boardId\": \"G1\",\n      \"isin\": \"VN000000HPG4\",\n      \"symbol\": \"HPG\",\n      \"matchPrice\": 22.55,\n      \"matchQtty\": 500,\n      \"side\": \"BUY\",\n      \"avgPrice\": 22.299,\n      \"totalVolumeTraded\": 4444800,\n      \"grossTradeAmount\": 991.165785,\n     "
+    },
+    {
+      "category": "marketdata-api",
+      "name": "get_latest_quote",
+      "ok": true,
+      "skip": false,
+      "detail": "HTTP 200",
+      "status": 200,
+      "body_preview": "{\n  \"quotes\": [\n    {\n      \"marketId\": \"STO\",\n      \"boardId\": \"G1\",\n      \"isin\": \"VN000000HPG4\",\n      \"symbol\": \"HPG\",\n      \"bid\": [{\"price\":22.5,\"quantity\":2840},{\"price\":22.45,\"quantity\":2380},{\"price\":22.4,\"quantity\":15360}],\n      \"offer\": [{\"price\":22.55,\"quantity\":33490},{\"price\":22.6,\"qu"
+    },
+    {
+      "category": "marketdata-api",
+      "name": "get_trades",
+      "ok": false,
+      "skip": false,
+      "detail": "HTTP 400: {\"errorCode\":400,\"message\":\"range exceeds maximum time range\"}",
+      "status": 400,
+      "body_preview": "{\"errorCode\":400,\"message\":\"range exceeds maximum time range\"}"
+    },
+    {
+      "category": "marketdata-api",
+      "name": "get_quotes",
+      "ok": false,
+      "skip": false,
+      "detail": "HTTP 400: {\"errorCode\":400,\"message\":\"range exceeds maximum time range\"}",
+      "status": 400,
+      "body_preview": "{\"errorCode\":400,\"message\":\"range exceeds maximum time range\"}"
+    },
+    {
+      "category": "marketdata-api",
+      "name": "get_foreign_trading",
+      "ok": false,
+      "skip": false,
+      "detail": "HTTP 400: {\"errorCode\":400,\"message\":\"range exceeds maximum time range\"}",
+      "status": 400,
+      "body_preview": "{\"errorCode\":400,\"message\":\"range exceeds maximum time range\"}"
+    },
+    {
+      "category": "marketdata-api",
+      "name": "get_ohlc",
+      "ok": true,
+      "skip": false,
+      "detail": "HTTP 200",
+      "status": 200,
+      "body_preview": "{\"t\":[1785722400],\"o\":[21.7],\"h\":[22.65],\"l\":[21.65],\"c\":[22.55],\"v\":[44448000],\"nextTime\":0}\n"
+    },
+    {
+      "category": "marketdata-api",
+      "name": "get_working_dates",
+      "ok": true,
+      "skip": false,
+      "detail": "HTTP 200",
+      "status": 200,
+      "body_preview": "{\n  \"workingDates\": [\n    \"2026-08-04\",\n    \"2026-08-05\",\n    \"2026-08-06\",\n    \"2026-08-07\",\n    \"2026-08-10\",\n    \"2026-08-11\",\n    \"2026-08-12\",\n    \"2026-08-13\",\n    \"2026-08-14\",\n    \"2026-08-17\",\n    \"2026-08-18\",\n    \"2026-08-19\",\n    \"2026-08-20\",\n    \"2026-08-21\",\n    \"2026-08-24\",\n    \"202"
+    },
+    {
+      "category": "marketdata-api",
+      "name": "get_lastest_session",
+      "ok": true,
+      "skip": false,
+      "detail": "HTTP 200",
+      "status": 200,
+      "body_preview": "{\n  \"tradingSessions\": [\n    {\n      \"marketId\": \"STX\",\n      \"boardId\": \"G1\",\n      \"tscProdGrpId\": \"STX\",\n      \"tradingSessionId\": \"99\",\n      \"eventId\": \"AB2\",\n      \"time\": \"2026-08-03 15:00:00.154\"\n    }\n  ]\n}"
+    },
+    {
+      "category": "marketdata-api",
+      "name": "get_trading_session",
+      "ok": false,
+      "skip": false,
+      "detail": "AttributeError: DNSEClient has no get_trading_session; example marketdata-api/get_trading_session.py calls missing method (only get_lastest_session exists, same /market/trading-session path)",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "trading-api",
+      "name": "get_accounts",
+      "ok": true,
+      "skip": false,
+      "detail": "HTTP 200",
+      "status": 200,
+      "body_preview": "{\n    \"name\": \"Phạm Công Chế\",\n    \"custodyCode\": \"064C5CHE91\",\n    \"investorId\": \"1000602800\",\n    \"accounts\": [\n      {\n        \"id\": \"0003863448\",\n        \"dealAccount\": true,\n        \"derivativeAccount\": true,\n        \"derivative\": {\"status\":\"ACTIVE\"}\n      }\n    ]\n  }"
+    },
+    {
+      "category": "trading-api",
+      "name": "get_balances",
+      "ok": true,
+      "skip": false,
+      "detail": "HTTP 200",
+      "status": 200,
+      "body_preview": "{\n    \"stock\": {\n      \"totalCash\": 0,\n      \"availableCash\": 0,\n      \"depositInterest\": 0,\n      \"totalDebt\": 0,\n      \"depositFeeAmount\": 0,\n      \"secureAmount\": 0,\n      \"orderSecured\": 0,\n      \"withdrawableCash\": 0,\n      \"cashDividendReceiving\": 0\n    },\n    \"derivative\": {\n      \"pendingDep"
+    },
+    {
+      "category": "trading-api",
+      "name": "get_loan_packages",
+      "ok": true,
+      "skip": false,
+      "detail": "HTTP 200",
+      "status": 200,
+      "body_preview": "{\"symbol\":\"HPG\",\"marketType\":\"STOCK\",\"loanPackages\":[{\"id\":1775,\"name\":\"GD Tiền mặt\",\"initialRate\":1.0,\"interestRate\":0.125,\"liquidRate\":0.3,\"maintenanceRate\":0.4,\"type\":\"M\",\"brokerFirmBuyingFeeRate\":0.0,\"brokerFirmSellingFeeRate\":0.0},{\"id\":1769,\"name\":\"RocketX\",\"initialRate\":0.5,\"interestRate\":0.1"
+    },
+    {
+      "category": "trading-api",
+      "name": "get_ppse",
+      "ok": false,
+      "skip": false,
+      "detail": "HTTP 400: {\"status\":400,\"code\":\"RESOURCE_NOT_FOUND\",\"message\":\"Cannot find loan package: 1 of account 0003863448\"}",
+      "status": 400,
+      "body_preview": "{\"status\":400,\"code\":\"RESOURCE_NOT_FOUND\",\"message\":\"Cannot find loan package: 1 of account 0003863448\"}"
+    },
+    {
+      "category": "trading-api",
+      "name": "get_orders",
+      "ok": true,
+      "skip": false,
+      "detail": "HTTP 200",
+      "status": 200,
+      "body_preview": "{\n    \"orders\": [\n    ]\n  }"
+    },
+    {
+      "category": "trading-api",
+      "name": "get_order_history",
+      "ok": true,
+      "skip": false,
+      "detail": "HTTP 200",
+      "status": 200,
+      "body_preview": "{\n    \"accountNo\": \"0003863448\",\n    \"fillQuantity\": 0,\n    \"total\": 0,\n    \"start\": 0,\n    \"end\": 0,\n    \"marketType\": \"STOCK\",\n    \"data\": [\n    ]\n  }"
+    },
+    {
+      "category": "trading-api",
+      "name": "get_corporate_action_history",
+      "ok": true,
+      "skip": false,
+      "detail": "HTTP 200",
+      "status": 200,
+      "body_preview": "{\"accountNo\":\"0003863448\",\"data\":{\"cashDividend\":[],\"stockDividend\":[],\"stockBonus\":[],\"rightsOffering\":[]},\"pagination\":{\"page\":0,\"pageSize\":20,\"totalRecords\":0}}"
+    },
+    {
+      "category": "trading-api",
+      "name": "get_positions",
+      "ok": true,
+      "skip": false,
+      "detail": "HTTP 200",
+      "status": 200,
+      "body_preview": "{\n    \"positions\": [\n    ]\n  }"
+    },
+    {
+      "category": "trading-api",
+      "name": "get_close_price",
+      "ok": true,
+      "skip": false,
+      "detail": "HTTP 200",
+      "status": 200,
+      "body_preview": "{\n  \"prices\": [\n    {\n      \"marketId\": \"STO\",\n      \"boardId\": \"G1\",\n      \"isin\": \"VN000000HPG4\",\n      \"symbol\": \"HPG\",\n      \"closePrice\": 22.55,\n      \"time\": \"2026-08-03 14:45:02.774\"\n    }\n  ]\n}"
+    },
+    {
+      "category": "trading-api",
+      "name": "get_order_detail",
+      "ok": false,
+      "skip": true,
+      "detail": "No intraday order id available to test detail endpoint",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "trading-api",
+      "name": "get_execution_detail",
+      "ok": false,
+      "skip": true,
+      "detail": "No intraday order id available to test execution detail",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "trading-api",
+      "name": "get_position_by_id",
+      "ok": false,
+      "skip": true,
+      "detail": "No position id available to test get_position_by_id",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "trading-api",
+      "name": "send_email_otp(dry_run)",
+      "ok": true,
+      "skip": false,
+      "detail": "dry_run built request without network error",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "trading-api",
+      "name": "send_email_otp",
+      "ok": false,
+      "skip": true,
+      "detail": "SKIPPED live call to avoid sending real OTP email; set TEST_SEND_EMAIL_OTP=1 to enable. Method exists and dry_run works.",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "trading-api",
+      "name": "create_trading_token",
+      "ok": true,
+      "skip": false,
+      "detail": "Endpoint reachable; rejected dummy OTP as expected (HTTP 500): {\"status\":500,\"code\":\"OA-301\",\"message\":\"Failed to obtain trading token: status=0 code=INVALID_OTP, message=The SMS OTP is invalid; is expired; have not been requested or have been used.\"}\n",
+      "status": 500,
+      "body_preview": "{\"status\":500,\"code\":\"OA-301\",\"message\":\"Failed to obtain trading token: status=0 code=INVALID_OTP, message=The SMS OTP is invalid; is expired; have not been requested or have been used.\"}\n"
+    },
+    {
+      "category": "trading-api",
+      "name": "post_order(dry_run)",
+      "ok": true,
+      "skip": false,
+      "detail": "dry_run built signed request OK (live needs valid trading_token)",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "trading-api",
+      "name": "put_order(dry_run)",
+      "ok": true,
+      "skip": false,
+      "detail": "dry_run built signed request OK (live needs valid trading_token)",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "trading-api",
+      "name": "cancel_order(dry_run)",
+      "ok": true,
+      "skip": false,
+      "detail": "dry_run built signed request OK (live needs valid trading_token)",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "trading-api",
+      "name": "close_position(dry_run)",
+      "ok": true,
+      "skip": false,
+      "detail": "dry_run built signed request OK (live needs valid trading_token)",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "websocket-marketdata",
+      "name": "trade",
+      "ok": true,
+      "skip": false,
+      "detail": "connected+subscribed OK, no event in 6.0s (channel may be quiet / outside market hours)",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "websocket-marketdata",
+      "name": "trade_extra",
+      "ok": true,
+      "skip": false,
+      "detail": "connected+subscribed OK, no event in 6.0s (channel may be quiet / outside market hours)",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "websocket-marketdata",
+      "name": "quote",
+      "ok": true,
+      "skip": false,
+      "detail": "connected+subscribed OK, no event in 6.0s (channel may be quiet / outside market hours)",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "websocket-marketdata",
+      "name": "ohlc",
+      "ok": true,
+      "skip": false,
+      "detail": "connected+subscribed OK, no event in 6.0s (channel may be quiet / outside market hours)",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "websocket-marketdata",
+      "name": "ohlc_closed",
+      "ok": true,
+      "skip": false,
+      "detail": "connected+subscribed OK, no event in 6.0s (channel may be quiet / outside market hours)",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "websocket-marketdata",
+      "name": "sec_def",
+      "ok": true,
+      "skip": false,
+      "detail": "connected+subscribed OK, no event in 6.0s (channel may be quiet / outside market hours)",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "websocket-marketdata",
+      "name": "expected_price",
+      "ok": true,
+      "skip": false,
+      "detail": "connected+subscribed OK, no event in 6.0s (channel may be quiet / outside market hours)",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "websocket-marketdata",
+      "name": "foreign_investor",
+      "ok": true,
+      "skip": false,
+      "detail": "connected+subscribed OK, no event in 6.0s (channel may be quiet / outside market hours)",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "websocket-marketdata",
+      "name": "market_index",
+      "ok": true,
+      "skip": false,
+      "detail": "connected+subscribed OK, no event in 6.0s (channel may be quiet / outside market hours)",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "websocket-marketdata",
+      "name": "estimated_market_index",
+      "ok": true,
+      "skip": false,
+      "detail": "connected+subscribed OK, no event in 6.0s (channel may be quiet / outside market hours)",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "websocket-marketdata",
+      "name": "session",
+      "ok": true,
+      "skip": false,
+      "detail": "connected+subscribed OK, no event in 6.0s (channel may be quiet / outside market hours)",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "websocket-trading",
+      "name": "order",
+      "ok": true,
+      "skip": false,
+      "detail": "connected+subscribed OK, no event in 6.0s (channel may be quiet / outside market hours)",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "websocket-trading",
+      "name": "position",
+      "ok": true,
+      "skip": false,
+      "detail": "connected+subscribed OK, no event in 6.0s (channel may be quiet / outside market hours)",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "websocket-trading",
+      "name": "broker_order",
+      "ok": false,
+      "skip": false,
+      "detail": "WS error after subscribe: internal error",
+      "status": null,
+      "body_preview": ""
+    },
+    {
+      "category": "websocket-trading",
+      "name": "broker_position",
+      "ok": false,
+      "skip": false,
+      "detail": "WS error after subscribe: internal error",
+      "status": null,
+      "body_preview": ""
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+urllib3 
+websockets 
+certifi 
+python-dotenv 
+msgpack
