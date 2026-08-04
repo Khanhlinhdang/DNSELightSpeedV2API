@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "mode": "paper",
+  "symbols": [
+    {"symbol": "VN30F1M", "resolution": "5", "enabled": true}
+  ],
+  "strategy": {
+    "name": "ema_with_bracket",
+    "params": {"fast": 9, "slow": 21, "sl_points": 5, "tp_points": 8}
+  },
+  "risk_profile": "balanced",
+  "obtain_token": false,
+  "enable_websocket": false,
+  "max_loops": 1,
+  "require_session": false,
+  "paper_slippage_ticks": 1,
+  "paper_fee_points": 0.05,
+  "paper_qmax": 100,
+  "min_strategy_bars": 25,
+  "alerts": {"enabled": true, "min_level": "info", "cooldown_seconds": 30}
+}

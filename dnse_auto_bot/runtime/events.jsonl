@@ -1,0 +1,36 @@
+{"ts": 1785831085.8849423, "ts_iso": "2026-08-04T15:11:25", "event": "resolved", "input": "VN30F1M", "contract": "41I1G8000", "trading": "VN30F1M", "symbol_type": "VN30F1M", "name": "HĐTL chỉ số VN30 1 tháng"}
+{"ts": 1785831085.949568, "ts_iso": "2026-08-04T15:11:25", "event": "setup_ok", "remain_secure": 500000}
+{"ts": 1785831085.9498625, "ts_iso": "2026-08-04T15:11:25", "event": "loop_start", "loop": 0}
+{"ts": 1785831086.570719, "ts_iso": "2026-08-04T15:11:26", "event": "signal", "action": "HOLD", "side": null, "reason": "no_cross", "bar_time": 1785829500}
+{"ts": 1785831086.5715868, "ts_iso": "2026-08-04T15:11:26", "event": "loop_end", "loop": 0, "execution": {"skipped": true, "reason": "paper_mode"}}
+{"ts": 1785831121.3565247, "ts_iso": "2026-08-04T15:12:01", "event": "resolved", "input": "VN30F1M", "contract": "41I1G8000", "trading": "VN30F1M", "symbol_type": "VN30F1M", "name": "HĐTL chỉ số VN30 1 tháng"}
+{"ts": 1785831121.3936477, "ts_iso": "2026-08-04T15:12:01", "event": "setup_ok", "remain_secure": 500000}
+{"ts": 1785831121.393835, "ts_iso": "2026-08-04T15:12:01", "event": "loop_start", "loop": 0}
+{"ts": 1785831121.9713075, "ts_iso": "2026-08-04T15:12:01", "event": "closed_bar_gate", "bar_time": 1785829500}
+{"ts": 1785831121.9735775, "ts_iso": "2026-08-04T15:12:01", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\examples\\derivative_auto_trade_results.json"}
+{"ts": 1785831822.603048, "ts_iso": "2026-08-04T15:23:42", "event": "resolved", "input": "VN30F1M", "contract": "41I1G8000", "trading": "VN30F1M", "symbol_type": "VN30F1M", "name": "HĐTL chỉ số VN30 1 tháng"}
+{"ts": 1785831822.636223, "ts_iso": "2026-08-04T15:23:42", "event": "setup_ok", "remain_secure": 500000}
+{"ts": 1785831822.6364958, "ts_iso": "2026-08-04T15:23:42", "event": "loop_start", "loop": 0}
+{"ts": 1785831823.1825948, "ts_iso": "2026-08-04T15:23:43", "event": "closed_bar_gate", "bar_time": 1785829500}
+{"ts": 1785831823.1845324, "ts_iso": "2026-08-04T15:23:43", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\derivative_auto_trade_results.json"}
+{"ts": 1785832081.8346322, "ts_iso": "2026-08-04T15:28:01", "event": "resolved", "input": "VN30F1M", "contract": "41I1G8000", "trading": "VN30F1M", "symbol_type": "VN30F1M", "name": "HĐTL chỉ số VN30 1 tháng"}
+{"ts": 1785832081.883023, "ts_iso": "2026-08-04T15:28:01", "event": "setup_ok", "remain_secure": 500000}
+{"ts": 1785832081.883206, "ts_iso": "2026-08-04T15:28:01", "event": "loop_start", "loop": 0}
+{"ts": 1785832082.4770274, "ts_iso": "2026-08-04T15:28:02", "event": "closed_bar_gate", "bar_time": 1785829500}
+{"ts": 1785832082.4788578, "ts_iso": "2026-08-04T15:28:02", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\derivative_auto_trade_results.json"}
+{"ts": 1785832196.2654061, "ts_iso": "2026-08-04T15:29:56", "event": "resolved", "input": "VN30F1M", "contract": "41I1G8000", "trading": "VN30F1M", "symbol_type": "VN30F1M", "name": "HĐTL chỉ số VN30 1 tháng"}
+{"ts": 1785832196.9211352, "ts_iso": "2026-08-04T15:29:56", "event": "setup_ok", "remain_secure": 500000}
+{"ts": 1785832196.9213665, "ts_iso": "2026-08-04T15:29:56", "event": "loop_start", "loop": 0}
+{"ts": 1785832198.1049385, "ts_iso": "2026-08-04T15:29:58", "event": "closed_bar_gate", "bar_time": 1785829500}
+{"ts": 1785832198.1076477, "ts_iso": "2026-08-04T15:29:58", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\derivative_auto_trade_results.json"}
+{"ts": 1785833321.7338305, "ts_iso": "2026-08-04T15:48:41", "event": "resolved", "input": "VN30F1M", "contract": "41I1G8000", "trading": "VN30F1M", "symbol_type": "VN30F1M", "name": "HĐTL chỉ số VN30 1 tháng"}
+{"ts": 1785833321.7701194, "ts_iso": "2026-08-04T15:48:41", "event": "setup_ok", "remain_secure": 500000}
+{"ts": 1785833321.7703168, "ts_iso": "2026-08-04T15:48:41", "event": "loop_start", "loop": 0}
+{"ts": 1785833322.427837, "ts_iso": "2026-08-04T15:48:42", "event": "closed_bar_gate", "symbol": "VN30F1M", "bar_time": 1785829500}
+{"ts": 1785833322.4281995, "ts_iso": "2026-08-04T15:48:42", "event": "loop_end", "loop": 0}
+{"ts": 1785833322.4304054, "ts_iso": "2026-08-04T15:48:42", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\derivative_auto_trade_results.json"}
+{"ts": 1785841798.9451284, "ts_iso": "2026-08-04T18:09:58", "event": "reconcile", "startup": true, "n_positions": 0, "n_orders": 1, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0}}
+{"ts": 1785841798.9483006, "ts_iso": "2026-08-04T18:09:58", "event": "setup_ok", "remain_secure": 500000}
+{"ts": 1785841798.9494836, "ts_iso": "2026-08-04T18:09:58", "event": "loop_start", "loop": 0}
+{"ts": 1785841800.3666072, "ts_iso": "2026-08-04T18:10:00", "event": "loop_end", "loop": 0}
+{"ts": 1785841800.3728461, "ts_iso": "2026-08-04T18:10:00", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\derivative_auto_trade_results.json"}

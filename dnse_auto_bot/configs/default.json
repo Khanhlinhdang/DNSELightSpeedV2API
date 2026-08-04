@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "mode": "paper",
+  "symbols": [
+    {"symbol": "VN30F1M", "resolution": "5", "enabled": true, "weight": 1.0}
+  ],
+  "strategy": {
+    "name": "ema",
+    "params": {"fast": 9, "slow": 21}
+  },
+  "risk_profile": "balanced",
+  "risk_overrides": {
+    "max_hold_seconds": 0,
+    "trailing_stop_points": 0,
+    "max_loss_per_trade_points": 0,
+    "use_position_pnl_for_kill": true
+  },
+  "lookback_days": 5,
+  "poll_seconds": 60,
+  "max_loops": 1,
+  "execution_workers": 1,
+  "enable_websocket": true,
+  "ws_max_retries": 0,
+  "obtain_token": true,
+  "paper_slippage_ticks": 0,
+  "paper_fee_points": 0.05,
+  "paper_qmax": 100,
+  "require_session": false,
+  "require_tradable": true,
+  "max_quote_age_ms": 0,
+  "max_places_per_hour": 60,
+  "order_timeout_sec": 15,
+  "chase_ticks": 0,
+  "flatten_on_kill": true,
+  "event_driven_bars": false,
+  "min_strategy_bars": 30,
+  "alerts": {
+    "enabled": true,
+    "min_level": "warning",
+    "cooldown_seconds": 60
+  }
+}

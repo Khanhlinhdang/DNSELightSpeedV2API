@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "mode": "paper",
+  "symbols": [
+    {
+      "symbol": "VN30F1M",
+      "resolution": "5",
+      "enabled": true,
+      "max_qty": 1,
+      "max_loss_points": 15,
+      "weight": 1.0,
+      "strategy": "smc_lq_ob",
+      "strategy_params": {
+        "swing_length": 5,
+        "atr_period": 14,
+        "ob_lookback_before_sweep": 40,
+        "ob_retest_max_bars": 50,
+        "continuation_atr_mult": 0.5,
+        "min_ob_size_atr_mult": 0.35,
+        "min_ob_percentage": 0.5,
+        "sl_atr_mult": 0.25,
+        "risk_reward_ratio": 2.0,
+        "min_bars": 80
+      }
+    }
+  ],
+  "strategy": {
+    "name": "smc_lq_ob",
+    "params": {
+      "swing_length": 5,
+      "risk_reward_ratio": 2.0,
+      "min_bars": 80
+    }
+  },
+  "risk_profile": "conservative",
+  "risk_overrides": {
+    "default_quantity": 1,
+    "max_quantity_per_order": 1,
+    "max_open_positions": 1,
+    "require_affordable": true,
+    "closed_bar_only": true,
+    "flatten_on_opposite_signal": true,
+    "max_loss_per_trade_points": 15,
+    "max_hold_seconds": 14400,
+    "trailing_stop_points": 0,
+    "use_position_pnl_for_kill": true,
+    "daily_loss_limit_pct": 2.0,
+    "max_spread_points": 2.0
+  },
+  "lookback_days": 10,
+  "poll_seconds": 30,
+  "max_loops": 2,
+  "obtain_token": false,
+  "enable_websocket": false,
+  "require_session": false,
+  "require_tradable": true,
+  "symbol_allowlist": ["VN30F1M"],
+  "max_places_per_hour": 20,
+  "order_timeout_sec": 15,
+  "chase_ticks": 0,
+  "flatten_on_kill": true,
+  "min_strategy_bars": 80,
+  "paper_slippage_ticks": 1,
+  "paper_fee_points": 0.05,
+  "paper_qmax": 10,
+  "use_instance_lock": false,
+  "alerts": {
+    "enabled": true,
+    "min_level": "info",
+    "cooldown_seconds": 30
+  }
+}

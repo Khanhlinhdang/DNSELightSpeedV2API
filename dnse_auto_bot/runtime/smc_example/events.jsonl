@@ -1,0 +1,184 @@
+{"ts": 1785843259.181273, "ts_iso": "2026-08-04T18:34:19", "event": "reconcile", "startup": true, "n_positions": 0, "n_orders": 1, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0}}
+{"ts": 1785843259.182431, "ts_iso": "2026-08-04T18:34:19", "event": "setup_ok", "remain_secure": 500000}
+{"ts": 1785843259.1828084, "ts_iso": "2026-08-04T18:34:19", "event": "loop_start", "loop": 0}
+{"ts": 1785843259.8743577, "ts_iso": "2026-08-04T18:34:19", "event": "signal", "symbol": "VN30F1M", "action": "HOLD", "side": null, "reason": "smc_no_setup", "bar_time": 1785829500}
+{"ts": 1785843259.8753119, "ts_iso": "2026-08-04T18:34:19", "event": "loop_end", "loop": 0}
+{"ts": 1785843259.8770885, "ts_iso": "2026-08-04T18:34:19", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\smc_full_bot_results.json"}
+{"ts": 1785843276.421974, "ts_iso": "2026-08-04T18:34:36", "event": "reconcile", "startup": true, "n_positions": 0, "n_orders": 1, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0}}
+{"ts": 1785843276.422913, "ts_iso": "2026-08-04T18:34:36", "event": "setup_ok", "remain_secure": 500000}
+{"ts": 1785843276.423242, "ts_iso": "2026-08-04T18:34:36", "event": "loop_start", "loop": 0}
+{"ts": 1785843277.1245158, "ts_iso": "2026-08-04T18:34:37", "event": "signal", "symbol": "VN30F1M", "action": "HOLD", "side": null, "reason": "smc_no_setup", "bar_time": 1785829500}
+{"ts": 1785843277.1254966, "ts_iso": "2026-08-04T18:34:37", "event": "loop_end", "loop": 0}
+{"ts": 1785843277.1270533, "ts_iso": "2026-08-04T18:34:37", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\smc_full_bot_results.json"}
+{"ts": 1785844025.8794708, "ts_iso": "2026-08-04T18:47:05", "event": "reconcile", "startup": true, "n_positions": 0, "n_orders": 1, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0}}
+{"ts": 1785844025.8800368, "ts_iso": "2026-08-04T18:47:05", "event": "setup_ok", "remain_secure": 500000}
+{"ts": 1785844025.8803928, "ts_iso": "2026-08-04T18:47:05", "event": "run_forever_start", "mode": "paper", "symbols": ["VN30F1M"]}
+{"ts": 1785844026.241436, "ts_iso": "2026-08-04T18:47:06", "event": "ws_started", "healthy": true, "symbols": ["VN30F1M"]}
+{"ts": 1785844026.2417781, "ts_iso": "2026-08-04T18:47:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785844026.3446014, "ts_iso": "2026-08-04T18:47:06", "event": "reconcile", "startup": false, "n_positions": 0, "n_orders": 1, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0}}
+{"ts": 1785844026.3485117, "ts_iso": "2026-08-04T18:47:06", "event": "loop_start", "loop": 0}
+{"ts": 1785844027.1580007, "ts_iso": "2026-08-04T18:47:07", "event": "signal", "symbol": "VN30F1M", "action": "HOLD", "side": null, "reason": "smc_no_setup", "bar_time": 1785829500}
+{"ts": 1785844027.1588318, "ts_iso": "2026-08-04T18:47:07", "event": "loop_end", "loop": 0}
+{"ts": 1785844027.1595054, "ts_iso": "2026-08-04T18:47:07", "event": "exec_result", "symbol": "VN30F1M", "action": "HOLD", "result": {"skipped": true, "reason": "no_entry:HOLD", "error": null, "mode": null, "oms_status": null}}
+{"ts": 1785844057.159873, "ts_iso": "2026-08-04T18:47:37", "event": "loop_start", "loop": 1}
+{"ts": 1785844057.764908, "ts_iso": "2026-08-04T18:47:37", "event": "loop_end", "loop": 1}
+{"ts": 1785844086.2424252, "ts_iso": "2026-08-04T18:48:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785844087.7659788, "ts_iso": "2026-08-04T18:48:07", "event": "loop_start", "loop": 2}
+{"ts": 1785844088.425659, "ts_iso": "2026-08-04T18:48:08", "event": "loop_end", "loop": 2}
+{"ts": 1785844118.4268389, "ts_iso": "2026-08-04T18:48:38", "event": "loop_start", "loop": 3}
+{"ts": 1785844119.0536685, "ts_iso": "2026-08-04T18:48:39", "event": "loop_end", "loop": 3}
+{"ts": 1785844146.24326, "ts_iso": "2026-08-04T18:49:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785844146.8216565, "ts_iso": "2026-08-04T18:49:06", "event": "reconcile", "startup": false, "n_positions": 0, "n_orders": 1, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0}}
+{"ts": 1785844149.0543368, "ts_iso": "2026-08-04T18:49:09", "event": "loop_start", "loop": 4}
+{"ts": 1785844149.733393, "ts_iso": "2026-08-04T18:49:09", "event": "loop_end", "loop": 4}
+{"ts": 1785844179.7343693, "ts_iso": "2026-08-04T18:49:39", "event": "loop_start", "loop": 5}
+{"ts": 1785844180.4196334, "ts_iso": "2026-08-04T18:49:40", "event": "loop_end", "loop": 5}
+{"ts": 1785844206.2436442, "ts_iso": "2026-08-04T18:50:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785844210.4209974, "ts_iso": "2026-08-04T18:50:10", "event": "loop_start", "loop": 6}
+{"ts": 1785844211.0807092, "ts_iso": "2026-08-04T18:50:11", "event": "loop_end", "loop": 6}
+{"ts": 1785844241.0818796, "ts_iso": "2026-08-04T18:50:41", "event": "loop_start", "loop": 7}
+{"ts": 1785844241.7518528, "ts_iso": "2026-08-04T18:50:41", "event": "loop_end", "loop": 7}
+{"ts": 1785844266.2439785, "ts_iso": "2026-08-04T18:51:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785844267.0871146, "ts_iso": "2026-08-04T18:51:07", "event": "reconcile", "startup": false, "n_positions": 0, "n_orders": 1, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0}}
+{"ts": 1785844271.7530973, "ts_iso": "2026-08-04T18:51:11", "event": "loop_start", "loop": 8}
+{"ts": 1785844272.4499319, "ts_iso": "2026-08-04T18:51:12", "event": "loop_end", "loop": 8}
+{"ts": 1785844302.4508004, "ts_iso": "2026-08-04T18:51:42", "event": "loop_start", "loop": 9}
+{"ts": 1785844303.081774, "ts_iso": "2026-08-04T18:51:43", "event": "loop_end", "loop": 9}
+{"ts": 1785844326.2451444, "ts_iso": "2026-08-04T18:52:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785844333.0830886, "ts_iso": "2026-08-04T18:52:13", "event": "loop_start", "loop": 10}
+{"ts": 1785844333.7607145, "ts_iso": "2026-08-04T18:52:13", "event": "loop_end", "loop": 10}
+{"ts": 1785844363.761421, "ts_iso": "2026-08-04T18:52:43", "event": "loop_start", "loop": 11}
+{"ts": 1785844364.4676313, "ts_iso": "2026-08-04T18:52:44", "event": "loop_end", "loop": 11}
+{"ts": 1785844386.2458122, "ts_iso": "2026-08-04T18:53:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785844387.2413464, "ts_iso": "2026-08-04T18:53:07", "event": "reconcile", "startup": false, "n_positions": 0, "n_orders": 1, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0}}
+{"ts": 1785844394.4685438, "ts_iso": "2026-08-04T18:53:14", "event": "loop_start", "loop": 12}
+{"ts": 1785844395.100086, "ts_iso": "2026-08-04T18:53:15", "event": "loop_end", "loop": 12}
+{"ts": 1785844425.1012561, "ts_iso": "2026-08-04T18:53:45", "event": "loop_start", "loop": 13}
+{"ts": 1785844425.9291196, "ts_iso": "2026-08-04T18:53:45", "event": "loop_end", "loop": 13}
+{"ts": 1785844446.246712, "ts_iso": "2026-08-04T18:54:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785844455.9300208, "ts_iso": "2026-08-04T18:54:15", "event": "loop_start", "loop": 14}
+{"ts": 1785844456.5339763, "ts_iso": "2026-08-04T18:54:16", "event": "loop_end", "loop": 14}
+{"ts": 1785844486.534639, "ts_iso": "2026-08-04T18:54:46", "event": "loop_start", "loop": 15}
+{"ts": 1785844486.9800544, "ts_iso": "2026-08-04T18:54:46", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844506.2476387, "ts_iso": "2026-08-04T18:55:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785844507.3802524, "ts_iso": "2026-08-04T18:55:07", "event": "reconcile_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844517.000149, "ts_iso": "2026-08-04T18:55:16", "event": "loop_start", "loop": 15}
+{"ts": 1785844517.471182, "ts_iso": "2026-08-04T18:55:17", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844547.4734921, "ts_iso": "2026-08-04T18:55:47", "event": "loop_start", "loop": 15}
+{"ts": 1785844547.9754317, "ts_iso": "2026-08-04T18:55:47", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844566.2484841, "ts_iso": "2026-08-04T18:56:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785844577.978349, "ts_iso": "2026-08-04T18:56:17", "event": "loop_start", "loop": 15}
+{"ts": 1785844578.4355178, "ts_iso": "2026-08-04T18:56:18", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844608.438009, "ts_iso": "2026-08-04T18:56:48", "event": "loop_start", "loop": 15}
+{"ts": 1785844608.8746455, "ts_iso": "2026-08-04T18:56:48", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844626.2487283, "ts_iso": "2026-08-04T18:57:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785844627.525935, "ts_iso": "2026-08-04T18:57:07", "event": "reconcile_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844638.8773134, "ts_iso": "2026-08-04T18:57:18", "event": "loop_start", "loop": 15}
+{"ts": 1785844639.2947364, "ts_iso": "2026-08-04T18:57:19", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844669.2974672, "ts_iso": "2026-08-04T18:57:49", "event": "loop_start", "loop": 15}
+{"ts": 1785844669.7967854, "ts_iso": "2026-08-04T18:57:49", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844686.2499676, "ts_iso": "2026-08-04T18:58:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785844699.8001578, "ts_iso": "2026-08-04T18:58:19", "event": "loop_start", "loop": 15}
+{"ts": 1785844700.2617338, "ts_iso": "2026-08-04T18:58:20", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844730.264305, "ts_iso": "2026-08-04T18:58:50", "event": "loop_start", "loop": 15}
+{"ts": 1785844730.759234, "ts_iso": "2026-08-04T18:58:50", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844746.250846, "ts_iso": "2026-08-04T18:59:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785844747.664841, "ts_iso": "2026-08-04T18:59:07", "event": "reconcile_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844760.761901, "ts_iso": "2026-08-04T18:59:20", "event": "loop_start", "loop": 15}
+{"ts": 1785844761.2329276, "ts_iso": "2026-08-04T18:59:21", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844791.2350657, "ts_iso": "2026-08-04T18:59:51", "event": "loop_start", "loop": 15}
+{"ts": 1785844791.7988703, "ts_iso": "2026-08-04T18:59:51", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844806.2516139, "ts_iso": "2026-08-04T19:00:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785844821.8017359, "ts_iso": "2026-08-04T19:00:21", "event": "loop_start", "loop": 15}
+{"ts": 1785844822.214846, "ts_iso": "2026-08-04T19:00:22", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844852.2176366, "ts_iso": "2026-08-04T19:00:52", "event": "loop_start", "loop": 15}
+{"ts": 1785844852.7017536, "ts_iso": "2026-08-04T19:00:52", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844866.2525291, "ts_iso": "2026-08-04T19:01:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785844867.8378844, "ts_iso": "2026-08-04T19:01:07", "event": "reconcile_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844882.7043056, "ts_iso": "2026-08-04T19:01:22", "event": "loop_start", "loop": 15}
+{"ts": 1785844883.1477597, "ts_iso": "2026-08-04T19:01:23", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844913.1503963, "ts_iso": "2026-08-04T19:01:53", "event": "loop_start", "loop": 15}
+{"ts": 1785844913.582022, "ts_iso": "2026-08-04T19:01:53", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844926.2535348, "ts_iso": "2026-08-04T19:02:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785844943.584886, "ts_iso": "2026-08-04T19:02:23", "event": "loop_start", "loop": 15}
+{"ts": 1785844944.0619466, "ts_iso": "2026-08-04T19:02:24", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844974.064594, "ts_iso": "2026-08-04T19:02:54", "event": "loop_start", "loop": 15}
+{"ts": 1785844974.5812836, "ts_iso": "2026-08-04T19:02:54", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785844986.2538724, "ts_iso": "2026-08-04T19:03:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785844987.981078, "ts_iso": "2026-08-04T19:03:07", "event": "reconcile_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785845004.5835552, "ts_iso": "2026-08-04T19:03:24", "event": "loop_start", "loop": 15}
+{"ts": 1785845005.072336, "ts_iso": "2026-08-04T19:03:25", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785845035.0751169, "ts_iso": "2026-08-04T19:03:55", "event": "loop_start", "loop": 15}
+{"ts": 1785845035.7227254, "ts_iso": "2026-08-04T19:03:55", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785845046.2542574, "ts_iso": "2026-08-04T19:04:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785845065.7252247, "ts_iso": "2026-08-04T19:04:25", "event": "loop_start", "loop": 15}
+{"ts": 1785845066.3439364, "ts_iso": "2026-08-04T19:04:26", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785845096.3460023, "ts_iso": "2026-08-04T19:04:56", "event": "loop_start", "loop": 15}
+{"ts": 1785845096.9761906, "ts_iso": "2026-08-04T19:04:56", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785845106.2547495, "ts_iso": "2026-08-04T19:05:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785845108.1741016, "ts_iso": "2026-08-04T19:05:08", "event": "reconcile_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785845126.9779308, "ts_iso": "2026-08-04T19:05:26", "event": "loop_start", "loop": 15}
+{"ts": 1785845127.4971642, "ts_iso": "2026-08-04T19:05:27", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785845157.500132, "ts_iso": "2026-08-04T19:05:57", "event": "loop_start", "loop": 15}
+{"ts": 1785845158.0455756, "ts_iso": "2026-08-04T19:05:58", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785845166.2553623, "ts_iso": "2026-08-04T19:06:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785845188.0485768, "ts_iso": "2026-08-04T19:06:28", "event": "loop_start", "loop": 15}
+{"ts": 1785845188.552263, "ts_iso": "2026-08-04T19:06:28", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785845218.555214, "ts_iso": "2026-08-04T19:06:58", "event": "loop_start", "loop": 15}
+{"ts": 1785845219.140277, "ts_iso": "2026-08-04T19:06:59", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785845226.256146, "ts_iso": "2026-08-04T19:07:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785845228.3260796, "ts_iso": "2026-08-04T19:07:08", "event": "reconcile_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785845249.1430426, "ts_iso": "2026-08-04T19:07:29", "event": "loop_start", "loop": 15}
+{"ts": 1785845249.607042, "ts_iso": "2026-08-04T19:07:29", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785845279.6101356, "ts_iso": "2026-08-04T19:07:59", "event": "loop_start", "loop": 15}
+{"ts": 1785845280.7863905, "ts_iso": "2026-08-04T19:08:00", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785845286.2577093, "ts_iso": "2026-08-04T19:08:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785845310.7892437, "ts_iso": "2026-08-04T19:08:30", "event": "loop_start", "loop": 15}
+{"ts": 1785845311.2875159, "ts_iso": "2026-08-04T19:08:31", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785845341.2908435, "ts_iso": "2026-08-04T19:09:01", "event": "loop_start", "loop": 15}
+{"ts": 1785845342.4415727, "ts_iso": "2026-08-04T19:09:02", "event": "eval_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785845346.2590292, "ts_iso": "2026-08-04T19:09:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785845348.9011889, "ts_iso": "2026-08-04T19:09:08", "event": "reconcile_error", "error": "get_orders failed | method=get_orders | status=400"}
+{"ts": 1785845372.4442108, "ts_iso": "2026-08-04T19:09:32", "event": "loop_start", "loop": 15}
+{"ts": 1785845373.0489755, "ts_iso": "2026-08-04T19:09:33", "event": "loop_end", "loop": 15}
+{"ts": 1785845403.050183, "ts_iso": "2026-08-04T19:10:03", "event": "loop_start", "loop": 16}
+{"ts": 1785845403.7361896, "ts_iso": "2026-08-04T19:10:03", "event": "loop_end", "loop": 16}
+{"ts": 1785845406.260162, "ts_iso": "2026-08-04T19:10:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785845433.738133, "ts_iso": "2026-08-04T19:10:33", "event": "loop_start", "loop": 17}
+{"ts": 1785845434.5680175, "ts_iso": "2026-08-04T19:10:34", "event": "loop_end", "loop": 17}
+{"ts": 1785845464.5691862, "ts_iso": "2026-08-04T19:11:04", "event": "loop_start", "loop": 18}
+{"ts": 1785845465.8127146, "ts_iso": "2026-08-04T19:11:05", "event": "loop_end", "loop": 18}
+{"ts": 1785845466.260565, "ts_iso": "2026-08-04T19:11:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785845469.2858334, "ts_iso": "2026-08-04T19:11:09", "event": "reconcile", "startup": false, "n_positions": 0, "n_orders": 0, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0}}
+{"ts": 1785845495.8137836, "ts_iso": "2026-08-04T19:11:35", "event": "loop_start", "loop": 19}
+{"ts": 1785845496.5477772, "ts_iso": "2026-08-04T19:11:36", "event": "loop_end", "loop": 19}
+{"ts": 1785845526.2609081, "ts_iso": "2026-08-04T19:12:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785845526.548982, "ts_iso": "2026-08-04T19:12:06", "event": "loop_start", "loop": 20}
+{"ts": 1785845527.4404683, "ts_iso": "2026-08-04T19:12:07", "event": "loop_end", "loop": 20}
+{"ts": 1785845557.4415672, "ts_iso": "2026-08-04T19:12:37", "event": "loop_start", "loop": 21}
+{"ts": 1785845558.278871, "ts_iso": "2026-08-04T19:12:38", "event": "loop_end", "loop": 21}
+{"ts": 1785845586.2621326, "ts_iso": "2026-08-04T19:13:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785845588.2800694, "ts_iso": "2026-08-04T19:13:08", "event": "loop_start", "loop": 22}
+{"ts": 1785845588.9484916, "ts_iso": "2026-08-04T19:13:08", "event": "loop_end", "loop": 22}
+{"ts": 1785845589.450176, "ts_iso": "2026-08-04T19:13:09", "event": "reconcile", "startup": false, "n_positions": 0, "n_orders": 0, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0}}
+{"ts": 1785845618.9501715, "ts_iso": "2026-08-04T19:13:38", "event": "loop_start", "loop": 23}
+{"ts": 1785845619.5655766, "ts_iso": "2026-08-04T19:13:39", "event": "loop_end", "loop": 23}
+{"ts": 1785845646.2627017, "ts_iso": "2026-08-04T19:14:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785845649.5668244, "ts_iso": "2026-08-04T19:14:09", "event": "loop_start", "loop": 24}
+{"ts": 1785845650.2111006, "ts_iso": "2026-08-04T19:14:10", "event": "loop_end", "loop": 24}
+{"ts": 1785845680.2122068, "ts_iso": "2026-08-04T19:14:40", "event": "loop_start", "loop": 25}
+{"ts": 1785845680.9050949, "ts_iso": "2026-08-04T19:14:40", "event": "loop_end", "loop": 25}
+{"ts": 1785845706.2641242, "ts_iso": "2026-08-04T19:15:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785845709.6261392, "ts_iso": "2026-08-04T19:15:09", "event": "reconcile", "startup": false, "n_positions": 0, "n_orders": 0, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0}}
+{"ts": 1785845710.9062521, "ts_iso": "2026-08-04T19:15:10", "event": "loop_start", "loop": 26}
+{"ts": 1785845711.5979064, "ts_iso": "2026-08-04T19:15:11", "event": "loop_end", "loop": 26}
+{"ts": 1785845741.5986717, "ts_iso": "2026-08-04T19:15:41", "event": "loop_start", "loop": 27}
+{"ts": 1785845742.2945256, "ts_iso": "2026-08-04T19:15:42", "event": "loop_end", "loop": 27}
+{"ts": 1785845766.265092, "ts_iso": "2026-08-04T19:16:06", "event": "ws_watchdog", "healthy": true}
+{"ts": 1785845772.295204, "ts_iso": "2026-08-04T19:16:12", "event": "loop_start", "loop": 28}
+{"ts": 1785845772.9036572, "ts_iso": "2026-08-04T19:16:12", "event": "loop_end", "loop": 28}
+{"ts": 1785845802.905156, "ts_iso": "2026-08-04T19:16:42", "event": "loop_start", "loop": 29}
+{"ts": 1785845803.566293, "ts_iso": "2026-08-04T19:16:43", "event": "loop_end", "loop": 29}
+{"ts": 1785845825.3564038, "ts_iso": "2026-08-04T19:17:05", "event": "stop_requested"}
+{"ts": 1785845825.7467544, "ts_iso": "2026-08-04T19:17:05", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\smc_full_bot_results.json"}
+{"ts": 1785845825.7470918, "ts_iso": "2026-08-04T19:17:05", "event": "run_forever_stop"}

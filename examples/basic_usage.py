@@ -10,7 +10,7 @@ from pathlib import Path
 warnings.filterwarnings("ignore")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from dnse_client import DNSEAPIError, DNSEClientV2
+from dnse_auto_bot import DNSEAPIError, DNSEClientV2
 
 
 def rest_demo() -> None:

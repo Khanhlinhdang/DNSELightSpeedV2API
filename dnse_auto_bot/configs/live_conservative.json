@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "mode": "live",
+  "symbols": [
+    {"symbol": "VN30F1M", "resolution": "5", "enabled": true, "max_qty": 1, "max_loss_points": 8}
+  ],
+  "strategy": {
+    "name": "ema_with_bracket",
+    "params": {"fast": 9, "slow": 21, "sl_points": 5, "tp_points": 8, "max_hold_seconds": 7200}
+  },
+  "risk_profile": "conservative",
+  "risk_overrides": {
+    "default_quantity": 1,
+    "max_quantity_per_order": 1,
+    "require_affordable": true,
+    "max_loss_per_trade_points": 8,
+    "max_hold_seconds": 7200,
+    "trailing_stop_points": 3,
+    "use_position_pnl_for_kill": true,
+    "daily_loss_limit_pct": 2.0
+  },
+  "lookback_days": 5,
+  "poll_seconds": 30,
+  "max_loops": 1,
+  "obtain_token": true,
+  "enable_websocket": true,
+  "require_session": true,
+  "require_tradable": true,
+  "max_quote_age_ms": 5000,
+  "symbol_allowlist": ["VN30F1M"],
+  "max_places_per_hour": 20,
+  "order_timeout_sec": 12,
+  "chase_ticks": 1,
+  "reconcile_cancel_orphans": false,
+  "flatten_on_kill": true,
+  "event_driven_bars": true,
+  "min_strategy_bars": 40,
+  "use_exchange_tp_sl": true,
+  "use_passive_price": false,
+  "aggressive_ticks": 0,
+  "alerts": {
+    "enabled": true,
+    "min_level": "warning",
+    "cooldown_seconds": 120
+  }
+}

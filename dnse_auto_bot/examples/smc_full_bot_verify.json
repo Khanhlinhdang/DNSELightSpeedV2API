@@ -1,0 +1,199 @@
+{
+  "ts": "2026-08-04 18:34:14",
+  "checks": {
+    "A_resolve": {
+      "ok": true,
+      "contract": "41I1G8000",
+      "trading": "VN30F1M"
+    },
+    "B_data": {
+      "resolved": {
+        "input": "VN30F1M",
+        "contract": "41I1G8000",
+        "trading": "VN30F1M",
+        "symbol_type": "VN30F1M",
+        "name": "HĐTL chỉ số VN30 1 tháng"
+      },
+      "n_ohlc_bars": 343,
+      "last_price": 1925.0,
+      "remain_secure": 500000,
+      "n_positions": 0,
+      "session_present": true,
+      "ctx_bar_time": 1785829500,
+      "ohlc_tail_close": [
+        1922.1,
+        1922.9,
+        1925.0
+      ],
+      "ok": true
+    },
+    "C_signal": {
+      "ok": true,
+      "n_bars": 343,
+      "raw_entry_on_last_bar": null,
+      "signal": {
+        "action": "HOLD",
+        "reason": "smc_no_setup",
+        "side": null,
+        "quantity": null,
+        "price": null,
+        "order_type": "LO",
+        "stop_loss": null,
+        "take_profit": null,
+        "bias": null,
+        "strength": 0.0,
+        "meta": {
+          "atr": 3.3612279690317584
+        }
+      },
+      "strategy_debug": {
+        "n_bars": 343,
+        "symbol": "VN30F1M",
+        "bar_time": 1785829500,
+        "last_price": 1925.0,
+        "entry": null,
+        "pending_scan": true
+      },
+      "has_sl_tp": false,
+      "is_entry": false,
+      "is_flat": true
+    },
+    "D_position_risk": {
+      "ok": true,
+      "registered": true,
+      "sl_hit": {
+        "action": "CLOSE",
+        "reason": "stop_loss@1919.8",
+        "side": null,
+        "quantity": null,
+        "price": null,
+        "order_type": "LO",
+        "stop_loss": null,
+        "take_profit": null,
+        "bias": null,
+        "strength": 0.0,
+        "meta": {}
+      },
+      "bracket": {
+        "symbol": "VN30F1M",
+        "side": "LONG",
+        "quantity": 1,
+        "entry_price": 1925.0,
+        "stop_loss": 1920.0,
+        "take_profit": 1935.0,
+        "trailing_stop_points": 0.0,
+        "trail_peak": 1925.0,
+        "opened_at": 1785843255.9235003,
+        "max_hold_seconds": 0.0,
+        "max_loss_points": 0.0,
+        "meta": {}
+      }
+    },
+    "E_gates": {
+      "ok": true,
+      "allow_vn30": {
+        "ok": true,
+        "reason": "ok",
+        "details": {}
+      },
+      "block_hpg": {
+        "ok": false,
+        "reason": "symbol_not_in_allowlist:HPG",
+        "details": {
+          "allowlist": [
+            "VN30F1M"
+          ]
+        }
+      }
+    },
+    "F_backtest": {
+      "ok": true,
+      "bars": 343,
+      "signals": 0,
+      "fills": 0,
+      "winrate": 0.0,
+      "max_drawdown": 0.0,
+      "realized_pnl_points": 0.0
+    },
+    "G_paper_bot": {
+      "ok": true,
+      "n_loops": 1,
+      "signal": {
+        "action": "HOLD",
+        "reason": "smc_no_setup",
+        "side": null,
+        "quantity": null,
+        "price": null,
+        "order_type": "LO",
+        "stop_loss": null,
+        "take_profit": null,
+        "bias": null,
+        "strength": 0.0,
+        "meta": {
+          "atr": 3.361256509439819
+        }
+      },
+      "execution": {
+        "skipped": true,
+        "reason": "no_entry:HOLD",
+        "paper_snapshot": {
+          "positions": [],
+          "fills": [],
+          "realized_pnl_points": 0.0,
+          "fees_paid_points": 0.0,
+          "n_orders": 0,
+          "qmax": 10
+        }
+      },
+      "gate": {
+        "ok": true,
+        "reason": "ok"
+      },
+      "kill": {
+        "ok": true,
+        "reason": "ok"
+      },
+      "metrics": {
+        "started_at": 1785843258.6191378,
+        "loops": 1,
+        "signals": 1,
+        "places": 0,
+        "rejects": 0,
+        "closes": 0,
+        "errors": 0,
+        "reconnects": 0,
+        "token_refreshes": 0,
+        "gate_blocks": 0,
+        "oms_timeouts": 0,
+        "open_exposure": 0.0,
+        "last_latency_ms": 0.0,
+        "place_latencies_ms": [],
+        "last_event": "",
+        "uptime_seconds": 1.260474681854248,
+        "avg_place_latency_ms": 0.0,
+        "reject_rate": 0.0
+      },
+      "oms": {
+        "n_intents": 0,
+        "open": 0,
+        "fills": 0,
+        "rejects": 0,
+        "timeouts": 0
+      },
+      "paper": {
+        "positions": [],
+        "fills": [],
+        "realized_pnl_points": 0.0,
+        "fees_paid_points": 0.0,
+        "n_orders": 0,
+        "qmax": 10
+      },
+      "position_risk_dump": {
+        "brackets": {},
+        "realized_pnl_points": 0.0,
+        "realized_pnl_vnd": 0.0
+      }
+    }
+  },
+  "all_ok": true
+}

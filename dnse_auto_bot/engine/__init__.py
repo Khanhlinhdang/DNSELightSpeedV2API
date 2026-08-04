@@ -1,0 +1,37 @@
+"""Engine layer: config, registry, bot orchestration, paper/backtest, ops."""
+from __future__ import annotations
+
+from .backtest import BacktestResult, run_backtest
+from .bot import DerivativeAutoBot
+from .config import BotConfig, EngineConfig, StrategySpec, SymbolSpec, load_config
+from .execution import ExecutionPipeline, OrderIntent
+from .market_gates import GateDecision, MarketGateConfig, evaluate_market_gates
+from .oms import OmsIntent, OrderManagementSystem
+from .paper_broker import PaperBroker
+from .position_risk import PositionBracket, PositionRiskEngine
+from .registry import available, create, register, register_class
+
+__all__ = [
+    "DerivativeAutoBot",
+    "EngineConfig",
+    "BotConfig",
+    "SymbolSpec",
+    "StrategySpec",
+    "load_config",
+    "register",
+    "register_class",
+    "create",
+    "available",
+    "ExecutionPipeline",
+    "OrderIntent",
+    "PaperBroker",
+    "run_backtest",
+    "BacktestResult",
+    "evaluate_market_gates",
+    "MarketGateConfig",
+    "GateDecision",
+    "OrderManagementSystem",
+    "OmsIntent",
+    "PositionRiskEngine",
+    "PositionBracket",
+]

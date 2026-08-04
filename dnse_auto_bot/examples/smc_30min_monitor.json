@@ -1,0 +1,1284 @@
+{
+  "duration_sec": 1801.2,
+  "mode": "paper",
+  "strategy": "smc_lq_ob",
+  "markers": [
+    {
+      "tag": "t0_started",
+      "ts": "2026-08-04 18:47:05",
+      "elapsed": 0.7,
+      "metrics": {
+        "started_at": 1785844024.6091492,
+        "loops": 0,
+        "signals": 0,
+        "places": 0,
+        "rejects": 0,
+        "closes": 0,
+        "errors": 0,
+        "reconnects": 0,
+        "token_refreshes": 0,
+        "gate_blocks": 0,
+        "oms_timeouts": 0,
+        "open_exposure": 0.0,
+        "last_latency_ms": 0.0,
+        "place_latencies_ms": [],
+        "last_event": "",
+        "uptime_seconds": 0.685941219329834,
+        "avg_place_latency_ms": 0.0,
+        "reject_rate": 0.0
+      },
+      "oms": {
+        "n_intents": 0,
+        "open": 0,
+        "fills": 0,
+        "rejects": 0,
+        "timeouts": 0
+      },
+      "paper": {
+        "positions": [],
+        "fills": [],
+        "realized_pnl_points": 0.0,
+        "fees_paid_points": 0.0,
+        "n_orders": 0,
+        "qmax": 10
+      },
+      "position_risk": {
+        "brackets": {},
+        "realized_pnl_points": 0.0,
+        "realized_pnl_vnd": 0.0
+      },
+      "n_report_loops": 0,
+      "last_loop": {},
+      "health_excerpt": {
+        "ws_connected": false,
+        "ws_healthy": false,
+        "entries_paused": false,
+        "loop_idx": 0,
+        "remote_kill": false
+      }
+    },
+    {
+      "tag": "t5min",
+      "ts": "2026-08-04 18:52:05",
+      "elapsed": 300.7,
+      "metrics": {
+        "started_at": 1785844024.6091492,
+        "loops": 10,
+        "signals": 1,
+        "places": 0,
+        "rejects": 0,
+        "closes": 0,
+        "errors": 0,
+        "reconnects": 0,
+        "token_refreshes": 0,
+        "gate_blocks": 0,
+        "oms_timeouts": 0,
+        "open_exposure": 0.0,
+        "last_latency_ms": 0.0,
+        "place_latencies_ms": [],
+        "last_event": "",
+        "uptime_seconds": 300.69784116744995,
+        "avg_place_latency_ms": 0.0,
+        "reject_rate": 0.0
+      },
+      "oms": {
+        "n_intents": 0,
+        "open": 0,
+        "fills": 0,
+        "rejects": 0,
+        "timeouts": 0
+      },
+      "paper": {
+        "positions": [],
+        "fills": [],
+        "realized_pnl_points": 0.0,
+        "fees_paid_points": 0.0,
+        "n_orders": 0,
+        "qmax": 10
+      },
+      "position_risk": {
+        "brackets": {},
+        "realized_pnl_points": 0.0,
+        "realized_pnl_vnd": 0.0
+      },
+      "n_report_loops": 10,
+      "last_loop": {
+        "loop": 9,
+        "ts": "2026-08-04 18:51:42",
+        "symbols": {
+          "VN30F1M": {
+            "symbol": "VN30F1M",
+            "resolution": "5",
+            "gate": {
+              "ok": true,
+              "reason": "ok"
+            },
+            "kill": {
+              "ok": true,
+              "reason": "ok"
+            },
+            "signal": {
+              "action": "HOLD",
+              "reason": "waiting_new_bar",
+              "side": null,
+              "quantity": null,
+              "price": null,
+              "order_type": "LO",
+              "stop_loss": null,
+              "take_profit": null,
+              "bias": null,
+              "strength": 0.0,
+              "meta": {
+                "bar_time": 1785829500
+              }
+            },
+            "execution": {
+              "skipped": true,
+              "reason": "closed_bar_gate"
+            }
+          }
+        },
+        "signal": {
+          "action": "HOLD",
+          "reason": "waiting_new_bar",
+          "side": null,
+          "quantity": null,
+          "price": null,
+          "order_type": "LO",
+          "stop_loss": null,
+          "take_profit": null,
+          "bias": null,
+          "strength": 0.0,
+          "meta": {
+            "bar_time": 1785829500
+          }
+        },
+        "execution": {
+          "skipped": true,
+          "reason": "closed_bar_gate"
+        },
+        "kill": {
+          "ok": true,
+          "reason": "ok"
+        },
+        "gate": {
+          "ok": true,
+          "reason": "ok"
+        }
+      },
+      "health_excerpt": {
+        "ws_connected": true,
+        "ws_healthy": true,
+        "entries_paused": false,
+        "loop_idx": null,
+        "remote_kill": false
+      }
+    },
+    {
+      "tag": "t10min",
+      "ts": "2026-08-04 18:57:05",
+      "elapsed": 600.7,
+      "metrics": {
+        "started_at": 1785844024.6091492,
+        "loops": 15,
+        "signals": 1,
+        "places": 0,
+        "rejects": 0,
+        "closes": 0,
+        "errors": 5,
+        "reconnects": 0,
+        "token_refreshes": 0,
+        "gate_blocks": 0,
+        "oms_timeouts": 0,
+        "open_exposure": 0.0,
+        "last_latency_ms": 0.0,
+        "place_latencies_ms": [],
+        "last_event": "get_orders failed | method=get_orders | status=400",
+        "uptime_seconds": 600.706990480423,
+        "avg_place_latency_ms": 0.0,
+        "reject_rate": 0.0
+      },
+      "oms": {
+        "n_intents": 0,
+        "open": 0,
+        "fills": 0,
+        "rejects": 0,
+        "timeouts": 0
+      },
+      "paper": {
+        "positions": [],
+        "fills": [],
+        "realized_pnl_points": 0.0,
+        "fees_paid_points": 0.0,
+        "n_orders": 0,
+        "qmax": 10
+      },
+      "position_risk": {
+        "brackets": {},
+        "realized_pnl_points": 0.0,
+        "realized_pnl_vnd": 0.0
+      },
+      "n_report_loops": 15,
+      "last_loop": {
+        "loop": 14,
+        "ts": "2026-08-04 18:54:15",
+        "symbols": {
+          "VN30F1M": {
+            "symbol": "VN30F1M",
+            "resolution": "5",
+            "gate": {
+              "ok": true,
+              "reason": "ok"
+            },
+            "kill": {
+              "ok": true,
+              "reason": "ok"
+            },
+            "signal": {
+              "action": "HOLD",
+              "reason": "waiting_new_bar",
+              "side": null,
+              "quantity": null,
+              "price": null,
+              "order_type": "LO",
+              "stop_loss": null,
+              "take_profit": null,
+              "bias": null,
+              "strength": 0.0,
+              "meta": {
+                "bar_time": 1785829500
+              }
+            },
+            "execution": {
+              "skipped": true,
+              "reason": "closed_bar_gate"
+            }
+          }
+        },
+        "signal": {
+          "action": "HOLD",
+          "reason": "waiting_new_bar",
+          "side": null,
+          "quantity": null,
+          "price": null,
+          "order_type": "LO",
+          "stop_loss": null,
+          "take_profit": null,
+          "bias": null,
+          "strength": 0.0,
+          "meta": {
+            "bar_time": 1785829500
+          }
+        },
+        "execution": {
+          "skipped": true,
+          "reason": "closed_bar_gate"
+        },
+        "kill": {
+          "ok": true,
+          "reason": "ok"
+        },
+        "gate": {
+          "ok": true,
+          "reason": "ok"
+        }
+      },
+      "health_excerpt": {
+        "ws_connected": true,
+        "ws_healthy": true,
+        "entries_paused": false,
+        "loop_idx": null,
+        "remote_kill": false
+      }
+    },
+    {
+      "tag": "t15min",
+      "ts": "2026-08-04 19:02:05",
+      "elapsed": 900.7,
+      "metrics": {
+        "started_at": 1785844024.6091492,
+        "loops": 15,
+        "signals": 1,
+        "places": 0,
+        "rejects": 0,
+        "closes": 0,
+        "errors": 15,
+        "reconnects": 0,
+        "token_refreshes": 0,
+        "gate_blocks": 0,
+        "oms_timeouts": 0,
+        "open_exposure": 0.0,
+        "last_latency_ms": 0.0,
+        "place_latencies_ms": [],
+        "last_event": "get_orders failed | method=get_orders | status=400",
+        "uptime_seconds": 900.7170424461365,
+        "avg_place_latency_ms": 0.0,
+        "reject_rate": 0.0
+      },
+      "oms": {
+        "n_intents": 0,
+        "open": 0,
+        "fills": 0,
+        "rejects": 0,
+        "timeouts": 0
+      },
+      "paper": {
+        "positions": [],
+        "fills": [],
+        "realized_pnl_points": 0.0,
+        "fees_paid_points": 0.0,
+        "n_orders": 0,
+        "qmax": 10
+      },
+      "position_risk": {
+        "brackets": {},
+        "realized_pnl_points": 0.0,
+        "realized_pnl_vnd": 0.0
+      },
+      "n_report_loops": 15,
+      "last_loop": {
+        "loop": 14,
+        "ts": "2026-08-04 18:54:15",
+        "symbols": {
+          "VN30F1M": {
+            "symbol": "VN30F1M",
+            "resolution": "5",
+            "gate": {
+              "ok": true,
+              "reason": "ok"
+            },
+            "kill": {
+              "ok": true,
+              "reason": "ok"
+            },
+            "signal": {
+              "action": "HOLD",
+              "reason": "waiting_new_bar",
+              "side": null,
+              "quantity": null,
+              "price": null,
+              "order_type": "LO",
+              "stop_loss": null,
+              "take_profit": null,
+              "bias": null,
+              "strength": 0.0,
+              "meta": {
+                "bar_time": 1785829500
+              }
+            },
+            "execution": {
+              "skipped": true,
+              "reason": "closed_bar_gate"
+            }
+          }
+        },
+        "signal": {
+          "action": "HOLD",
+          "reason": "waiting_new_bar",
+          "side": null,
+          "quantity": null,
+          "price": null,
+          "order_type": "LO",
+          "stop_loss": null,
+          "take_profit": null,
+          "bias": null,
+          "strength": 0.0,
+          "meta": {
+            "bar_time": 1785829500
+          }
+        },
+        "execution": {
+          "skipped": true,
+          "reason": "closed_bar_gate"
+        },
+        "kill": {
+          "ok": true,
+          "reason": "ok"
+        },
+        "gate": {
+          "ok": true,
+          "reason": "ok"
+        }
+      },
+      "health_excerpt": {
+        "ws_connected": true,
+        "ws_healthy": true,
+        "entries_paused": false,
+        "loop_idx": null,
+        "remote_kill": false
+      }
+    },
+    {
+      "tag": "t20min",
+      "ts": "2026-08-04 19:07:05",
+      "elapsed": 1200.7,
+      "metrics": {
+        "started_at": 1785844024.6091492,
+        "loops": 15,
+        "signals": 1,
+        "places": 0,
+        "rejects": 0,
+        "closes": 0,
+        "errors": 25,
+        "reconnects": 0,
+        "token_refreshes": 0,
+        "gate_blocks": 0,
+        "oms_timeouts": 0,
+        "open_exposure": 0.0,
+        "last_latency_ms": 0.0,
+        "place_latencies_ms": [],
+        "last_event": "get_orders failed | method=get_orders | status=400",
+        "uptime_seconds": 1200.728214263916,
+        "avg_place_latency_ms": 0.0,
+        "reject_rate": 0.0
+      },
+      "oms": {
+        "n_intents": 0,
+        "open": 0,
+        "fills": 0,
+        "rejects": 0,
+        "timeouts": 0
+      },
+      "paper": {
+        "positions": [],
+        "fills": [],
+        "realized_pnl_points": 0.0,
+        "fees_paid_points": 0.0,
+        "n_orders": 0,
+        "qmax": 10
+      },
+      "position_risk": {
+        "brackets": {},
+        "realized_pnl_points": 0.0,
+        "realized_pnl_vnd": 0.0
+      },
+      "n_report_loops": 15,
+      "last_loop": {
+        "loop": 14,
+        "ts": "2026-08-04 18:54:15",
+        "symbols": {
+          "VN30F1M": {
+            "symbol": "VN30F1M",
+            "resolution": "5",
+            "gate": {
+              "ok": true,
+              "reason": "ok"
+            },
+            "kill": {
+              "ok": true,
+              "reason": "ok"
+            },
+            "signal": {
+              "action": "HOLD",
+              "reason": "waiting_new_bar",
+              "side": null,
+              "quantity": null,
+              "price": null,
+              "order_type": "LO",
+              "stop_loss": null,
+              "take_profit": null,
+              "bias": null,
+              "strength": 0.0,
+              "meta": {
+                "bar_time": 1785829500
+              }
+            },
+            "execution": {
+              "skipped": true,
+              "reason": "closed_bar_gate"
+            }
+          }
+        },
+        "signal": {
+          "action": "HOLD",
+          "reason": "waiting_new_bar",
+          "side": null,
+          "quantity": null,
+          "price": null,
+          "order_type": "LO",
+          "stop_loss": null,
+          "take_profit": null,
+          "bias": null,
+          "strength": 0.0,
+          "meta": {
+            "bar_time": 1785829500
+          }
+        },
+        "execution": {
+          "skipped": true,
+          "reason": "closed_bar_gate"
+        },
+        "kill": {
+          "ok": true,
+          "reason": "ok"
+        },
+        "gate": {
+          "ok": true,
+          "reason": "ok"
+        }
+      },
+      "health_excerpt": {
+        "ws_connected": true,
+        "ws_healthy": true,
+        "entries_paused": false,
+        "loop_idx": null,
+        "remote_kill": false
+      }
+    },
+    {
+      "tag": "t25min",
+      "ts": "2026-08-04 19:12:05",
+      "elapsed": 1500.7,
+      "metrics": {
+        "started_at": 1785844024.6091492,
+        "loops": 20,
+        "signals": 1,
+        "places": 0,
+        "rejects": 0,
+        "closes": 0,
+        "errors": 29,
+        "reconnects": 0,
+        "token_refreshes": 0,
+        "gate_blocks": 0,
+        "oms_timeouts": 0,
+        "open_exposure": 0.0,
+        "last_latency_ms": 0.0,
+        "place_latencies_ms": [],
+        "last_event": "get_orders failed | method=get_orders | status=400",
+        "uptime_seconds": 1500.7382917404175,
+        "avg_place_latency_ms": 0.0,
+        "reject_rate": 0.0
+      },
+      "oms": {
+        "n_intents": 0,
+        "open": 0,
+        "fills": 0,
+        "rejects": 0,
+        "timeouts": 0
+      },
+      "paper": {
+        "positions": [],
+        "fills": [],
+        "realized_pnl_points": 0.0,
+        "fees_paid_points": 0.0,
+        "n_orders": 0,
+        "qmax": 10
+      },
+      "position_risk": {
+        "brackets": {},
+        "realized_pnl_points": 0.0,
+        "realized_pnl_vnd": 0.0
+      },
+      "n_report_loops": 20,
+      "last_loop": {
+        "loop": 19,
+        "ts": "2026-08-04 19:11:35",
+        "symbols": {
+          "VN30F1M": {
+            "symbol": "VN30F1M",
+            "resolution": "5",
+            "gate": {
+              "ok": true,
+              "reason": "ok"
+            },
+            "kill": {
+              "ok": true,
+              "reason": "ok"
+            },
+            "signal": {
+              "action": "HOLD",
+              "reason": "waiting_new_bar",
+              "side": null,
+              "quantity": null,
+              "price": null,
+              "order_type": "LO",
+              "stop_loss": null,
+              "take_profit": null,
+              "bias": null,
+              "strength": 0.0,
+              "meta": {
+                "bar_time": 1785829500
+              }
+            },
+            "execution": {
+              "skipped": true,
+              "reason": "closed_bar_gate"
+            }
+          }
+        },
+        "signal": {
+          "action": "HOLD",
+          "reason": "waiting_new_bar",
+          "side": null,
+          "quantity": null,
+          "price": null,
+          "order_type": "LO",
+          "stop_loss": null,
+          "take_profit": null,
+          "bias": null,
+          "strength": 0.0,
+          "meta": {
+            "bar_time": 1785829500
+          }
+        },
+        "execution": {
+          "skipped": true,
+          "reason": "closed_bar_gate"
+        },
+        "kill": {
+          "ok": true,
+          "reason": "ok"
+        },
+        "gate": {
+          "ok": true,
+          "reason": "ok"
+        }
+      },
+      "health_excerpt": {
+        "ws_connected": true,
+        "ws_healthy": true,
+        "entries_paused": false,
+        "loop_idx": null,
+        "remote_kill": false
+      }
+    },
+    {
+      "tag": "t30min",
+      "ts": "2026-08-04 19:17:05",
+      "elapsed": 1800.7,
+      "metrics": {
+        "started_at": 1785844024.6091492,
+        "loops": 30,
+        "signals": 1,
+        "places": 0,
+        "rejects": 0,
+        "closes": 0,
+        "errors": 29,
+        "reconnects": 0,
+        "token_refreshes": 0,
+        "gate_blocks": 0,
+        "oms_timeouts": 0,
+        "open_exposure": 0.0,
+        "last_latency_ms": 0.0,
+        "place_latencies_ms": [],
+        "last_event": "get_orders failed | method=get_orders | status=400",
+        "uptime_seconds": 1800.7471942901611,
+        "avg_place_latency_ms": 0.0,
+        "reject_rate": 0.0
+      },
+      "oms": {
+        "n_intents": 0,
+        "open": 0,
+        "fills": 0,
+        "rejects": 0,
+        "timeouts": 0
+      },
+      "paper": {
+        "positions": [],
+        "fills": [],
+        "realized_pnl_points": 0.0,
+        "fees_paid_points": 0.0,
+        "n_orders": 0,
+        "qmax": 10
+      },
+      "position_risk": {
+        "brackets": {},
+        "realized_pnl_points": 0.0,
+        "realized_pnl_vnd": 0.0
+      },
+      "n_report_loops": 30,
+      "last_loop": {
+        "loop": 29,
+        "ts": "2026-08-04 19:16:42",
+        "symbols": {
+          "VN30F1M": {
+            "symbol": "VN30F1M",
+            "resolution": "5",
+            "gate": {
+              "ok": true,
+              "reason": "ok"
+            },
+            "kill": {
+              "ok": true,
+              "reason": "ok"
+            },
+            "signal": {
+              "action": "HOLD",
+              "reason": "waiting_new_bar",
+              "side": null,
+              "quantity": null,
+              "price": null,
+              "order_type": "LO",
+              "stop_loss": null,
+              "take_profit": null,
+              "bias": null,
+              "strength": 0.0,
+              "meta": {
+                "bar_time": 1785829500
+              }
+            },
+            "execution": {
+              "skipped": true,
+              "reason": "closed_bar_gate"
+            }
+          }
+        },
+        "signal": {
+          "action": "HOLD",
+          "reason": "waiting_new_bar",
+          "side": null,
+          "quantity": null,
+          "price": null,
+          "order_type": "LO",
+          "stop_loss": null,
+          "take_profit": null,
+          "bias": null,
+          "strength": 0.0,
+          "meta": {
+            "bar_time": 1785829500
+          }
+        },
+        "execution": {
+          "skipped": true,
+          "reason": "closed_bar_gate"
+        },
+        "kill": {
+          "ok": true,
+          "reason": "ok"
+        },
+        "gate": {
+          "ok": true,
+          "reason": "ok"
+        }
+      },
+      "health_excerpt": {
+        "ws_connected": true,
+        "ws_healthy": true,
+        "entries_paused": false,
+        "loop_idx": null,
+        "remote_kill": false
+      }
+    },
+    {
+      "tag": "t_end",
+      "ts": "2026-08-04 19:17:05",
+      "elapsed": 1801.1,
+      "metrics": {
+        "started_at": 1785844024.6091492,
+        "loops": 30,
+        "signals": 1,
+        "places": 0,
+        "rejects": 0,
+        "closes": 0,
+        "errors": 29,
+        "reconnects": 0,
+        "token_refreshes": 0,
+        "gate_blocks": 0,
+        "oms_timeouts": 0,
+        "open_exposure": 0.0,
+        "last_latency_ms": 0.0,
+        "place_latencies_ms": [],
+        "last_event": "get_orders failed | method=get_orders | status=400",
+        "uptime_seconds": 1801.14129114151,
+        "avg_place_latency_ms": 0.0,
+        "reject_rate": 0.0
+      },
+      "oms": {
+        "n_intents": 0,
+        "open": 0,
+        "fills": 0,
+        "rejects": 0,
+        "timeouts": 0
+      },
+      "paper": {
+        "positions": [],
+        "fills": [],
+        "realized_pnl_points": 0.0,
+        "fees_paid_points": 0.0,
+        "n_orders": 0,
+        "qmax": 10
+      },
+      "position_risk": {
+        "brackets": {},
+        "realized_pnl_points": 0.0,
+        "realized_pnl_vnd": 0.0
+      },
+      "n_report_loops": 30,
+      "last_loop": {
+        "loop": 29,
+        "ts": "2026-08-04 19:16:42",
+        "symbols": {
+          "VN30F1M": {
+            "symbol": "VN30F1M",
+            "resolution": "5",
+            "gate": {
+              "ok": true,
+              "reason": "ok"
+            },
+            "kill": {
+              "ok": true,
+              "reason": "ok"
+            },
+            "signal": {
+              "action": "HOLD",
+              "reason": "waiting_new_bar",
+              "side": null,
+              "quantity": null,
+              "price": null,
+              "order_type": "LO",
+              "stop_loss": null,
+              "take_profit": null,
+              "bias": null,
+              "strength": 0.0,
+              "meta": {
+                "bar_time": 1785829500
+              }
+            },
+            "execution": {
+              "skipped": true,
+              "reason": "closed_bar_gate"
+            }
+          }
+        },
+        "signal": {
+          "action": "HOLD",
+          "reason": "waiting_new_bar",
+          "side": null,
+          "quantity": null,
+          "price": null,
+          "order_type": "LO",
+          "stop_loss": null,
+          "take_profit": null,
+          "bias": null,
+          "strength": 0.0,
+          "meta": {
+            "bar_time": 1785829500
+          }
+        },
+        "execution": {
+          "skipped": true,
+          "reason": "closed_bar_gate"
+        },
+        "kill": {
+          "ok": true,
+          "reason": "ok"
+        },
+        "gate": {
+          "ok": true,
+          "reason": "ok"
+        }
+      },
+      "health_excerpt": {
+        "ws_connected": true,
+        "ws_healthy": true,
+        "entries_paused": false,
+        "loop_idx": null,
+        "remote_kill": false
+      }
+    }
+  ],
+  "event_counts": {
+    "reconcile": 10,
+    "setup_ok": 3,
+    "loop_start": 61,
+    "signal": 3,
+    "loop_end": 32,
+    "results_written": 3,
+    "run_forever_start": 1,
+    "ws_started": 1,
+    "ws_watchdog": 30,
+    "exec_result": 1,
+    "eval_error": 29,
+    "reconcile_error": 8,
+    "stop_requested": 1,
+    "run_forever_stop": 1
+  },
+  "recent_signals": [
+    {
+      "ts_iso": "2026-08-04T18:34:19",
+      "action": "HOLD",
+      "side": null,
+      "reason": "smc_no_setup",
+      "bar_time": 1785829500,
+      "symbol": "VN30F1M"
+    },
+    {
+      "ts_iso": "2026-08-04T18:34:37",
+      "action": "HOLD",
+      "side": null,
+      "reason": "smc_no_setup",
+      "bar_time": 1785829500,
+      "symbol": "VN30F1M"
+    },
+    {
+      "ts_iso": "2026-08-04T18:47:07",
+      "action": "HOLD",
+      "side": null,
+      "reason": "smc_no_setup",
+      "bar_time": 1785829500,
+      "symbol": "VN30F1M"
+    }
+  ],
+  "final_metrics": {
+    "started_at": 1785844024.6091492,
+    "loops": 30,
+    "signals": 1,
+    "places": 0,
+    "rejects": 0,
+    "closes": 0,
+    "errors": 29,
+    "reconnects": 0,
+    "token_refreshes": 0,
+    "gate_blocks": 0,
+    "oms_timeouts": 0,
+    "open_exposure": 0.0,
+    "last_latency_ms": 0.0,
+    "place_latencies_ms": [],
+    "last_event": "get_orders failed | method=get_orders | status=400",
+    "uptime_seconds": 1801.153410434723,
+    "avg_place_latency_ms": 0.0,
+    "reject_rate": 0.0
+  },
+  "final_oms": {
+    "n_intents": 0,
+    "open": 0,
+    "fills": 0,
+    "rejects": 0,
+    "timeouts": 0
+  },
+  "final_paper": {
+    "positions": [],
+    "fills": [],
+    "realized_pnl_points": 0.0,
+    "fees_paid_points": 0.0,
+    "n_orders": 0,
+    "qmax": 10
+  },
+  "final_position_risk": {
+    "brackets": {},
+    "realized_pnl_points": 0.0,
+    "realized_pnl_vnd": 0.0
+  },
+  "loops_sample": [
+    {
+      "loop": 25,
+      "ts": "2026-08-04 19:14:40",
+      "symbols": {
+        "VN30F1M": {
+          "symbol": "VN30F1M",
+          "resolution": "5",
+          "gate": {
+            "ok": true,
+            "reason": "ok"
+          },
+          "kill": {
+            "ok": true,
+            "reason": "ok"
+          },
+          "signal": {
+            "action": "HOLD",
+            "reason": "waiting_new_bar",
+            "side": null,
+            "quantity": null,
+            "price": null,
+            "order_type": "LO",
+            "stop_loss": null,
+            "take_profit": null,
+            "bias": null,
+            "strength": 0.0,
+            "meta": {
+              "bar_time": 1785829500
+            }
+          },
+          "execution": {
+            "skipped": true,
+            "reason": "closed_bar_gate"
+          }
+        }
+      },
+      "signal": {
+        "action": "HOLD",
+        "reason": "waiting_new_bar",
+        "side": null,
+        "quantity": null,
+        "price": null,
+        "order_type": "LO",
+        "stop_loss": null,
+        "take_profit": null,
+        "bias": null,
+        "strength": 0.0,
+        "meta": {
+          "bar_time": 1785829500
+        }
+      },
+      "execution": {
+        "skipped": true,
+        "reason": "closed_bar_gate"
+      },
+      "kill": {
+        "ok": true,
+        "reason": "ok"
+      },
+      "gate": {
+        "ok": true,
+        "reason": "ok"
+      }
+    },
+    {
+      "loop": 26,
+      "ts": "2026-08-04 19:15:10",
+      "symbols": {
+        "VN30F1M": {
+          "symbol": "VN30F1M",
+          "resolution": "5",
+          "gate": {
+            "ok": true,
+            "reason": "ok"
+          },
+          "kill": {
+            "ok": true,
+            "reason": "ok"
+          },
+          "signal": {
+            "action": "HOLD",
+            "reason": "waiting_new_bar",
+            "side": null,
+            "quantity": null,
+            "price": null,
+            "order_type": "LO",
+            "stop_loss": null,
+            "take_profit": null,
+            "bias": null,
+            "strength": 0.0,
+            "meta": {
+              "bar_time": 1785829500
+            }
+          },
+          "execution": {
+            "skipped": true,
+            "reason": "closed_bar_gate"
+          }
+        }
+      },
+      "signal": {
+        "action": "HOLD",
+        "reason": "waiting_new_bar",
+        "side": null,
+        "quantity": null,
+        "price": null,
+        "order_type": "LO",
+        "stop_loss": null,
+        "take_profit": null,
+        "bias": null,
+        "strength": 0.0,
+        "meta": {
+          "bar_time": 1785829500
+        }
+      },
+      "execution": {
+        "skipped": true,
+        "reason": "closed_bar_gate"
+      },
+      "kill": {
+        "ok": true,
+        "reason": "ok"
+      },
+      "gate": {
+        "ok": true,
+        "reason": "ok"
+      }
+    },
+    {
+      "loop": 27,
+      "ts": "2026-08-04 19:15:41",
+      "symbols": {
+        "VN30F1M": {
+          "symbol": "VN30F1M",
+          "resolution": "5",
+          "gate": {
+            "ok": true,
+            "reason": "ok"
+          },
+          "kill": {
+            "ok": true,
+            "reason": "ok"
+          },
+          "signal": {
+            "action": "HOLD",
+            "reason": "waiting_new_bar",
+            "side": null,
+            "quantity": null,
+            "price": null,
+            "order_type": "LO",
+            "stop_loss": null,
+            "take_profit": null,
+            "bias": null,
+            "strength": 0.0,
+            "meta": {
+              "bar_time": 1785829500
+            }
+          },
+          "execution": {
+            "skipped": true,
+            "reason": "closed_bar_gate"
+          }
+        }
+      },
+      "signal": {
+        "action": "HOLD",
+        "reason": "waiting_new_bar",
+        "side": null,
+        "quantity": null,
+        "price": null,
+        "order_type": "LO",
+        "stop_loss": null,
+        "take_profit": null,
+        "bias": null,
+        "strength": 0.0,
+        "meta": {
+          "bar_time": 1785829500
+        }
+      },
+      "execution": {
+        "skipped": true,
+        "reason": "closed_bar_gate"
+      },
+      "kill": {
+        "ok": true,
+        "reason": "ok"
+      },
+      "gate": {
+        "ok": true,
+        "reason": "ok"
+      }
+    },
+    {
+      "loop": 28,
+      "ts": "2026-08-04 19:16:12",
+      "symbols": {
+        "VN30F1M": {
+          "symbol": "VN30F1M",
+          "resolution": "5",
+          "gate": {
+            "ok": true,
+            "reason": "ok"
+          },
+          "kill": {
+            "ok": true,
+            "reason": "ok"
+          },
+          "signal": {
+            "action": "HOLD",
+            "reason": "waiting_new_bar",
+            "side": null,
+            "quantity": null,
+            "price": null,
+            "order_type": "LO",
+            "stop_loss": null,
+            "take_profit": null,
+            "bias": null,
+            "strength": 0.0,
+            "meta": {
+              "bar_time": 1785829500
+            }
+          },
+          "execution": {
+            "skipped": true,
+            "reason": "closed_bar_gate"
+          }
+        }
+      },
+      "signal": {
+        "action": "HOLD",
+        "reason": "waiting_new_bar",
+        "side": null,
+        "quantity": null,
+        "price": null,
+        "order_type": "LO",
+        "stop_loss": null,
+        "take_profit": null,
+        "bias": null,
+        "strength": 0.0,
+        "meta": {
+          "bar_time": 1785829500
+        }
+      },
+      "execution": {
+        "skipped": true,
+        "reason": "closed_bar_gate"
+      },
+      "kill": {
+        "ok": true,
+        "reason": "ok"
+      },
+      "gate": {
+        "ok": true,
+        "reason": "ok"
+      }
+    },
+    {
+      "loop": 29,
+      "ts": "2026-08-04 19:16:42",
+      "symbols": {
+        "VN30F1M": {
+          "symbol": "VN30F1M",
+          "resolution": "5",
+          "gate": {
+            "ok": true,
+            "reason": "ok"
+          },
+          "kill": {
+            "ok": true,
+            "reason": "ok"
+          },
+          "signal": {
+            "action": "HOLD",
+            "reason": "waiting_new_bar",
+            "side": null,
+            "quantity": null,
+            "price": null,
+            "order_type": "LO",
+            "stop_loss": null,
+            "take_profit": null,
+            "bias": null,
+            "strength": 0.0,
+            "meta": {
+              "bar_time": 1785829500
+            }
+          },
+          "execution": {
+            "skipped": true,
+            "reason": "closed_bar_gate"
+          }
+        }
+      },
+      "signal": {
+        "action": "HOLD",
+        "reason": "waiting_new_bar",
+        "side": null,
+        "quantity": null,
+        "price": null,
+        "order_type": "LO",
+        "stop_loss": null,
+        "take_profit": null,
+        "bias": null,
+        "strength": 0.0,
+        "meta": {
+          "bar_time": 1785829500
+        }
+      },
+      "execution": {
+        "skipped": true,
+        "reason": "closed_bar_gate"
+      },
+      "kill": {
+        "ok": true,
+        "reason": "ok"
+      },
+      "gate": {
+        "ok": true,
+        "reason": "ok"
+      }
+    }
+  ]
+}

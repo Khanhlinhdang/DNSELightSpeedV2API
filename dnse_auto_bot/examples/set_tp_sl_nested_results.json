@@ -1,0 +1,79 @@
+{
+  "checks": [
+    {
+      "name": "build_nested_body",
+      "ok": true,
+      "body": {
+        "takeProfit": {
+          "enabled": true,
+          "strategy": "DELTA_PRICE",
+          "orderMethod": "FASTEST",
+          "orderDeltaPrice": 0,
+          "deltaPrice": 10.0
+        },
+        "stopLoss": {
+          "enabled": true,
+          "strategy": "DELTA_PRICE",
+          "orderMethod": "FASTEST",
+          "orderDeltaPrice": 0.0,
+          "deltaPrice": 5.0
+        },
+        "trailingEnabled": false
+      }
+    },
+    {
+      "name": "matcher_nested_positive",
+      "ok": true
+    },
+    {
+      "name": "matcher_nested_negative",
+      "ok": true
+    },
+    {
+      "name": "email_otp_token",
+      "ok": true,
+      "token_len": 36
+    },
+    {
+      "name": "nested_body_accepted_by_api",
+      "ok": true,
+      "status": 404,
+      "code": "RESOURCE_NOT_FOUND",
+      "note": "404/RESOURCE_NOT_FOUND = schema OK, deal missing"
+    },
+    {
+      "name": "set_nested_and_get_verify",
+      "ok": false,
+      "skipped": true,
+      "reason": "no_open_deal"
+    }
+  ],
+  "ok": true,
+  "schema": "nested_openapi",
+  "built_body": {
+    "takeProfit": {
+      "enabled": true,
+      "strategy": "DELTA_PRICE",
+      "orderMethod": "FASTEST",
+      "orderDeltaPrice": 0,
+      "deltaPrice": 10.0
+    },
+    "stopLoss": {
+      "enabled": true,
+      "strategy": "DELTA_PRICE",
+      "orderMethod": "FASTEST",
+      "orderDeltaPrice": 0.0,
+      "deltaPrice": 5.0
+    },
+    "trailingEnabled": false
+  },
+  "n_positions": 0,
+  "post_probe": {
+    "status": 404,
+    "body": {
+      "status": 404,
+      "code": "RESOURCE_NOT_FOUND",
+      "message": "Not found"
+    }
+  }
+}

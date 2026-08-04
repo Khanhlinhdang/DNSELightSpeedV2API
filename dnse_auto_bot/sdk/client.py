@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
@@ -21,7 +22,7 @@ except ImportError:  # pragma: no cover
     load_dotenv = None
 
 from dnse import DNSEClient, TradingClient
-from dnse_order_utils import (
+from dnse_auto_bot.sdk.order_utils import (
     DERIVATIVE_LOT_SIZE,
     DERIVATIVE_TICK_SIZE,
     DerivativeOrderLimits,
@@ -85,7 +86,7 @@ def _load_credentials(
     api_secret: Optional[str] = None,
     env_file: Optional[Union[str, Path]] = None,
 ) -> Tuple[str, str]:
-    env_path = Path(env_file) if env_file else Path(__file__).resolve().parent / ".env"
+    env_path = Path(env_file) if env_file else Path(__file__).resolve().parents[2] / ".env"
     if load_dotenv and env_path.exists():
         load_dotenv(env_path)
     elif env_path.exists() and load_dotenv is None:
@@ -1496,6 +1497,349 @@ class DNSEClientV2:
             trading_token,
             dry_run=dry_run,
         )
+
+    def get_pnl_configs_position(
+        self,
+        position_id: Union[str, int],
+        market_type: str = "DERIVATIVE",
+        dry_run: bool = False,
+    ) -> Response:
+        """
+        Lấy cấu hình chốt lời / cắt lỗ theo position (deal).
+
+        Docs: ``GET /accounts/positions/{id}/pnl-configs?marketType=DERIVATIVE``
+        (developers: get-pnl-configs-position).
+
+        Response (ACTIVE): ``takeProfitEnabled``, ``stopLossEnabled``,
+        ``takeProfitStrategy`` / ``stopLossStrategy`` (``PNL_RATE``|``DELTA_PRICE``),
+        ``takeProfitDeltaPrice`` / ``stopLossDeltaPrice``, rates, order deltas, ``status``.
+
+        Used by ``set_tp_sl_position(verify=True)`` to confirm TP/SL was applied.
+
+        Errors (thực tế):
+            HTTP 404 ``RESOURCE_NOT_FOUND`` — deal không tồn tại.
+            HTTP 400 ``UNSUPPORTED_MARKET_TYPE`` — ``STOCK``.
+            HTTP 400 ``INVALID_MARKET_TYPE`` — thiếu ``marketType``.
+        """
+        return self._call(
+            "get_pnl_configs_position",
+            self._rest.get_pnl_configs_position,
+            position_id,
+            market_type,
+            dry_run=dry_run,
+        )
+
+    def set_tp_sl_position(
+        self,
+        position_id: Union[str, int],
+        *,
+        trading_token: Optional[str] = None,
+        market_type: str = "DERIVATIVE",
+        take_profit_enabled: Optional[bool] = None,
+        stop_loss_enabled: Optional[bool] = None,
+        take_profit_strategy: str = "DELTA_PRICE",
+        stop_loss_strategy: str = "DELTA_PRICE",
+        take_profit_order_type: str = "FASTEST",
+        stop_loss_order_type: str = "FASTEST",
+        take_profit_delta_price: Optional[float] = None,
+        stop_loss_delta_price: Optional[float] = None,
+        take_profit_rate: Optional[float] = None,
+        stop_loss_rate: Optional[float] = None,
+        take_profit_order_delta_price: Optional[float] = None,
+        stop_loss_order_delta_price: Optional[float] = None,
+        trailing_enabled: Optional[bool] = None,
+        entry_price: Optional[float] = None,
+        side: Optional[str] = None,
+        take_profit: Optional[float] = None,
+        stop_loss: Optional[float] = None,
+        body: Optional[JsonDict] = None,
+        verify: bool = True,
+        verify_retries: int = 5,
+        verify_delay_sec: float = 0.35,
+        dry_run: bool = False,
+    ) -> Response:
+        """
+        Cài / cập nhật chốt lời & cắt lỗ theo position (deal) trên sàn.
+
+        Endpoint: ``POST /accounts/positions/{id}/pnl-configs?marketType=DERIVATIVE``
+
+        Body (OpenAPI nested)::
+
+            {
+              "takeProfit": {"enabled", "strategy", "rate|deltaPrice", "orderMethod", "orderDeltaPrice"},
+              "stopLoss":  {"enabled", "strategy", "rate|deltaPrice", "orderMethod", "orderDeltaPrice"},
+              "trailingEnabled": false
+            }
+
+        Sau POST, ``verify=True`` gọi GET và đối chiếu nested config.
+        """
+        if body is None:
+            body = self.build_pnl_config_body(
+                take_profit_enabled=take_profit_enabled,
+                stop_loss_enabled=stop_loss_enabled,
+                take_profit_strategy=take_profit_strategy,
+                stop_loss_strategy=stop_loss_strategy,
+                take_profit_order_type=take_profit_order_type,
+                stop_loss_order_type=stop_loss_order_type,
+                take_profit_delta_price=take_profit_delta_price,
+                stop_loss_delta_price=stop_loss_delta_price,
+                take_profit_rate=take_profit_rate,
+                stop_loss_rate=stop_loss_rate,
+                take_profit_order_delta_price=take_profit_order_delta_price,
+                stop_loss_order_delta_price=stop_loss_order_delta_price,
+                trailing_enabled=trailing_enabled,
+                entry_price=entry_price,
+                side=side,
+                take_profit=take_profit,
+                stop_loss=stop_loss,
+            )
+        if not trading_token:
+            trading_token = os.getenv("TRADING_TOKEN")
+        status, resp = self._call(
+            "set_tp_sl_position",
+            self._rest.post_pnl_configs_position,
+            position_id,
+            body,
+            market_type,
+            trading_token,
+            dry_run=dry_run,
+        )
+        if dry_run or status >= 400 or not verify:
+            return status, resp
+
+        last_cfg: Any = None
+        last_get_status = None
+        for attempt in range(max(1, int(verify_retries))):
+            if attempt:
+                time.sleep(max(0.0, float(verify_delay_sec)))
+            gst, cfg = self.get_pnl_configs_position(
+                position_id, market_type=market_type, dry_run=False
+            )
+            last_get_status, last_cfg = gst, cfg
+            if gst < 400 and isinstance(cfg, dict) and self.pnl_config_matches(body, cfg):
+                return status, {
+                    "set": resp,
+                    "verified": True,
+                    "config": cfg,
+                    "expected": body,
+                    "verify_attempts": attempt + 1,
+                }
+
+        raise DNSEAPIError(
+            "set_tp_sl_position POST ok but GET verify failed "
+            f"(get_status={last_get_status})",
+            status=last_get_status if last_get_status is not None else status,
+            code=_extract_error_code(last_cfg) if isinstance(last_cfg, dict) else "VERIFY_FAILED",
+            body={
+                "set": resp,
+                "verified": False,
+                "config": last_cfg,
+                "expected": body,
+                "verify_attempts": max(1, int(verify_retries)),
+            },
+            method="set_tp_sl_position.verify",
+        )
+
+    @staticmethod
+    def _unwrap_pnl_config(actual: Any) -> JsonDict:
+        """Normalize GET/POST pnl-config payloads (nested OpenAPI or flat legacy)."""
+        if not isinstance(actual, dict):
+            return {}
+        cfg = actual
+        for key in ("data", "config", "pnlConfig"):
+            nested = actual.get(key)
+            if isinstance(nested, dict) and (
+                "takeProfit" in nested
+                or "stopLoss" in nested
+                or "takeProfitEnabled" in nested
+                or "dealId" in nested
+            ):
+                cfg = nested
+                break
+        # Upgrade flat legacy → nested view for matching
+        if "takeProfit" not in cfg and (
+            "takeProfitEnabled" in cfg or "takeProfitDeltaPrice" in cfg or "takeProfitStrategy" in cfg
+        ):
+            cfg = {
+                **cfg,
+                "takeProfit": {
+                    "enabled": cfg.get("takeProfitEnabled"),
+                    "strategy": cfg.get("takeProfitStrategy"),
+                    "deltaPrice": cfg.get("takeProfitDeltaPrice"),
+                    "rate": cfg.get("takeProfitRate"),
+                    "orderMethod": cfg.get("takeProfitOrderType") or cfg.get("takeProfitOrderMethod"),
+                    "orderDeltaPrice": cfg.get("takeProfitOrderDeltaPrice"),
+                },
+                "stopLoss": {
+                    "enabled": cfg.get("stopLossEnabled"),
+                    "strategy": cfg.get("stopLossStrategy"),
+                    "deltaPrice": cfg.get("stopLossDeltaPrice"),
+                    "rate": cfg.get("stopLossRate"),
+                    "orderMethod": cfg.get("stopLossOrderType") or cfg.get("stopLossOrderMethod"),
+                    "orderDeltaPrice": cfg.get("stopLossOrderDeltaPrice"),
+                },
+                "trailingEnabled": cfg.get("trailingEnabled"),
+            }
+        return cfg
+
+    @staticmethod
+    def pnl_config_matches(
+        expected: JsonDict,
+        actual: Any,
+        *,
+        delta_tol: float = 0.05,
+        rate_tol: float = 1e-6,
+    ) -> bool:
+        """
+        Compare POST intent vs GET ``get-pnl-configs-position`` response.
+
+        Supports nested OpenAPI schema (``takeProfit`` / ``stopLoss`` objects)
+        and flat legacy Lightspeed fields.
+        """
+        if not isinstance(actual, dict):
+            return False
+        exp = DNSEClientV2._unwrap_pnl_config(expected)
+        cfg = DNSEClientV2._unwrap_pnl_config(actual)
+
+        status = str(cfg.get("status") or "").upper()
+        if status and status not in {"ACTIVE", "ENABLED", "OK"}:
+            return False
+
+        def _near(a: Any, b: Any, tol: float) -> bool:
+            try:
+                return abs(float(a) - float(b)) <= tol
+            except (TypeError, ValueError):
+                return False
+
+        def _side_ok(name: str) -> bool:
+            e = exp.get(name) if isinstance(exp.get(name), dict) else None
+            a = cfg.get(name) if isinstance(cfg.get(name), dict) else None
+            if not e:
+                return True
+            if not a:
+                return False
+            if "enabled" in e and a.get("enabled") is not None:
+                if bool(a.get("enabled")) != bool(e.get("enabled")):
+                    return False
+            if e.get("enabled") is False:
+                return True
+            if e.get("strategy") and a.get("strategy"):
+                if str(a.get("strategy")).upper() != str(e.get("strategy")).upper():
+                    return False
+            if e.get("deltaPrice") is not None:
+                if not _near(a.get("deltaPrice"), e.get("deltaPrice"), delta_tol):
+                    return False
+            if e.get("rate") is not None:
+                if not _near(a.get("rate"), e.get("rate"), rate_tol):
+                    return False
+            if e.get("orderMethod") and a.get("orderMethod"):
+                if str(a.get("orderMethod")).upper() != str(e.get("orderMethod")).upper():
+                    return False
+            return True
+
+        if not _side_ok("takeProfit"):
+            return False
+        if not _side_ok("stopLoss"):
+            return False
+        if "trailingEnabled" in exp and "trailingEnabled" in cfg:
+            if bool(cfg.get("trailingEnabled")) != bool(exp.get("trailingEnabled")):
+                return False
+        return True
+
+    @staticmethod
+    def build_pnl_config_body(
+        *,
+        take_profit_enabled: Optional[bool] = None,
+        stop_loss_enabled: Optional[bool] = None,
+        take_profit_strategy: str = "DELTA_PRICE",
+        stop_loss_strategy: str = "DELTA_PRICE",
+        take_profit_order_type: str = "FASTEST",
+        stop_loss_order_type: str = "FASTEST",
+        take_profit_delta_price: Optional[float] = None,
+        stop_loss_delta_price: Optional[float] = None,
+        take_profit_rate: Optional[float] = None,
+        stop_loss_rate: Optional[float] = None,
+        take_profit_order_delta_price: Optional[float] = None,
+        stop_loss_order_delta_price: Optional[float] = None,
+        trailing_enabled: Optional[bool] = None,
+        entry_price: Optional[float] = None,
+        side: Optional[str] = None,
+        take_profit: Optional[float] = None,
+        stop_loss: Optional[float] = None,
+    ) -> JsonDict:
+        """
+        Build nested OpenAPI body for ``set_tp_sl_position``.
+
+        Absolute ``take_profit`` / ``stop_loss`` + ``entry_price`` + ``side``
+        are converted to positive ``deltaPrice`` (DELTA_PRICE strategy).
+        """
+        tp_delta = take_profit_delta_price
+        sl_delta = stop_loss_delta_price
+        if entry_price is not None and side is not None:
+            pos_side = str(side).upper()
+            is_long = pos_side in {"NB", "LONG", "BUY"}
+            if take_profit is not None and tp_delta is None:
+                tp_delta = (
+                    float(take_profit) - float(entry_price)
+                    if is_long
+                    else float(entry_price) - float(take_profit)
+                )
+            if stop_loss is not None and sl_delta is None:
+                sl_delta = (
+                    float(entry_price) - float(stop_loss)
+                    if is_long
+                    else float(stop_loss) - float(entry_price)
+                )
+
+        tp_on = take_profit_enabled
+        sl_on = stop_loss_enabled
+        if tp_on is None:
+            tp_on = bool(
+                (tp_delta is not None and float(tp_delta) > 0)
+                or (take_profit_rate is not None and float(take_profit_rate) > 0)
+            )
+        if sl_on is None:
+            sl_on = bool(
+                (sl_delta is not None and float(sl_delta) > 0)
+                or (stop_loss_rate is not None and float(stop_loss_rate) < 0)
+            )
+
+        tp_method = str(take_profit_order_type or "FASTEST").upper()
+        sl_method = str(stop_loss_order_type or "FASTEST").upper()
+        tp_order_delta = take_profit_order_delta_price
+        sl_order_delta = stop_loss_order_delta_price
+        if tp_order_delta is None:
+            tp_order_delta = 0
+        if sl_order_delta is None:
+            sl_order_delta = 0
+
+        take_profit_obj: JsonDict = {
+            "enabled": bool(tp_on),
+            "strategy": take_profit_strategy,
+            "orderMethod": tp_method,
+            "orderDeltaPrice": int(tp_order_delta) if tp_method == "FASTEST" else float(tp_order_delta),
+        }
+        stop_loss_obj: JsonDict = {
+            "enabled": bool(sl_on),
+            "strategy": stop_loss_strategy,
+            "orderMethod": sl_method,
+            "orderDeltaPrice": 0.0 if sl_method == "FASTEST" else float(sl_order_delta),
+        }
+        if tp_delta is not None and str(take_profit_strategy).upper() == "DELTA_PRICE":
+            take_profit_obj["deltaPrice"] = abs(float(tp_delta))
+        if sl_delta is not None and str(stop_loss_strategy).upper() == "DELTA_PRICE":
+            stop_loss_obj["deltaPrice"] = abs(float(sl_delta))
+        if take_profit_rate is not None and str(take_profit_strategy).upper() == "PNL_RATE":
+            take_profit_obj["rate"] = float(take_profit_rate)
+        if stop_loss_rate is not None and str(stop_loss_strategy).upper() == "PNL_RATE":
+            stop_loss_obj["rate"] = float(stop_loss_rate)
+
+        body: JsonDict = {
+            "takeProfit": take_profit_obj,
+            "stopLoss": stop_loss_obj,
+            "trailingEnabled": bool(trailing_enabled) if trailing_enabled is not None else False,
+        }
+        return body
 
     # ------------------------------------------------------------------
     # Broker API

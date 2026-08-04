@@ -417,6 +417,38 @@ class DNSEClient:
             dry_run=dry_run,
         )
 
+    def get_pnl_configs_position(
+        self, position_id, market_type="DERIVATIVE", dry_run=False
+    ):
+        """GET TP/SL (PnL) config for a derivative position/deal."""
+        return self._request(
+            "GET",
+            f"/accounts/positions/{position_id}/pnl-configs",
+            query={"marketType": market_type},
+            dry_run=dry_run,
+        )
+
+    def post_pnl_configs_position(
+        self,
+        position_id,
+        body,
+        market_type="DERIVATIVE",
+        trading_token=None,
+        dry_run=False,
+    ):
+        """POST set/update TP/SL (PnL) config for a derivative position/deal."""
+        headers = {}
+        if trading_token:
+            headers["trading-token"] = trading_token
+        return self._request(
+            "POST",
+            f"/accounts/positions/{position_id}/pnl-configs",
+            query={"marketType": market_type},
+            body=body,
+            headers=headers or None,
+            dry_run=dry_run,
+        )
+
     def _request(self, method, path, query=None, body=None, headers=None, dry_run=False):
         debug = os.getenv("DEBUG", "").lower() == "true"
         url = self._build_url(path, query)

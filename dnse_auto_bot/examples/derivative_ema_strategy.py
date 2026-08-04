@@ -31,17 +31,19 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 warnings.filterwarnings("ignore")
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+PKG_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = PKG_ROOT.parent
+sys.path.insert(0, str(REPO_ROOT))
 
 from dotenv import load_dotenv
 
-load_dotenv(ROOT / ".env")
+load_dotenv(REPO_ROOT / ".env")
 
-from dnse_client import DNSEAPIError, DNSEClientV2, OrderValidationError
+from dnse_auto_bot import DNSEAPIError, OrderValidationError
+from dnse_auto_bot import DNSEClientV2
 
 RESULTS: List[Dict[str, Any]] = []
-OUT_PATH = ROOT / "examples" / "derivative_ema_results.json"
+OUT_PATH = PKG_ROOT / "examples" / "derivative_ema_results.json"
 
 # Strategy params
 SYMBOL_TYPE = os.getenv("DERIV_SYMBOL", "VN30F1M")

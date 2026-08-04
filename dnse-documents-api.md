@@ -1,6 +1,6 @@
 # DNSEClientV2 API Documentation
 
-Tài liệu này mô tả **thực tế** class `DNSEClientV2` (`dnse_client.py`) sau khi đối chiếu toàn bộ surface của `dnse/api` + `dnse/websocket` và chạy live với `.env` (`api-key` / `secret-key`).
+Tài liệu này mô tả **thực tế** class `DNSEClientV2` (`dnse_auto_bot/client.py`) sau khi đối chiếu toàn bộ surface của `dnse/api` + `dnse/websocket` và chạy live với `.env` (`api-key` / `secret-key`).
 
 Ngày xác minh: **2026-08-04** · Account test: `0003863448` · Investor: `1000602800`
 
@@ -61,7 +61,7 @@ pip install urllib3 websockets certifi python-dotenv msgpack
 ### Constructor
 
 ```python
-from dnse_client import DNSEClientV2, DNSEAPIError
+from dnse_auto_bot import DNSEClientV2, DNSEAPIError
 
 client = DNSEClientV2(
     # api_key=..., api_secret=...,   # optional nếu đã có .env
@@ -304,7 +304,7 @@ client.get_trading_session(tsc_prod_grp_id="STX", board_id="G1")
 
 ```python
 import asyncio
-from dnse_client import DNSEClientV2
+from dnse_auto_bot import DNSEClientV2
 
 async def main():
     client = DNSEClientV2()
@@ -455,7 +455,7 @@ IMAP_PORT=993
 ### 9.4. Code khuyến nghị
 
 ```python
-from dnse_client import DNSEClientV2, OrderValidationError, DNSEAPIError
+from dnse_auto_bot import DNSEClientV2, OrderValidationError, DNSEAPIError
 
 client = DNSEClientV2()
 account = client.default_account_no()
@@ -561,11 +561,11 @@ python examples/trading_flow_live_test.py
 | `examples/place_order_recommended.py` | Luồng OTP email → token → order |
 | `examples/trading_flow_live_test.py` | Place/modify/cancel + error matrix + balances |
 | `examples/trading_flow_results.json` | Kết quả trading flow gần nhất |
-| `examples/derivative_ema_strategy.py` | EMA auto-trade phái sinh (list FU → OHLC → OTP → place) |
-| `examples/derivative_ema_results.json` | Kết quả EMA derivative gần nhất |
-| `dnse_derivative_trading.py` | Class **`DerivativeTrading`** — facade bot phái sinh |
-| `examples/derivative_auto_trade_bot.py` | Bot EMA chuyên nghiệp (paper / live / smoke) |
-| `examples/derivative_auto_trade_results.json` | Kết quả bot gần nhất |
+| `dnse_auto_bot/examples/derivative_ema_strategy.py` | EMA auto-trade phái sinh (list FU → OHLC → OTP → place) |
+| `dnse_auto_bot/examples/derivative_ema_results.json` | Kết quả EMA derivative gần nhất |
+| `dnse_auto_bot/` | Package bot: `trading`, `bot`, `strategy`, `risk`, `runtime_helpers` |
+| `dnse_auto_bot/examples/derivative_auto_trade_bot.py` | Bot chuyên nghiệp (paper / live / smoke / forever) |
+| `dnse_auto_bot/examples/derivative_auto_trade_results.json` | Kết quả bot gần nhất |
 
 ```bash
 python examples/basic_usage.py
@@ -573,9 +573,9 @@ python examples/test_all_dnse_client_v2.py
 python examples/order_flow.py
 python examples/place_order_recommended.py
 python examples/trading_flow_live_test.py
-python examples/derivative_ema_strategy.py
-python examples/derivative_auto_trade_bot.py paper
-python examples/derivative_auto_trade_bot.py smoke
+python dnse_auto_bot/examples/derivative_ema_strategy.py
+python dnse_auto_bot/examples/derivative_auto_trade_bot.py paper
+python dnse_auto_bot/examples/derivative_auto_trade_bot.py smoke
 ```
 
 ---
@@ -591,7 +591,7 @@ Verified live (2026-08-04):
 | OHLC / loanPackages | `symbol=VN30F1M` (symbolType), `bar_type=DERIVATIVE` |
 | Giá | điểm chỉ số, tick **0.1**, lot **1** |
 | Helpers (V2) | `list_derivative_instruments`, `get_derivative_order_limits`, `build_derivative_order`, `place_derivative_order` |
-| Facade bot | **`DerivativeTrading`** (`dnse_derivative_trading.py`) — chỉ cần `symbol="VN30F1M"` |
+| Facade bot | **`DerivativeTrading`** (`dnse_auto_bot.trading`) — chỉ cần `symbol="VN30F1M"` |
 | Reject khi thiếu ký quỹ | `orderStatus=Rejected`, `error=PURCHASING_POWER_NOT_ENOUGH` |
 | Ước lượng ký quỹ VN30 | ~`price × 100_000 × initialRate` ≈ **35M+** VND / 1 HĐ; `remainSecure=500_000` → `qmaxBuy=0` |
 
@@ -608,7 +608,7 @@ Verified live (2026-08-04):
 ### Khởi tạo
 
 ```python
-from dnse_derivative_trading import DerivativeTrading, RiskConfig
+from dnse_auto_bot import DerivativeTrading, RiskConfig
 
 trader = DerivativeTrading(
     default_symbol="VN30F1M",
@@ -645,13 +645,13 @@ trader.flatten("VN30F1M")                       # đóng hết vị thế mã n�
 
 ```bash
 # Paper: tín hiệu + snapshot, không đặt lệnh
-python examples/derivative_auto_trade_bot.py paper
+python dnse_auto_bot/examples/derivative_auto_trade_bot.py paper
 
 # Smoke: LO sàn xa thị trường để test OTP/place/detail (có thể Rejected nếu thiếu ký quỹ)
-python examples/derivative_auto_trade_bot.py smoke
+python dnse_auto_bot/examples/derivative_auto_trade_bot.py smoke
 
 # Live: chỉ đặt khi EMA cross + đủ sức mua
-BOT_MODE=live python examples/derivative_auto_trade_bot.py
+BOT_MODE=live python dnse_auto_bot/examples/derivative_auto_trade_bot.py
 ```
 
 ---

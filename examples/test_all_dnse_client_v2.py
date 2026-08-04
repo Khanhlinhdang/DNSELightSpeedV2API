@@ -24,7 +24,7 @@ warnings.filterwarnings("ignore")
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from dnse_client import DNSEAPIError, DNSEClientV2
+from dnse_auto_bot import DNSEAPIError, DNSEClientV2
 
 RESULTS: list[dict] = []
 

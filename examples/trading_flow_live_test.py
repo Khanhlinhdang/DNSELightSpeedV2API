@@ -24,7 +24,7 @@ from dotenv import load_dotenv
 
 load_dotenv(ROOT / ".env")
 
-from dnse_client import DNSEAPIError, DNSEClientV2, OrderValidationError
+from dnse_auto_bot import DNSEAPIError, DNSEClientV2, OrderValidationError
 
 RESULTS: list[dict] = []
 
@@ -227,7 +227,7 @@ def main() -> int:
     openish = str(status_name).lower() in ("pending", "pendingnew", "new", "partiallyfilled")
     new_price = min(floor + limits.tick_size_vnd, ceil)
     # For prices < 10k tick is 10
-    from dnse_order_utils import stock_tick_size_vnd, round_to_tick
+    from dnse_auto_bot.order_utils import stock_tick_size_vnd, round_to_tick
 
     tick = stock_tick_size_vnd(floor)
     new_price = round_to_tick(floor + tick, tick)

@@ -11,7 +11,7 @@ Design goals
 
 Quick start
 -----------
->>> from dnse_derivative_trading import DerivativeTrading
+>>> from dnse_auto_bot import DerivativeTrading
 >>> bot = DerivativeTrading(default_symbol="VN30F1M")
 >>> bot.ensure_trading_token()          # email OTP → trading token
 >>> snap = bot.snapshot()               # limits / quote / margin / positions
@@ -21,13 +21,18 @@ from __future__ import annotations
 
 import logging
 import os
+import sys
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Union
 
-from dnse_client import DNSEAPIError, DNSEClientV2
-from dnse_order_utils import (
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from dnse_auto_bot.sdk.client import DNSEAPIError, DNSEClientV2
+from dnse_auto_bot.sdk.order_utils import (
     DERIVATIVE_LOT_SIZE,
     DERIVATIVE_TICK_SIZE,
     DerivativeOrderLimits,
@@ -41,7 +46,8 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "DerivativeTrading",
     "ResolvedSymbol",
-    "RiskConfig",
+    "OrderRiskConfig",
+    "RiskConfig",  # backward-compatible alias
     "DNSEAPIError",
     "OrderValidationError",
 ]
@@ -76,7 +82,7 @@ class ResolvedSymbol:
 
 
 @dataclass
-class RiskConfig:
+class OrderRiskConfig:
     """Hard gates used before sending live derivative orders."""
 
     max_quantity: int = 1
@@ -87,6 +93,10 @@ class RiskConfig:
     dry_run: bool = False
     # Soft informational only — does not block unless require_affordable=True.
     min_remain_secure: int = 0
+
+
+# Backward-compatible alias
+RiskConfig = OrderRiskConfig
 
 
 class DerivativeTrading:
@@ -125,7 +135,8 @@ class DerivativeTrading:
         self.default_symbol = (default_symbol or "VN30F1M").strip().upper()
         self.account_no = account_no or self.client.default_account_no()
         self.risk = risk or RiskConfig()
-        self._trading_token = trading_token or os.getenv("TRADING_TOKEN")
+        # In-memory only; auto-bot obtains token via email OTP (no TRADING_TOKEN env shortcut).
+        self._trading_token = trading_token
         self._loan_package_id = loan_package_id
         self._resolve_cache: Dict[str, ResolvedSymbol] = {}
         self._loan_cache: Dict[str, int] = {}
@@ -212,10 +223,11 @@ class DerivativeTrading:
         email_timeout: float = 90.0,
     ) -> str:
         """
-        Ensure a trading token is available.
+        Canonical auto-bot token flow:
 
-        Reuses ``self.trading_token`` / env ``TRADING_TOKEN`` unless
-        ``force_refresh=True``.
+          send_email_otp → IMAP read OTP → create_trading_token
+
+        Reuses in-memory token for the process lifetime unless ``force_refresh``.
         """
         if self._trading_token and not force_refresh:
             return self._trading_token
@@ -226,15 +238,17 @@ class DerivativeTrading:
             email_timeout=email_timeout,
         )
         self._trading_token = str(info["trading_token"])
-        self._emit("trading_token", otp=info.get("otp"))
+        self._emit(
+            "trading_token",
+            via="email_otp",
+            otp_len=len(str(info.get("otp") or "")),
+            send_status=info.get("send_status"),
+        )
         return self._trading_token
 
     def _require_token(self) -> str:
-        if not self._trading_token:
-            raise ValueError(
-                "trading_token missing — call ensure_trading_token() or set TRADING_TOKEN"
-            )
-        return self._trading_token
+        """Always resolve via email-OTP flow when missing."""
+        return self.ensure_trading_token()
 
     # ------------------------------------------------------------------
     # Market data
@@ -553,12 +567,13 @@ class DerivativeTrading:
         *,
         order_type: str = "LO",
         check_risk: bool = True,
-        obtain_token: bool = False,
+        obtain_token: bool = True,
     ) -> JsonDict:
         """
         Place a derivative order.
 
         ``symbol`` may be ``VN30F1M`` — contract code is applied automatically.
+        Always ensures trading token via email OTP when missing.
         """
         side = side.upper()
         qty = int(quantity if quantity is not None else self.risk.default_quantity)
@@ -688,12 +703,17 @@ class DerivativeTrading:
             )
         return body if isinstance(body, dict) else {"raw": body}
 
-    def get_orders(self) -> List[JsonDict]:
+    def get_orders(self, *, raise_on_error: bool = True) -> List[JsonDict]:
         status, body = self.client.get_orders(
             account_no=self.account_no, market_type=MARKET_TYPE
         )
         if status >= 400:
-            raise DNSEAPIError("get_orders failed", status=status, body=body, method="get_orders")
+            if raise_on_error:
+                raise DNSEAPIError(
+                    "get_orders failed", status=status, body=body, method="get_orders"
+                )
+            logger.warning("get_orders soft-fail status=%s body=%s", status, body)
+            return []
         return list((body or {}).get("orders") or [])
 
     def cancel_open_orders(
@@ -748,15 +768,27 @@ class DerivativeTrading:
     # ------------------------------------------------------------------
     # Positions
     # ------------------------------------------------------------------
-    def get_positions(self) -> List[JsonDict]:
+    def get_positions(self, *, raise_on_error: bool = True) -> List[JsonDict]:
         status, body = self.client.get_positions(
             account_no=self.account_no, market_type=MARKET_TYPE
         )
         if status >= 400:
-            raise DNSEAPIError(
-                "get_positions failed", status=status, body=body, method="get_positions"
-            )
-        return list((body or {}).get("positions") or [])
+            if raise_on_error:
+                raise DNSEAPIError(
+                    "get_positions failed",
+                    status=status,
+                    body=body,
+                    method="get_positions",
+                )
+            logger.warning("get_positions soft-fail status=%s body=%s", status, body)
+            return []
+        if isinstance(body, list):
+            return list(body)
+        if isinstance(body, dict):
+            for key in ("positions", "data", "items"):
+                if isinstance(body.get(key), list):
+                    return list(body[key])
+        return []
 
     def get_position(self, symbol: Optional[str] = None) -> Optional[JsonDict]:
         """First open position matching symbol (contract or trading)."""
@@ -796,6 +828,101 @@ class DerivativeTrading:
             )
         self._emit("close_position", position_id=position_id, body=body)
         return {"status": status, "body": body}
+
+    def get_tp_sl_position(self, position_id: Union[str, int]) -> JsonDict:
+        """GET exchange TP/SL config for a derivative deal/position."""
+        status, body = self.client.get_pnl_configs_position(
+            position_id, market_type=MARKET_TYPE
+        )
+        if status >= 400:
+            raise DNSEAPIError(
+                "get_tp_sl_position failed",
+                status=status,
+                body=body,
+                method="get_tp_sl_position",
+            )
+        return body if isinstance(body, dict) else {"raw": body}
+
+    def set_tp_sl_position(
+        self,
+        position_id: Union[str, int],
+        *,
+        stop_loss: Optional[float] = None,
+        take_profit: Optional[float] = None,
+        stop_loss_delta: Optional[float] = None,
+        take_profit_delta: Optional[float] = None,
+        entry_price: Optional[float] = None,
+        side: Optional[str] = None,
+        take_profit_enabled: Optional[bool] = None,
+        stop_loss_enabled: Optional[bool] = None,
+        trailing_enabled: Optional[bool] = None,
+        body: Optional[JsonDict] = None,
+        obtain_token: bool = True,
+        verify: bool = True,
+        verify_retries: int = 5,
+        verify_delay_sec: float = 0.35,
+    ) -> JsonDict:
+        """
+        Set exchange-native TP/SL via ``POST .../pnl-configs``, then
+        ``GET .../pnl-configs`` (get-pnl-configs-position) to confirm ACTIVE config.
+
+        Token via email OTP when missing (``obtain_token=True`` default).
+        Body uses nested OpenAPI schema (takeProfit/stopLoss objects).
+        """
+        if obtain_token:
+            self.ensure_trading_token()
+        token = self._require_token()
+        status, resp = self.client.set_tp_sl_position(
+            position_id,
+            trading_token=token,
+            market_type=MARKET_TYPE,
+            stop_loss=stop_loss,
+            take_profit=take_profit,
+            stop_loss_delta_price=stop_loss_delta,
+            take_profit_delta_price=take_profit_delta,
+            entry_price=entry_price,
+            side=side,
+            take_profit_enabled=take_profit_enabled,
+            stop_loss_enabled=stop_loss_enabled,
+            trailing_enabled=trailing_enabled,
+            body=body,
+            verify=verify,
+            verify_retries=verify_retries,
+            verify_delay_sec=verify_delay_sec,
+            dry_run=self.risk.dry_run,
+        )
+        if status >= 400:
+            raise DNSEAPIError(
+                "set_tp_sl_position failed",
+                status=status,
+                body=resp,
+                method="set_tp_sl_position",
+            )
+        verified = True
+        if isinstance(resp, dict) and "verified" in resp:
+            verified = bool(resp.get("verified"))
+        if verify and not verified:
+            raise DNSEAPIError(
+                "set_tp_sl_position verify failed",
+                status=status,
+                body=resp,
+                method="set_tp_sl_position.verify",
+            )
+        self._emit(
+            "set_tp_sl_position",
+            position_id=position_id,
+            verified=verified,
+            body=resp,
+        )
+        out: JsonDict = {"status": status, "verified": verified}
+        if isinstance(resp, dict) and "set" in resp:
+            out["body"] = resp.get("set")
+            out["config"] = resp.get("config")
+            out["expected"] = resp.get("expected")
+            out["verify_attempts"] = resp.get("verify_attempts")
+        else:
+            out["body"] = resp
+        return out
 
     def flatten(self, symbol: Optional[str] = None) -> List[JsonDict]:
         """Close all derivative positions, optionally filtered by symbol."""
@@ -837,8 +964,9 @@ class DerivativeTrading:
             "balances": bal,
             "ppse": ppse,
             "session": session,
-            "positions": self.get_positions(),
-            "orders": self.get_orders(),
+            # Soft-fail: paper/live loops must not die when order book API flakes (400).
+            "positions": self.get_positions(raise_on_error=False),
+            "orders": self.get_orders(raise_on_error=False),
             "tick_size": DERIVATIVE_TICK_SIZE,
             "lot_size": DERIVATIVE_LOT_SIZE,
         }

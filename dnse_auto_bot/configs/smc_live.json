@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "mode": "live",
+  "symbols": [
+    {
+      "symbol": "VN30F1M",
+      "resolution": "5",
+      "enabled": true,
+      "max_qty": 1,
+      "max_loss_points": 12,
+      "weight": 1.0,
+      "strategy": "smc_lq_ob",
+      "strategy_params": {
+        "swing_length": 5,
+        "atr_period": 14,
+        "ob_lookback_before_sweep": 40,
+        "ob_retest_max_bars": 50,
+        "sl_atr_mult": 0.25,
+        "risk_reward_ratio": 2.0,
+        "min_bars": 100,
+        "max_hold_seconds": 14400
+      }
+    }
+  ],
+  "strategy": { "name": "smc_lq_ob", "params": { "min_bars": 100, "risk_reward_ratio": 2.0 } },
+  "risk_profile": "conservative",
+  "risk_overrides": {
+    "default_quantity": 1,
+    "max_quantity_per_order": 1,
+    "require_affordable": true,
+    "closed_bar_only": true,
+    "max_loss_per_trade_points": 12,
+    "max_hold_seconds": 14400,
+    "use_position_pnl_for_kill": true,
+    "daily_loss_limit_pct": 2.0
+  },
+  "lookback_days": 12,
+  "poll_seconds": 30,
+  "obtain_token": true,
+  "enable_websocket": true,
+  "require_session": true,
+  "require_tradable": true,
+  "symbol_allowlist": ["VN30F1M"],
+  "max_places_per_hour": 12,
+  "order_timeout_sec": 12,
+  "chase_ticks": 1,
+  "event_driven_bars": true,
+  "flatten_on_kill": true,
+  "min_strategy_bars": 100,
+  "use_exchange_tp_sl": true,
+  "alerts": { "enabled": true, "min_level": "warning", "cooldown_seconds": 120 }
+}
