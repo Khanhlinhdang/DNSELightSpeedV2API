@@ -106,6 +106,9 @@ class EngineConfig:
     session_poll_closed_sec: float = 180.0
     session_poll_weekend_sec: float = 900.0
     session_poll_lunch_sec: float = 60.0
+    # Historic seed + WS incremental OHLC (opt-in; default REST every eval).
+    ohlc_ws_buffer: bool = False
+    ohlc_rest_reconcile_sec: float = 600.0
     extras: Dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -259,6 +262,12 @@ def apply_env_overrides(cfg: EngineConfig) -> EngineConfig:
         cfg.session_poll_closed_sec = float(os.getenv("BOT_SESSION_POLL_CLOSED_SEC", "180"))
     if os.getenv("BOT_SESSION_POLL_WEEKEND_SEC"):
         cfg.session_poll_weekend_sec = float(os.getenv("BOT_SESSION_POLL_WEEKEND_SEC", "900"))
+    if os.getenv("BOT_OHLC_WS_BUFFER", "").strip().lower() in {"1", "true", "yes"}:
+        cfg.ohlc_ws_buffer = True
+    if os.getenv("BOT_OHLC_WS_BUFFER", "").strip().lower() in {"0", "false", "no"}:
+        cfg.ohlc_ws_buffer = False
+    if os.getenv("BOT_OHLC_REST_RECONCILE_SEC"):
+        cfg.ohlc_rest_reconcile_sec = float(os.getenv("BOT_OHLC_REST_RECONCILE_SEC", "600"))
     if os.getenv("ALERTS_ENABLED", "").strip().lower() in {"0", "false", "no"}:
         cfg.alerts["enabled"] = False
     if os.getenv("ALERTS_MIN_LEVEL"):

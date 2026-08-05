@@ -26,6 +26,7 @@ from dnse_auto_bot.engine.config import BotConfig, EngineConfig, SymbolSpec, loa
 from dnse_auto_bot.engine.execution import ExecutionPipeline, OrderIntent
 from dnse_auto_bot.engine.market_gates import MarketGateConfig, evaluate_market_gates
 from dnse_auto_bot.engine.metrics import LiveMetrics
+from dnse_auto_bot.engine.ohlc_buffer import OhlcBufferStore
 from dnse_auto_bot.engine.oms import OrderManagementSystem
 from dnse_auto_bot.engine.paper_broker import PaperBroker
 from dnse_auto_bot.engine.position_risk import PositionBracket, PositionRiskConfig, PositionRiskEngine
@@ -159,6 +160,7 @@ class DerivativeAutoBot:
         )
         self._session_status: SessionStatus = self.session_watcher.last
         self._market_open = True
+        self.ohlc_store = OhlcBufferStore(default_lookback_days=int(self.config.lookback_days))
         self._pipeline: Optional[ExecutionPipeline] = None
         self._lock: Optional[InstanceLock] = None
         self._stop_flag = False
@@ -172,6 +174,7 @@ class DerivativeAutoBot:
             "portfolio_risk": self.portfolio_cfg.to_dict(),
             "loops": [],
             "session_wait": {"enabled": bool(self.config.wait_for_session)},
+            "ohlc_ws_buffer": bool(self.config.ohlc_ws_buffer),
         }
 
     @staticmethod
@@ -198,6 +201,108 @@ class DerivativeAutoBot:
             self._strategies[key] = strat
             return strat
         return self._strategies["__default__"]
+
+    def _register_ohlc_aliases(self, symbol: str, resolution: str) -> None:
+        try:
+            resolved = self.trader.resolve(symbol)
+        except Exception:
+            self.ohlc_store.register_alias(symbol, symbol, resolution)
+            return
+        self.ohlc_store.register_alias(symbol, symbol, resolution)
+        self.ohlc_store.register_alias(resolved.trading, symbol, resolution)
+        self.ohlc_store.register_alias(resolved.contract, symbol, resolution)
+        self.ohlc_store.register_alias(resolved.ohlc_symbol, symbol, resolution)
+
+    def _seed_ohlc_series(self, symbol: str, resolution: str, *, force: bool = False) -> Dict[str, Any]:
+        """REST seed into buffer. Always returns OHLC dict."""
+        self._register_ohlc_aliases(symbol, resolution)
+        ser = self.ohlc_store.get_or_create(
+            symbol,
+            resolution,
+            lookback_days=int(self.config.lookback_days),
+        )
+        if ser.is_ready and not force and not ser.stale:
+            return ser.to_dict()
+        ohlc = self.trader.get_ohlc(
+            symbol,
+            resolution=resolution,
+            lookback_days=int(self.config.lookback_days),
+        )
+        ser.seed_from_rest(ohlc)
+        return ser.to_dict()
+
+    def _reconcile_ohlc_series(self, symbol: str, resolution: str) -> None:
+        ser = self.ohlc_store.get(symbol, resolution)
+        if ser is None:
+            return
+        try:
+            last_t = ser.last_bar_time
+            from_ts = int(last_t - 3600) if last_t else None
+            ohlc = self.trader.get_ohlc(
+                symbol,
+                resolution=resolution,
+                lookback_days=int(self.config.lookback_days),
+                from_ts=from_ts,
+            )
+            ser.merge_rest_tail(ohlc)
+        except Exception as exc:
+            self.events.emit("ohlc_reconcile_error", symbol=symbol, error=str(exc))
+
+    def _get_ohlc_for_eval(self, symbol: str, resolution: str) -> Dict[str, Any]:
+        """
+        OHLC for strategy eval.
+
+        - ohlc_ws_buffer off → REST every call (legacy).
+        - on + ready → buffer; periodic soft REST reconcile.
+        - on + not ready/stale → REST seed then buffer.
+        """
+        if not self.config.ohlc_ws_buffer:
+            return self.trader.get_ohlc(
+                symbol,
+                resolution=resolution,
+                lookback_days=int(self.config.lookback_days),
+            )
+        self._register_ohlc_aliases(symbol, resolution)
+        ser = self.ohlc_store.get_or_create(
+            symbol,
+            resolution,
+            lookback_days=int(self.config.lookback_days),
+        )
+        if not ser.is_ready or ser.stale:
+            try:
+                return self._seed_ohlc_series(symbol, resolution, force=True)
+            except Exception as exc:
+                self.events.emit("ohlc_seed_error", symbol=symbol, error=str(exc))
+                # Fallback raw REST without marking ready
+                return self.trader.get_ohlc(
+                    symbol,
+                    resolution=resolution,
+                    lookback_days=int(self.config.lookback_days),
+                )
+        if ser.needs_reconcile(interval_sec=float(self.config.ohlc_rest_reconcile_sec)):
+            self._reconcile_ohlc_series(symbol, resolution)
+        return ser.to_dict()
+
+    def _on_ws_ohlc(self, payload=None, **kwargs) -> None:
+        if not self.config.ohlc_ws_buffer:
+            return
+        try:
+            self.ohlc_store.apply_ws_ohlc(payload if payload is not None else kwargs, closed=False)
+        except Exception as exc:
+            self.events.emit("ohlc_ws_upsert_error", error=str(exc))
+
+    def _on_ws_ohlc_closed(self, payload=None, **kwargs) -> None:
+        try:
+            if self.config.ohlc_ws_buffer:
+                self.ohlc_store.apply_ws_ohlc(
+                    payload if payload is not None else kwargs, closed=True
+                )
+        except Exception as exc:
+            self.events.emit("ohlc_ws_closed_error", error=str(exc))
+        self._pending_eval = True
+        if self._bar_close_event is not None:
+            self._bar_close_event.set()
+        self.events.emit("bar_close", payload=payload or kwargs)
 
     # ------------------------------------------------------------------
     def run(self) -> Dict[str, Any]:
@@ -700,7 +805,7 @@ class DerivativeAutoBot:
             out["execution"] = self._dispatch_intent(intent)
             return out
 
-        ohlc = self.trader.get_ohlc(symbol, resolution=spec.resolution, lookback_days=cfg.lookback_days)
+        ohlc = self._get_ohlc_for_eval(symbol, spec.resolution)
         times = list(ohlc.get("t") or [])
         bar_time = int(times[-1]) if times else None
         closed_only = self.portfolio_cfg.closed_bar_only
@@ -740,6 +845,7 @@ class DerivativeAutoBot:
             raise TypeError("Strategy.evaluate must return TradeSignal")
         self.metrics.mark_signal()
         out["ohlc_bars"] = n_bars
+        out["ohlc_source"] = ohlc.get("source") or "rest"
         out["signal"] = signal.to_dict()
         out["snapshot"] = {
             "last_price": snap.get("last_price"),
@@ -1336,24 +1442,35 @@ class DerivativeAutoBot:
         by_res: Dict[str, List[str]] = {}
         for spec in self.config.enabled_symbols():
             by_res.setdefault(spec.resolution, []).append(spec.symbol)
+            if self.config.ohlc_ws_buffer:
+                try:
+                    self._seed_ohlc_series(spec.symbol, spec.resolution, force=True)
+                except Exception as exc:
+                    self.events.emit(
+                        "ohlc_seed_error",
+                        symbol=spec.symbol,
+                        error=str(exc),
+                    )
         for res, syms in by_res.items():
-            await self.trader.subscribe_ohlc(syms, resolution=res)
+            on_ohlc = self._on_ws_ohlc if self.config.ohlc_ws_buffer else None
+            await self.trader.subscribe_ohlc(syms, resolution=res, on_ohlc=on_ohlc)
 
-        if self.config.event_driven_bars and ws is not None:
-            def _on_ohlc_closed(payload=None, **kwargs):
-                self._pending_eval = True
-                if self._bar_close_event is not None:
-                    self._bar_close_event.set()
-                self.events.emit("bar_close", payload=payload or kwargs)
-
-            # Best-effort: TradingClient may expose ohlc_closed channel via client
-            try:
-                await self.trader.client.subscribe_ohlc_closed(
-                    self.trader._ws_symbols(symbols, kind="ohlc"),
-                    on_ohlc_closed=_on_ohlc_closed,
-                )
-            except Exception as exc:
-                self.events.emit("ohlc_closed_subscribe_failed", error=str(exc))
+        need_closed = self.config.event_driven_bars or self.config.ohlc_ws_buffer
+        if need_closed and ws is not None:
+            # DNSEClientV2 / dnse.websocket use on_ohlc= for closed channel
+            for res, syms in by_res.items():
+                try:
+                    await self.trader.client.subscribe_ohlc_closed(
+                        self.trader._ws_symbols(syms, kind="ohlc"),
+                        resolution=res,
+                        on_ohlc=self._on_ws_ohlc_closed,
+                    )
+                except Exception as exc:
+                    self.events.emit(
+                        "ohlc_closed_subscribe_failed",
+                        resolution=res,
+                        error=str(exc),
+                    )
 
         if self.config.mode in {"live", "smoke"}:
             await self.trader.subscribe_orders()
@@ -1367,6 +1484,21 @@ class DerivativeAutoBot:
         self.metrics.mark_reconnect()
         self.state_store.save()
         self.alerts.emit("ws_reconnected", level="warning", count=self.state_store.state.reconnect_count)
+        if self.config.ohlc_ws_buffer:
+            self.ohlc_store.mark_all_stale()
+            for spec in self.config.enabled_symbols():
+                try:
+                    self._seed_ohlc_series(spec.symbol, spec.resolution, force=True)
+                except Exception as exc:
+                    self.events.emit(
+                        "ohlc_reconnect_seed_error",
+                        symbol=spec.symbol,
+                        error=str(exc),
+                    )
+        self._pending_eval = True
+        if self._bar_close_event is not None:
+            self._bar_close_event.set()
+        self.events.emit("ws_reconnected", payload=payload)
 
     async def _ws_stop(self) -> None:
         try:

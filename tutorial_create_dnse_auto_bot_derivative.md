@@ -161,7 +161,11 @@ snapshot(symbol)                → limits, quote, trade, last, balances,
                                 → ppse, session (soft), positions/orders (soft-fail)
         │
         ▼
-get_ohlc(resolution, lookback)  → {t,o,h,l,c,v}
+_get_ohlc_for_eval(resolution, lookback)
+  │  ohlc_ws_buffer=false (mặc định): REST get_ohlc mỗi vòng
+  │  ohlc_ws_buffer=true: đọc buffer (seed REST một lần + WS upsert/finalize;
+  │                       REST lại khi reconnect / stale / reconcile_sec)
+  → {t,o,h,l,c,v} (+ source=ohlc_buffer khi dùng buffer)
         │
         ▼
 StrategyContext(
@@ -179,7 +183,7 @@ StrategyContext(
 - `closed_bar_only` + cùng `bar_time` → `waiting_new_bar` (không entry giữa nến).
 - `min_strategy_bars` / strategy `min_bars` → warmup.
 
-WS (khi bật): quote / trade / OHLC; `event_driven_bars` có thể đánh giá sớm khi nến đóng.
+WS (khi bật): quote / trade / OHLC; `event_driven_bars` wake eval khi `ohlc_closed`. Với `ohlc_ws_buffer=true` (đã bật trong `smc_live` / `live_conservative`): `ohlc` cập nhật nến đang mở, `ohlc_closed` chốt nến trong buffer — eval không poll REST mỗi vòng. Env: `BOT_OHLC_WS_BUFFER`, `BOT_OHLC_REST_RECONCILE_SEC`.
 
 ---
 
@@ -466,6 +470,8 @@ cp .env.example .env
 | `BOT_REQUIRE_SESSION` / `BOT_SYMBOL_ALLOWLIST` | Market gates |
 | `BOT_MAX_PLACES_PER_HOUR` / `BOT_ORDER_TIMEOUT_SEC` / `BOT_CHASE_TICKS` | OMS |
 | `BOT_EVENT_DRIVEN_BARS` | Eval khi nến đóng (WS) |
+| `BOT_OHLC_WS_BUFFER` | Seed REST + cập nhật OHLC qua WS (mặc định tắt) |
+| `BOT_OHLC_REST_RECONCILE_SEC` | Chu kỳ REST reconcile khi buffer bật (mặc định 600) |
 | `ALERTS_*` / `TELEGRAM_*` / `DISCORD_*` | Cảnh báo |
 | `BOT_KILL` | Remote kill |
 
