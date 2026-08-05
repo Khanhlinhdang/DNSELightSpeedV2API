@@ -1,0 +1,38 @@
+{
+  "ts": "2026-08-05 09:26:50",
+  "mode": "forever",
+  "symbol": "DRH",
+  "market_open": true,
+  "session": {
+    "is_open": true,
+    "phase": "open",
+    "reason": "api_session_open:40",
+    "session_id": "40",
+    "event_id": "BB1",
+    "next_poll_seconds": 60.0,
+    "source": "api+clock",
+    "details": {
+      "vn_now": "2026-08-05T09:26:50.251330+07:00",
+      "clock": {
+        "phase": "open",
+        "reason": "clock_in_window:09:00-11:30"
+      },
+      "product_group": "STX",
+      "api": {
+        "session_id": "40",
+        "event_id": "BB1",
+        "error": null,
+        "http_status": 200,
+        "skipped": null
+      },
+      "http_status": 200,
+      "backoff": 0.0
+    }
+  },
+  "available_cash": 500000,
+  "remain_secure": 0,
+  "quote_ok": true,
+  "last_price": null,
+  "loops": 80,
+  "errors": 0
+}

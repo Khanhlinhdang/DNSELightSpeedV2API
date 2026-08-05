@@ -1,16 +1,18 @@
 {
-  "ts": "2026-08-04 22:51:14",
-  "mode": "afford",
+  "ts": "2026-08-05 09:28:14",
+  "mode": "live",
   "budget_vnd": 500000,
   "lot": 100,
   "markets_for_afford": [
     "STO"
   ],
+  "session_group": "STX",
+  "board_id": "G1",
   "steps": [
     {
       "name": "get_balances",
       "ok": true,
-      "detail": "availableCash=0 remainSecure(deriv)=500000"
+      "detail": "availableCash=500000 remainSecure(deriv)=0"
     },
     {
       "name": "load_instruments_cache",
@@ -20,31 +22,320 @@
     {
       "name": "affordability_scan",
       "ok": true,
-      "detail": "scanned=403 if_budget=0 now=0"
+      "detail": "cached if_budget=44 now=44"
+    },
+    {
+      "name": "pick_test_symbol",
+      "ok": true,
+      "detail": "DRH lot_cost=150000 tradable=True affordable_now=True"
+    },
+    {
+      "name": "get_order_limits",
+      "ok": true,
+      "detail": {
+        "symbol": "DRH",
+        "board_id": "G1",
+        "market_id": "STO",
+        "basic_price_display": 1.61,
+        "ceiling_display": 1.72,
+        "floor_display": 1.5,
+        "basic_price_vnd": 1610,
+        "ceiling_vnd": 1720,
+        "floor_vnd": 1500,
+        "tick_size_vnd": 10,
+        "lot_size": 100,
+        "security_status": "NO_HALT",
+        "admin_status": "RES",
+        "trading_method_status": "NRM",
+        "trading_sanction_status": "NRM"
+      }
+    },
+    {
+      "name": "get_latest_quote",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body": {
+        "quotes": [
+          {
+            "marketId": "STO",
+            "boardId": "G1",
+            "isin": "VN000000DRH7",
+            "symbol": "DRH",
+            "bid": [
+              {
+                "price": 1.63,
+                "quantity": 130
+              },
+              {
+                "price": 1.62,
+                "quantity": 770
+              },
+              {
+                "price": 1.61,
+                "quantity": 1020
+              }
+            ],
+            "offer": [
+              {
+                "price": 1.64,
+                "quantity": 330
+              },
+              {
+                "price": 1.65,
+                "quantity": 60
+              },
+              {
+                "price": 1.67,
+                "quantity": 10
+              }
+            ],
+            "totalOfferQtty": 0,
+            "totalBidQtty": 0,
+            "time": "2026-08-05 09:27:44.717"
+          }
+        ]
+      }
+    },
+    {
+      "name": "get_latest_trade",
+      "ok": true,
+      "detail": "HTTP 200",
+      "body": {
+        "trades": [
+          {
+            "marketId": "STO",
+            "boardId": "G1",
+            "isin": "VN000000DRH7",
+            "symbol": "DRH",
+            "matchPrice": 1.62,
+            "matchQtty": 10,
+            "side": "UNSPECIFIED",
+            "avgPrice": 1.62,
+            "totalVolumeTraded": 70,
+            "grossTradeAmount": 0.001134,
+            "highestPrice": 1.62,
+            "lowestPrice": 1.62,
+            "openPrice": 1.62,
+            "time": "2026-08-05 09:15:00.780"
+          }
+        ]
+      }
+    },
+    {
+      "name": "get_ohlc",
+      "ok": true,
+      "detail": "HTTP 200 bars=48"
+    },
+    {
+      "name": "get_trading_session",
+      "ok": true,
+      "detail": {
+        "tradingSessions": [
+          {
+            "marketId": "STX",
+            "boardId": "G1",
+            "tscProdGrpId": "STX",
+            "tradingSessionId": "40",
+            "eventId": "BB1",
+            "time": "2026-08-05 09:00:00.911"
+          }
+        ]
+      }
+    },
+    {
+      "name": "session_watch_probe",
+      "ok": true,
+      "detail": "open=True phase=open reason=api_session_open:40",
+      "session": {
+        "is_open": true,
+        "phase": "open",
+        "reason": "api_session_open:40",
+        "session_id": "40",
+        "event_id": "BB1",
+        "next_poll_seconds": 60.0,
+        "source": "api+clock",
+        "details": {
+          "vn_now": "2026-08-05T09:28:15.199043+07:00",
+          "clock": {
+            "phase": "open",
+            "reason": "clock_in_window:09:00-11:30"
+          },
+          "product_group": "STX",
+          "api": {
+            "session_id": "40",
+            "event_id": "BB1",
+            "error": null,
+            "http_status": 200,
+            "skipped": null
+          },
+          "http_status": 200,
+          "backoff": 0.0
+        }
+      }
+    },
+    {
+      "name": "get_orders",
+      "ok": true,
+      "detail": "HTTP 200 n=2"
+    },
+    {
+      "name": "get_positions",
+      "ok": true,
+      "detail": "HTTP 200 n=0"
+    },
+    {
+      "name": "build_stock_order",
+      "ok": true,
+      "detail": {
+        "accountNo": "0003863448",
+        "symbol": "DRH",
+        "side": "NB",
+        "orderType": "LO",
+        "price": 1500,
+        "quantity": 100,
+        "loanPackageId": 1036
+      },
+      "warnings": [
+        "admin_status=RES",
+        "estimated_notional_vnd=150000"
+      ]
+    },
+    {
+      "name": "get_pnl_configs_STOCK_unsupported",
+      "ok": true,
+      "detail": "HTTP 400 (expected unsupported for STOCK)",
+      "body": {
+        "code": "UNSUPPORTED_MARKET_TYPE"
+      }
+    },
+    {
+      "name": "refresh_ppse",
+      "ok": true,
+      "detail": "qmaxBuy=333 qmaxSell=0 lp=1036",
+      "body": {
+        "qmaxBuy": 333,
+        "qmaxSell": 0,
+        "price": 1500,
+        "pp0Buy": 500000
+      }
+    },
+    {
+      "name": "obtain_trading_token",
+      "ok": true,
+      "detail": "email OTP OK"
+    },
+    {
+      "name": "place_stock_order",
+      "ok": true,
+      "detail": "HTTP 200 order_id=91711",
+      "body": {
+        "id": 91711,
+        "symbol": "DRH",
+        "side": "NB",
+        "orderType": "LO",
+        "orderStatus": "Pending",
+        "price": 1500,
+        "averagePrice": 0,
+        "quantity": 100,
+        "fillQuantity": 0,
+        "canceledQuantity": 0,
+        "leaveQuantity": 100,
+        "accountNo": "0003863448",
+        "marketType": "STOCK",
+        "orderCategory": "NORMAL",
+        "transDate": "2026-08-05",
+        "createdDate": "2026-08-05T02:28:22.458717416Z",
+        "modifiedDate": "2026-08-05T02:28:22.458718198Z"
+      },
+      "payload": {
+        "accountNo": "0003863448",
+        "symbol": "DRH",
+        "side": "NB",
+        "orderType": "LO",
+        "price": 1500,
+        "quantity": 100,
+        "loanPackageId": 1036
+      }
+    },
+    {
+      "name": "get_order_detail",
+      "ok": true,
+      "detail": {
+        "id": 91711,
+        "side": "NB",
+        "accountNo": "0003863448",
+        "symbol": "DRH",
+        "price": 1500,
+        "quantity": 100,
+        "orderType": "LO",
+        "loanPackageId": 1036,
+        "orderCategory": "NORMAL",
+        "orderStatus": "New",
+        "fillQuantity": 0,
+        "lastQuantity": 0,
+        "lastPrice": 0,
+        "averagePrice": 0,
+        "transDate": "2026-08-05",
+        "taxRate": 0,
+        "exchangeFeeRate": 0.00027,
+        "feeRate": 0.00027,
+        "leaveQuantity": 100,
+        "canceledQuantity": 0,
+        "error": "",
+        "marketType": "STOCK",
+        "priceSecure": 1500,
+        "createdDate": "2026-08-05T02:28:22.458717416Z",
+        "modifiedDate": "2026-08-05T02:28:22.485088896Z",
+        "metadata": "{\"orderSession\":\"PCA\",\"ip\":\"27.67.87.16\",\"maker\":\"1000602800\",\"isForeigner\":false,\"isRestricted\":true,\"reqId\":\"9cc5c\",\"probType\":\"CUSTOMER_8000\",\"eventNo\":2.0}"
+      }
+    },
+    {
+      "name": "modify_stock_order",
+      "ok": false,
+      "detail": "HTTP 400",
+      "body": {
+        "status": 400,
+        "code": "CAN_NOT_CANCEL_OR_REPLACE_ORDER_ON_THIS_PCA_SESSION",
+        "message": "Cannot cancel or replace order on this pca session"
+      }
+    },
+    {
+      "name": "cancel_stock_order",
+      "ok": false,
+      "detail": "Cannot cancel or replace order on this pca session | method=cancel_stock_order | status=400 | code=CAN_NOT_CANCEL_OR_REPLACE_ORDER_ON_THIS_PCA_SESSION"
+    },
+    {
+      "name": "close_position_STOCK_unsupported",
+      "ok": true,
+      "detail": "HTTP 400",
+      "body": {
+        "code": "UNSUPPORTED_MARKET_TYPE"
+      }
     }
   ],
   "notes": [
     "STOCK trading uses DNSEClientV2 stock helpers (not DerivativeAutoBot).",
-    "500k on this account is typically derivative.remainSecure; stock.availableCash may be 0.",
+    "Session wait uses engine.session_watch (STX calendar+clock+soft API).",
+    "500k on this account may be stock.availableCash or derivative.remainSecure.",
     "Exchange pnl-configs TP/SL is DERIVATIVE-only."
   ],
   "balances": {
-    "available_cash": 0,
-    "remain_secure_derivative": 500000,
+    "available_cash": 500000,
+    "remain_secure_derivative": 0,
     "stock": {
-      "totalCash": 0,
-      "availableCash": 0,
+      "totalCash": 500000,
+      "availableCash": 500000,
       "depositInterest": 0,
       "totalDebt": 0,
       "depositFeeAmount": 0,
       "secureAmount": 0,
       "orderSecured": 0,
-      "withdrawableCash": 0,
+      "withdrawableCash": 500000,
       "cashDividendReceiving": 0
     },
     "derivative": {
       "pendingDepositWithdraw": 0,
-      "remainSecure": 500000,
+      "remainSecure": 0,
       "usedSecure": 0,
       "pendingSecure": 0,
       "holdTaxAndFee": 0,
@@ -63,9 +354,444 @@
   },
   "affordability": {
     "n_scanned": 403,
-    "n_affordable_if_budget": 0,
-    "n_affordable_now": 0,
-    "cheapest_top10": [],
-    "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\stock_affordability.json"
-  }
+    "n_affordable_if_budget": 44,
+    "n_affordable_now": 44,
+    "cheapest_top10": [
+      {
+        "symbol": "DRH",
+        "name": "CTCP DRH Holdings",
+        "market_id": "STO",
+        "listed_date": "2010-07-26",
+        "floor_vnd": 1500,
+        "ceiling_vnd": 1720,
+        "basic_vnd": 1610,
+        "lot_cost_vnd": 150000,
+        "tradable": true,
+        "qmax_buy": 333,
+        "qmax_sell": 0,
+        "affordable_if_budget": true,
+        "affordable_now": true,
+        "error": null,
+        "limits": {
+          "symbol": "DRH",
+          "board_id": "G1",
+          "market_id": "STO",
+          "basic_price_display": 1.61,
+          "ceiling_display": 1.72,
+          "floor_display": 1.5,
+          "basic_price_vnd": 1610,
+          "ceiling_vnd": 1720,
+          "floor_vnd": 1500,
+          "tick_size_vnd": 10,
+          "lot_size": 100,
+          "security_status": "UNSPECIFIED",
+          "admin_status": "RES",
+          "trading_method_status": "NRM",
+          "trading_sanction_status": "NRM"
+        },
+        "loan_package_id": 1036
+      },
+      {
+        "symbol": "PTL",
+        "name": "CTCP Victory Capital",
+        "market_id": "STO",
+        "listed_date": "2010-09-22",
+        "floor_vnd": 1680,
+        "ceiling_vnd": 1920,
+        "basic_vnd": 1800,
+        "lot_cost_vnd": 168000,
+        "tradable": true,
+        "qmax_buy": 297,
+        "qmax_sell": 0,
+        "affordable_if_budget": true,
+        "affordable_now": true,
+        "error": null,
+        "limits": {
+          "symbol": "PTL",
+          "board_id": "G1",
+          "market_id": "STO",
+          "basic_price_display": 1.8,
+          "ceiling_display": 1.92,
+          "floor_display": 1.68,
+          "basic_price_vnd": 1800,
+          "ceiling_vnd": 1920,
+          "floor_vnd": 1680,
+          "tick_size_vnd": 10,
+          "lot_size": 100,
+          "security_status": "UNSPECIFIED",
+          "admin_status": "WOV",
+          "trading_method_status": "NRM",
+          "trading_sanction_status": "NRM"
+        },
+        "loan_package_id": 1036
+      },
+      {
+        "symbol": "TTF",
+        "name": "CTCP Tập đoàn Kỹ nghệ gỗ Trường Thành",
+        "market_id": "STO",
+        "listed_date": "2008-02-18",
+        "floor_vnd": 1710,
+        "ceiling_vnd": 1950,
+        "basic_vnd": 1830,
+        "lot_cost_vnd": 171000,
+        "tradable": true,
+        "qmax_buy": 292,
+        "qmax_sell": 0,
+        "affordable_if_budget": true,
+        "affordable_now": true,
+        "error": null,
+        "limits": {
+          "symbol": "TTF",
+          "board_id": "G1",
+          "market_id": "STO",
+          "basic_price_display": 1.83,
+          "ceiling_display": 1.95,
+          "floor_display": 1.71,
+          "basic_price_vnd": 1830,
+          "ceiling_vnd": 1950,
+          "floor_vnd": 1710,
+          "tick_size_vnd": 10,
+          "lot_size": 100,
+          "security_status": "UNSPECIFIED",
+          "admin_status": "WFR",
+          "trading_method_status": "NRM",
+          "trading_sanction_status": "NRM"
+        },
+        "loan_package_id": 1036
+      },
+      {
+        "symbol": "VPG",
+        "name": "CTCP Đầu tư Thương mại Xuất nhập khẩu Việt Phát",
+        "market_id": "STO",
+        "listed_date": "2018-01-18",
+        "floor_vnd": 1730,
+        "ceiling_vnd": 1970,
+        "basic_vnd": 1850,
+        "lot_cost_vnd": 173000,
+        "tradable": true,
+        "qmax_buy": 288,
+        "qmax_sell": 0,
+        "affordable_if_budget": true,
+        "affordable_now": true,
+        "error": null,
+        "limits": {
+          "symbol": "VPG",
+          "board_id": "G1",
+          "market_id": "STO",
+          "basic_price_display": 1.85,
+          "ceiling_display": 1.97,
+          "floor_display": 1.73,
+          "basic_price_vnd": 1850,
+          "ceiling_vnd": 1970,
+          "floor_vnd": 1730,
+          "tick_size_vnd": 10,
+          "lot_size": 100,
+          "security_status": "UNSPECIFIED",
+          "admin_status": "WFR",
+          "trading_method_status": "NRM",
+          "trading_sanction_status": "NRM"
+        },
+        "loan_package_id": 1775
+      },
+      {
+        "symbol": "TSC",
+        "name": "CTCP Vật tư Kỹ thuật nông nghiệp Cần Thơ",
+        "market_id": "STO",
+        "listed_date": "2007-10-04",
+        "floor_vnd": 1940,
+        "ceiling_vnd": 2220,
+        "basic_vnd": 2080,
+        "lot_cost_vnd": 194000,
+        "tradable": true,
+        "qmax_buy": 257,
+        "qmax_sell": 0,
+        "affordable_if_budget": true,
+        "affordable_now": true,
+        "error": null,
+        "limits": {
+          "symbol": "TSC",
+          "board_id": "G1",
+          "market_id": "STO",
+          "basic_price_display": 2.08,
+          "ceiling_display": 2.22,
+          "floor_display": 1.94,
+          "basic_price_vnd": 2080,
+          "ceiling_vnd": 2220,
+          "floor_vnd": 1940,
+          "tick_size_vnd": 10,
+          "lot_size": 100,
+          "security_status": "UNSPECIFIED",
+          "admin_status": "WFR",
+          "trading_method_status": "NRM",
+          "trading_sanction_status": "NRM"
+        },
+        "loan_package_id": 1036
+      },
+      {
+        "symbol": "TCR",
+        "name": "CTCP Công nghiệp Gốm sứ Taicera",
+        "market_id": "STO",
+        "listed_date": "2006-12-29",
+        "floor_vnd": 1980,
+        "ceiling_vnd": 2260,
+        "basic_vnd": 2120,
+        "lot_cost_vnd": 198000,
+        "tradable": true,
+        "qmax_buy": 252,
+        "qmax_sell": 0,
+        "affordable_if_budget": true,
+        "affordable_now": true,
+        "error": null,
+        "limits": {
+          "symbol": "TCR",
+          "board_id": "G1",
+          "market_id": "STO",
+          "basic_price_display": 2.12,
+          "ceiling_display": 2.26,
+          "floor_display": 1.98,
+          "basic_price_vnd": 2120,
+          "ceiling_vnd": 2260,
+          "floor_vnd": 1980,
+          "tick_size_vnd": 10,
+          "lot_size": 100,
+          "security_status": "UNSPECIFIED",
+          "admin_status": "WFR",
+          "trading_method_status": "NRM",
+          "trading_sanction_status": "NRM"
+        },
+        "loan_package_id": 1036
+      },
+      {
+        "symbol": "BKG",
+        "name": "CTCP Đầu tư BKG Việt Nam",
+        "market_id": "STO",
+        "listed_date": "2020-12-31",
+        "floor_vnd": 1990,
+        "ceiling_vnd": 2270,
+        "basic_vnd": 2130,
+        "lot_cost_vnd": 199000,
+        "tradable": true,
+        "qmax_buy": 251,
+        "qmax_sell": 0,
+        "affordable_if_budget": true,
+        "affordable_now": true,
+        "error": null,
+        "limits": {
+          "symbol": "BKG",
+          "board_id": "G1",
+          "market_id": "STO",
+          "basic_price_display": 2.13,
+          "ceiling_display": 2.27,
+          "floor_display": 1.99,
+          "basic_price_vnd": 2130,
+          "ceiling_vnd": 2270,
+          "floor_vnd": 1990,
+          "tick_size_vnd": 10,
+          "lot_size": 100,
+          "security_status": "UNSPECIFIED",
+          "admin_status": "NRM",
+          "trading_method_status": "NRM",
+          "trading_sanction_status": "NRM"
+        },
+        "loan_package_id": 1036
+      },
+      {
+        "symbol": "HQC",
+        "name": "CTCP Tư vấn Thương mại Dịch vụ Địa Ốc Hoàng Quân",
+        "market_id": "STO",
+        "listed_date": "2010-10-20",
+        "floor_vnd": 2020,
+        "ceiling_vnd": 2320,
+        "basic_vnd": 2170,
+        "lot_cost_vnd": 202000,
+        "tradable": true,
+        "qmax_buy": 247,
+        "qmax_sell": 0,
+        "affordable_if_budget": true,
+        "affordable_now": true,
+        "error": null,
+        "limits": {
+          "symbol": "HQC",
+          "board_id": "G1",
+          "market_id": "STO",
+          "basic_price_display": 2.17,
+          "ceiling_display": 2.32,
+          "floor_display": 2.02,
+          "basic_price_vnd": 2170,
+          "ceiling_vnd": 2320,
+          "floor_vnd": 2020,
+          "tick_size_vnd": 10,
+          "lot_size": 100,
+          "security_status": "UNSPECIFIED",
+          "admin_status": "NRM",
+          "trading_method_status": "NRM",
+          "trading_sanction_status": "NRM"
+        },
+        "loan_package_id": 1036
+      },
+      {
+        "symbol": "OGC",
+        "name": "CTCP Tập đoàn Đại Dương",
+        "market_id": "STO",
+        "listed_date": "2010-05-04",
+        "floor_vnd": 2100,
+        "ceiling_vnd": 2400,
+        "basic_vnd": 2250,
+        "lot_cost_vnd": 210000,
+        "tradable": true,
+        "qmax_buy": 238,
+        "qmax_sell": 0,
+        "affordable_if_budget": true,
+        "affordable_now": true,
+        "error": null,
+        "limits": {
+          "symbol": "OGC",
+          "board_id": "G1",
+          "market_id": "STO",
+          "basic_price_display": 2.25,
+          "ceiling_display": 2.4,
+          "floor_display": 2.1,
+          "basic_price_vnd": 2250,
+          "ceiling_vnd": 2400,
+          "floor_vnd": 2100,
+          "tick_size_vnd": 10,
+          "lot_size": 100,
+          "security_status": "UNSPECIFIED",
+          "admin_status": "WFR",
+          "trading_method_status": "NRM",
+          "trading_sanction_status": "NRM"
+        },
+        "loan_package_id": 1036
+      },
+      {
+        "symbol": "DLG",
+        "name": "CTCP Tập đoàn Đức Long Gia Lai",
+        "market_id": "STO",
+        "listed_date": "2010-06-22",
+        "floor_vnd": 2130,
+        "ceiling_vnd": 2450,
+        "basic_vnd": 2290,
+        "lot_cost_vnd": 213000,
+        "tradable": true,
+        "qmax_buy": 234,
+        "qmax_sell": 0,
+        "affordable_if_budget": true,
+        "affordable_now": true,
+        "error": null,
+        "limits": {
+          "symbol": "DLG",
+          "board_id": "G1",
+          "market_id": "STO",
+          "basic_price_display": 2.29,
+          "ceiling_display": 2.45,
+          "floor_display": 2.13,
+          "basic_price_vnd": 2290,
+          "ceiling_vnd": 2450,
+          "floor_vnd": 2130,
+          "tick_size_vnd": 10,
+          "lot_size": 100,
+          "security_status": "UNSPECIFIED",
+          "admin_status": "WFR",
+          "trading_method_status": "NRM",
+          "trading_sanction_status": "NRM"
+        },
+        "loan_package_id": 1036
+      }
+    ],
+    "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\stock_affordability.json",
+    "cached": true
+  },
+  "test_symbol": {
+    "symbol": "DRH",
+    "name": "CTCP DRH Holdings",
+    "market_id": "STO",
+    "listed_date": "2010-07-26",
+    "floor_vnd": 1500,
+    "ceiling_vnd": 1720,
+    "basic_vnd": 1610,
+    "lot_cost_vnd": 150000,
+    "tradable": true,
+    "qmax_buy": 333,
+    "qmax_sell": 0,
+    "affordable_if_budget": true,
+    "affordable_now": true,
+    "error": null,
+    "limits": {
+      "symbol": "DRH",
+      "board_id": "G1",
+      "market_id": "STO",
+      "basic_price_display": 1.61,
+      "ceiling_display": 1.72,
+      "floor_display": 1.5,
+      "basic_price_vnd": 1610,
+      "ceiling_vnd": 1720,
+      "floor_vnd": 1500,
+      "tick_size_vnd": 10,
+      "lot_size": 100,
+      "security_status": "UNSPECIFIED",
+      "admin_status": "RES",
+      "trading_method_status": "NRM",
+      "trading_sanction_status": "NRM"
+    },
+    "loan_package_id": 1036
+  },
+  "session_watch": {
+    "is_open": true,
+    "phase": "open",
+    "reason": "api_session_open:40",
+    "session_id": "40",
+    "event_id": "BB1",
+    "next_poll_seconds": 60.0,
+    "source": "api+clock",
+    "details": {
+      "vn_now": "2026-08-05T09:28:15.199043+07:00",
+      "clock": {
+        "phase": "open",
+        "reason": "clock_in_window:09:00-11:30"
+      },
+      "product_group": "STX",
+      "api": {
+        "session_id": "40",
+        "event_id": "BB1",
+        "error": null,
+        "http_status": 200,
+        "skipped": null
+      },
+      "http_status": 200,
+      "backoff": 0.0
+    }
+  },
+  "trading_token_obtained": true,
+  "place": {
+    "status": 200,
+    "body": {
+      "id": 91711,
+      "symbol": "DRH",
+      "side": "NB",
+      "orderType": "LO",
+      "orderStatus": "Pending",
+      "price": 1500,
+      "averagePrice": 0,
+      "quantity": 100,
+      "fillQuantity": 0,
+      "canceledQuantity": 0,
+      "leaveQuantity": 100,
+      "accountNo": "0003863448",
+      "marketType": "STOCK",
+      "orderCategory": "NORMAL",
+      "transDate": "2026-08-05",
+      "createdDate": "2026-08-05T02:28:22.458717416Z",
+      "modifiedDate": "2026-08-05T02:28:22.458718198Z"
+    },
+    "payload": {
+      "accountNo": "0003863448",
+      "symbol": "DRH",
+      "side": "NB",
+      "orderType": "LO",
+      "price": 1500,
+      "quantity": 100,
+      "loanPackageId": 1036
+    }
+  },
+  "all_ok": true
 }

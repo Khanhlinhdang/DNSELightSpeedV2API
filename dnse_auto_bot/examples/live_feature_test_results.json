@@ -1,0 +1,183 @@
+{
+  "ts": "2026-08-05 09:31:42",
+  "steps": [
+    {
+      "name": "stock_limits",
+      "ok": true,
+      "detail": "HQC floor=2020 admin=NRM tradable=True"
+    },
+    {
+      "name": "otp",
+      "ok": true,
+      "detail": "email OTP OK"
+    },
+    {
+      "name": "stock_place",
+      "ok": true,
+      "detail": "HTTP 200 order_id=100381",
+      "body": {
+        "id": 100381,
+        "symbol": "HQC",
+        "side": "NB",
+        "orderType": "LO",
+        "orderStatus": "Pending",
+        "price": 2020,
+        "averagePrice": 0,
+        "quantity": 100,
+        "fillQuantity": 0,
+        "canceledQuantity": 0,
+        "leaveQuantity": 100,
+        "accountNo": "0003863448",
+        "marketType": "STOCK",
+        "orderCategory": "NORMAL",
+        "transDate": "2026-08-05",
+        "createdDate": "2026-08-05T02:31:49.723734372Z",
+        "modifiedDate": "2026-08-05T02:31:49.723735753Z"
+      }
+    },
+    {
+      "name": "stock_detail",
+      "ok": true,
+      "detail": "status=New",
+      "order": {
+        "id": 100381,
+        "side": "NB",
+        "accountNo": "0003863448",
+        "symbol": "HQC",
+        "price": 2020,
+        "quantity": 100,
+        "orderType": "LO",
+        "loanPackageId": 1036,
+        "orderCategory": "NORMAL",
+        "orderStatus": "New",
+        "fillQuantity": 0,
+        "lastQuantity": 0,
+        "lastPrice": 0,
+        "averagePrice": 0,
+        "transDate": "2026-08-05",
+        "taxRate": 0,
+        "exchangeFeeRate": 0.00027,
+        "feeRate": 0.00027,
+        "leaveQuantity": 100,
+        "canceledQuantity": 0,
+        "error": "",
+        "marketType": "STOCK",
+        "priceSecure": 2020,
+        "createdDate": "2026-08-05T02:31:49.723734372Z",
+        "modifiedDate": "2026-08-05T02:31:49.750912573Z",
+        "metadata": "{\"orderSession\":\"OPEN\",\"ip\":\"27.67.87.16\",\"maker\":\"1000602800\",\"isForeigner\":false,\"reqId\":\"a4d8d\",\"probType\":\"CUSTOMER_8000\",\"eventNo\":2.0}"
+      }
+    },
+    {
+      "name": "stock_modify",
+      "ok": true,
+      "detail": "HTTP 200 price->2030",
+      "body": {
+        "id": 100501,
+        "accountNo": "0003863448",
+        "side": "NB",
+        "loanPackageId": 1036,
+        "symbol": "HQC",
+        "orderType": "LO",
+        "orderCategory": "NORMAL",
+        "price": 2030,
+        "quantity": 100,
+        "fillQuantity": 0,
+        "canceledQuantity": 0,
+        "marketType": "STOCK",
+        "transDate": "2026-08-05",
+        "createdDate": "2026-08-05T02:31:50.666818028Z",
+        "modifiedDate": "2026-08-05T02:31:50.666818504Z"
+      }
+    },
+    {
+      "name": "stock_cancel",
+      "ok": true,
+      "detail": "already closed after modify: status=Canceled (oid=100381)"
+    },
+    {
+      "name": "stock_close_position_unsupported",
+      "ok": true,
+      "detail": "HTTP 400",
+      "body": {
+        "code": "UNSUPPORTED_MARKET_TYPE"
+      }
+    },
+    {
+      "name": "stock_set_tp_sl_unsupported",
+      "ok": true,
+      "detail": "HTTP 400",
+      "body": {
+        "code": "UNSUPPORTED_MARKET_TYPE"
+      }
+    },
+    {
+      "name": "deriv_otp",
+      "ok": true,
+      "detail": "token ok"
+    },
+    {
+      "name": "deriv_balance",
+      "ok": true,
+      "detail": "remainSecure=0"
+    },
+    {
+      "name": "deriv_positions",
+      "ok": true,
+      "detail": "n=0"
+    },
+    {
+      "name": "deriv_place",
+      "ok": false,
+      "detail": "SKIP: remainSecure=0 — cannot open VN30 for set_tp_sl/close"
+    },
+    {
+      "name": "deriv_set_tp_sl_dummy",
+      "ok": true,
+      "detail": "expected fail: set_tp_sl_position failed | method=set_tp_sl_position | status=404"
+    },
+    {
+      "name": "deriv_close_dummy",
+      "ok": true,
+      "detail": "expected fail: close_position failed | method=close_position | status=400"
+    },
+    {
+      "name": "deriv_set_tp_sl",
+      "ok": false,
+      "detail": "SKIP: no open derivative position"
+    },
+    {
+      "name": "deriv_close",
+      "ok": false,
+      "detail": "SKIP: no open derivative position"
+    }
+  ],
+  "stock_place": {
+    "status": 200,
+    "body": {
+      "id": 100381,
+      "symbol": "HQC",
+      "side": "NB",
+      "orderType": "LO",
+      "orderStatus": "Pending",
+      "price": 2020,
+      "averagePrice": 0,
+      "quantity": 100,
+      "fillQuantity": 0,
+      "canceledQuantity": 0,
+      "leaveQuantity": 100,
+      "accountNo": "0003863448",
+      "marketType": "STOCK",
+      "orderCategory": "NORMAL",
+      "transDate": "2026-08-05",
+      "createdDate": "2026-08-05T02:31:49.723734372Z",
+      "modifiedDate": "2026-08-05T02:31:49.723735753Z"
+    }
+  },
+  "stock_core_ok": true,
+  "notes": [
+    "STOCK close_position / set_tp_sl_position are DERIVATIVE-only (HTTP 400 expected).",
+    "Derivative set_tp_sl + close need remainSecure (~35–40M) and an open position.",
+    "Restricted PCA stocks (e.g. DRH admin=RES) block modify/cancel outside allowed windows."
+  ]
+}

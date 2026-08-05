@@ -514,15 +514,26 @@ def pick_test_symbol(
         for row in affordable_budget:
             if str(row.get("symbol") or "").upper() == prefer and row.get("tradable"):
                 return row
-    # Prefer HOSE (STO) continuous board for LO smoke tests.
+
+    def _is_restricted(row: Dict[str, Any]) -> bool:
+        lim = row.get("limits") or {}
+        admin = str(lim.get("admin_status") or "").upper()
+        return admin in {"RES", "RESTRICTED"} or bool(row.get("is_restricted"))
+
+    # Prefer HOSE (STO) continuous board, skip PCA-restricted (admin=RES).
     hose = [
         r
         for r in affordable_budget
-        if r.get("tradable") and str(r.get("market_id") or "").upper() == "STO"
+        if r.get("tradable")
+        and str(r.get("market_id") or "").upper() == "STO"
+        and not _is_restricted(r)
     ]
     hose.sort(key=lambda x: (x.get("lot_cost_vnd") or 10**18, x.get("symbol") or ""))
     if hose:
         return hose[0]
+    for row in affordable_budget:
+        if row.get("tradable") and row.get("lot_cost_vnd") and not _is_restricted(row):
+            return row
     for row in affordable_budget:
         if row.get("tradable") and row.get("lot_cost_vnd"):
             return row

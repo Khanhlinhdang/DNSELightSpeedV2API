@@ -1,6 +1,6 @@
 {
-  "ts": 1785886270.5088398,
-  "ts_iso": "2026-08-05T06:31:10",
+  "ts": 1785886330.5135136,
+  "ts_iso": "2026-08-05T06:32:10",
   "mode": "live",
   "symbols": [
     "VN30F1M"
@@ -32,14 +32,14 @@
     "last_latency_ms": 0.0,
     "place_latencies_ms": [],
     "last_event": "",
-    "uptime_seconds": 24768.448328256607,
+    "uptime_seconds": 24828.45304751396,
     "avg_place_latency_ms": 0.0,
     "reject_rate": 0.0
   },
   "token": {
     "has_token": true,
     "fresh": true,
-    "age_seconds": 3150.300871372223,
+    "age_seconds": 3210.305587530136,
     "refresh_count": 2,
     "last_error": "",
     "flow": "email_otp"
@@ -69,16 +69,16 @@
   "session": {
     "is_open": false,
     "phase": "closed",
-    "reason": "clock_outside:06:31:01;cached_api_closed:99",
+    "reason": "clock_outside:06:32:01;cached_api_closed:99",
     "session_id": "99",
     "event_id": "AC2",
     "next_poll_seconds": 180.0,
     "source": "clock+cache",
     "details": {
-      "vn_now": "2026-08-05T06:31:01.675978+07:00",
+      "vn_now": "2026-08-05T06:32:01.677019+07:00",
       "clock": {
         "phase": "closed",
-        "reason": "clock_outside:06:31:01"
+        "reason": "clock_outside:06:32:01"
       },
       "api": {
         "session_id": "99",
