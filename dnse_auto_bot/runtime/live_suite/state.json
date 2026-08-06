@@ -1,4 +1,5 @@
 {
+  "state_version": 1,
   "day_key": "2026-08-06",
   "day_start_secure": 0.0,
   "peak_secure": 500000.0,
@@ -7,7 +8,7 @@
   "last_bar_time": null,
   "executed_keys": [],
   "reconnect_count": 0,
-  "last_heartbeat": 1786039146.7710936,
+  "last_heartbeat": 1786047100.6074395,
   "position_risk": {
     "brackets": {},
     "realized_pnl_points": 0.0,

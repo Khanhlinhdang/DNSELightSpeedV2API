@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Minimal order management system for DNSE derivative intents."""
+"""Order management system for DNSE derivative intents.
+
+Policy (partial fills):
+  1. Wait until timeout for fill.
+  2. If PartiallyFilled and chase_ticks > 0: one modify (chase), wait again.
+  3. If still Partial: cancel remainder → CANCELLED (filled_qty retained).
+  4. Pending/New after wait: cancel → TIMEOUT.
+"""
 from __future__ import annotations
 
 import json
@@ -29,6 +36,8 @@ TERMINAL = {
     OmsStatus.TIMEOUT,
 }
 
+TERMINAL_VALUES = {s.value for s in TERMINAL}
+
 
 @dataclass
 class OmsIntent:
@@ -40,6 +49,7 @@ class OmsIntent:
     mode: str
     status: str = OmsStatus.INTENT.value
     order_id: Optional[str] = None
+    filled_qty: int = 0
     created_at: float = field(default_factory=time.time)
     updated_at: float = field(default_factory=time.time)
     reason: str = ""
@@ -47,6 +57,10 @@ class OmsIntent:
     chase_ticks: int = 0
     timeout_sec: float = 15.0
     meta: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def client_order_id(self) -> str:
+        return str(self.meta.get("client_order_id") or self.id)
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -63,23 +77,58 @@ CancelFn = Callable[..., Dict[str, Any]]
 ModifyFn = Callable[..., Dict[str, Any]]
 
 
+def _extract_filled_qty(detail: Dict[str, Any], fallback: int = 0) -> int:
+    for key in (
+        "filledQuantity",
+        "filled_qty",
+        "fillQuantity",
+        "executedQuantity",
+        "matchedQuantity",
+        "quantityFilled",
+    ):
+        if detail.get(key) is not None:
+            try:
+                return int(float(detail[key]))
+            except (TypeError, ValueError):
+                pass
+    leave = detail.get("leaveQuantity") or detail.get("leavesQuantity")
+    qty = detail.get("quantity") or detail.get("orderQuantity")
+    if leave is not None and qty is not None:
+        try:
+            return max(0, int(float(qty)) - int(float(leave)))
+        except (TypeError, ValueError):
+            pass
+    return int(fallback or 0)
+
+
 class OrderManagementSystem:
     """
     Intent lifecycle with optional chase + timeout cancel.
 
-    Persists append-only JSONL for audit.
+    - Append-only JSONL audit trail (``path``)
+    - Snapshot of non-terminal intents (``active_path``) for restart recovery
     """
 
     def __init__(
         self,
         path: Optional[Path] = None,
         *,
+        active_path: Optional[Path] = None,
         min_place_interval_sec: float = 0.35,
         max_places_per_hour: int = 0,
+        load_active: bool = True,
     ):
         self.path = Path(path) if path else None
         if self.path:
             self.path.parent.mkdir(parents=True, exist_ok=True)
+        if active_path is not None:
+            self.active_path = Path(active_path)
+        elif self.path is not None:
+            self.active_path = self.path.with_name("oms_active.json")
+        else:
+            self.active_path = None
+        if self.active_path:
+            self.active_path.parent.mkdir(parents=True, exist_ok=True)
         self.intents: Dict[str, OmsIntent] = {}
         self._last_place_ts: float = 0.0
         self.min_place_interval_sec = float(min_place_interval_sec)
@@ -88,6 +137,8 @@ class OrderManagementSystem:
         self.timeouts = 0
         self.rejects = 0
         self.fills = 0
+        if load_active:
+            self.load_active()
 
     def create(
         self,
@@ -102,8 +153,11 @@ class OrderManagementSystem:
         timeout_sec: float = 15.0,
         meta: Optional[Dict[str, Any]] = None,
     ) -> OmsIntent:
+        intent_id = str(uuid.uuid4())[:12]
+        meta_out = dict(meta or {})
+        meta_out.setdefault("client_order_id", intent_id)
         intent = OmsIntent(
-            id=str(uuid.uuid4())[:12],
+            id=intent_id,
             symbol=symbol,
             side=side,
             quantity=int(quantity),
@@ -112,7 +166,7 @@ class OrderManagementSystem:
             reason=reason,
             chase_ticks=int(chase_ticks),
             timeout_sec=float(timeout_sec),
-            meta=dict(meta or {}),
+            meta=meta_out,
         )
         self.intents[intent.id] = intent
         self._persist(intent)
@@ -120,10 +174,47 @@ class OrderManagementSystem:
 
     def _persist(self, intent: OmsIntent) -> None:
         intent.updated_at = time.time()
-        if not self.path:
+        if self.path:
+            with self.path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(intent.to_dict(), ensure_ascii=False, default=str) + "\n")
+        self.save_active()
+
+    def save_active(self) -> None:
+        if not self.active_path:
             return
-        with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(intent.to_dict(), ensure_ascii=False, default=str) + "\n")
+        payload = {
+            "updated_at": time.time(),
+            "intents": [i.to_dict() for i in self.open_intents()],
+            "stats": {
+                "fills": self.fills,
+                "rejects": self.rejects,
+                "timeouts": self.timeouts,
+            },
+        }
+        self.active_path.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2, default=str),
+            encoding="utf-8",
+        )
+
+    def load_active(self) -> int:
+        """Reload non-terminal intents from snapshot. Returns count loaded."""
+        if not self.active_path or not self.active_path.exists():
+            return 0
+        try:
+            raw = json.loads(self.active_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return 0
+        loaded = 0
+        for row in raw.get("intents") or []:
+            try:
+                intent = OmsIntent.from_dict(row)
+            except Exception:
+                continue
+            if intent.status in TERMINAL_VALUES:
+                continue
+            self.intents[intent.id] = intent
+            loaded += 1
+        return loaded
 
     def _rate_limit(self) -> Optional[str]:
         now = time.time()
@@ -160,14 +251,34 @@ class OrderManagementSystem:
         self._last_place_ts = time.time()
         self._place_timestamps.append(self._last_place_ts)
 
+        place_kwargs = {
+            "symbol": intent.symbol,
+            "order_type": intent.meta.get("order_type") or "LO",
+            "client_order_id": intent.client_order_id,
+        }
         try:
             placed = place(
                 intent.side,
                 intent.price,
                 intent.quantity,
-                symbol=intent.symbol,
-                order_type=intent.meta.get("order_type") or "LO",
+                **place_kwargs,
             )
+        except TypeError:
+            # PlaceFn may not accept client_order_id — retry without it.
+            try:
+                placed = place(
+                    intent.side,
+                    intent.price,
+                    intent.quantity,
+                    symbol=intent.symbol,
+                    order_type=intent.meta.get("order_type") or "LO",
+                )
+            except Exception as exc:
+                intent.status = OmsStatus.REJECTED.value
+                intent.error = str(exc)
+                self.rejects += 1
+                self._persist(intent)
+                return {"error": str(exc), "intent": intent.to_dict()}
         except Exception as exc:
             intent.status = OmsStatus.REJECTED.value
             intent.error = str(exc)
@@ -185,12 +296,15 @@ class OrderManagementSystem:
         if oid:
             detail = wait(oid, timeout=intent.timeout_sec) or {}
             st = str(detail.get("orderStatus") or status or "")
+            intent.filled_qty = _extract_filled_qty(detail)
             if st in {"Filled", "FullyFilled"}:
                 intent.status = OmsStatus.FILLED.value
+                if intent.filled_qty <= 0:
+                    intent.filled_qty = int(intent.quantity)
                 self.fills += 1
             elif st in {"PartiallyFilled"}:
                 intent.status = OmsStatus.PARTIAL.value
-                # Optional chase
+                # One chase attempt, then cancel remainder.
                 if modify and intent.chase_ticks > 0 and intent.price is not None:
                     delta = intent.chase_ticks * tick_size
                     new_px = intent.price + delta if intent.side == "NB" else intent.price - delta
@@ -198,8 +312,11 @@ class OrderManagementSystem:
                         modify(oid, price=round(new_px, 1))
                         detail = wait(oid, timeout=max(3.0, intent.timeout_sec / 2)) or detail
                         st2 = str(detail.get("orderStatus") or "")
+                        intent.filled_qty = _extract_filled_qty(detail, intent.filled_qty)
                         if st2 in {"Filled", "FullyFilled"}:
                             intent.status = OmsStatus.FILLED.value
+                            if intent.filled_qty <= 0:
+                                intent.filled_qty = int(intent.quantity)
                             self.fills += 1
                     except Exception as exc:
                         intent.error = f"chase_failed:{exc}"
@@ -215,7 +332,6 @@ class OrderManagementSystem:
                 intent.error = str(detail.get("error") or st)
                 self.rejects += 1
             elif st in {"Pending", "New", "PendingNew"}:
-                # timeout path — cancel working order
                 try:
                     cancel(oid)
                     intent.status = OmsStatus.TIMEOUT.value
@@ -225,7 +341,6 @@ class OrderManagementSystem:
                     intent.error = str(exc)
                     self.timeouts += 1
             else:
-                # Unknown — treat non-filled as cancel attempt
                 if oid and st not in {"Cancelled", "Canceled"}:
                     try:
                         cancel(oid)
@@ -233,7 +348,6 @@ class OrderManagementSystem:
                         pass
                 intent.status = st or OmsStatus.ACK.value
         else:
-            # No order id — often immediate reject body
             if str(status).lower() in {"rejected", "error"} or placed.get("body"):
                 intent.status = OmsStatus.REJECTED.value
                 intent.error = str(placed.get("body") or status or "no_order_id")
@@ -245,10 +359,12 @@ class OrderManagementSystem:
             "detail": detail,
             "intent": intent.to_dict(),
             "oms_status": intent.status,
+            "filled_qty": intent.filled_qty,
+            "client_order_id": intent.client_order_id,
         }
 
     def open_intents(self) -> List[OmsIntent]:
-        return [i for i in self.intents.values() if i.status not in {s.value for s in TERMINAL}]
+        return [i for i in self.intents.values() if i.status not in TERMINAL_VALUES]
 
     def stats(self) -> Dict[str, Any]:
         return {
@@ -257,4 +373,5 @@ class OrderManagementSystem:
             "fills": self.fills,
             "rejects": self.rejects,
             "timeouts": self.timeouts,
+            "active_path": str(self.active_path) if self.active_path else None,
         }

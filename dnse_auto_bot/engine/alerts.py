@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""Alert bus — log + optional Telegram / Discord with dedupe cooldown."""
+"""Alert bus — log + optional Telegram / Discord with dedupe cooldown.
+
+Network posts run on a daemon worker thread so ``emit`` never blocks the
+eval / reconcile loops.
+"""
 from __future__ import annotations
 
 import json
 import logging
+import queue
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -22,8 +28,13 @@ class AlertBus:
         self.enabled = bool(cfg.get("enabled", True))
         self.min_level = str(cfg.get("min_level") or "info").lower()
         self.cooldown_seconds = float(cfg.get("cooldown_seconds") or 60)
+        self.max_queue = int(cfg.get("max_queue") or 64)
         self._level_rank = {"debug": 0, "info": 1, "warning": 2, "error": 3, "critical": 4}
         self._last_sent: Dict[str, float] = {}
+        self._queue: queue.Queue = queue.Queue(maxsize=max(8, self.max_queue))
+        self._dropped = 0
+        self._worker = threading.Thread(target=self._worker_loop, name="alert_bus", daemon=True)
+        self._worker.start()
 
     def _allowed(self, level: str) -> bool:
         return self._level_rank.get(level, 1) >= self._level_rank.get(self.min_level, 1)
@@ -48,13 +59,39 @@ class AlertBus:
         if now - last < self.cooldown_seconds:
             return
         self._last_sent[key] = now
-        if self.telegram_token and self.telegram_chat:
-            self._post_telegram(msg[:3500])
-        if self.discord_webhook:
-            self._post_discord(msg[:1900])
+        if not (self.telegram_token and self.telegram_chat) and not self.discord_webhook:
+            return
+        item = (msg, bool(self.telegram_token and self.telegram_chat), bool(self.discord_webhook))
+        try:
+            self._queue.put_nowait(item)
+        except queue.Full:
+            self._dropped += 1
+            # Coalesce: drop oldest then enqueue latest.
+            try:
+                self._queue.get_nowait()
+            except queue.Empty:
+                pass
+            try:
+                self._queue.put_nowait(item)
+            except queue.Full:
+                pass
 
     def daily_summary(self, metrics: Dict[str, Any], **extra: Any) -> None:
         self.emit("daily_summary", level="info", **metrics, **extra)
+
+    def _worker_loop(self) -> None:
+        while True:
+            try:
+                msg, do_tg, do_dc = self._queue.get()
+            except Exception:
+                continue
+            try:
+                if do_tg:
+                    self._post_telegram(msg[:3500])
+                if do_dc:
+                    self._post_discord(msg[:1900])
+            except Exception as exc:
+                logger.warning("alert worker error: %s", exc)
 
     def _post_telegram(self, text: str) -> None:
         url = f"https://api.telegram.org/bot{self.telegram_token}/sendMessage"
@@ -78,3 +115,6 @@ class AlertBus:
                 resp.read()
         except (urllib.error.URLError, TimeoutError) as exc:
             logger.warning("discord alert failed: %s", exc)
+
+    def stats(self) -> Dict[str, Any]:
+        return {"queued": self._queue.qsize(), "dropped": self._dropped}

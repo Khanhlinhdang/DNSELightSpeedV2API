@@ -1,8 +1,7 @@
-"""Engine layer: config, registry, bot orchestration, paper/backtest, ops."""
-from __future__ import annotations
-
-from .backtest import BacktestResult, run_backtest
+from .affordability import AffordabilitySnapshot, AffordabilityTracker, evaluate_affordability
+from .backtest import BacktestResult, PortfolioBacktestResult, run_backtest, run_backtest_portfolio
 from .bot import DerivativeAutoBot
+from .circuit_breaker import CircuitBreaker
 from .config import BotConfig, EngineConfig, StrategySpec, SymbolSpec, load_config
 from .execution import ExecutionPipeline, OrderIntent
 from .market_gates import GateDecision, MarketGateConfig, evaluate_market_gates
@@ -28,7 +27,9 @@ __all__ = [
     "OrderIntent",
     "PaperBroker",
     "run_backtest",
+    "run_backtest_portfolio",
     "BacktestResult",
+    "PortfolioBacktestResult",
     "evaluate_market_gates",
     "MarketGateConfig",
     "GateDecision",
@@ -43,4 +44,8 @@ __all__ = [
     "OhlcBarSeries",
     "OhlcBufferStore",
     "estimate_max_bars",
+    "CircuitBreaker",
+    "evaluate_affordability",
+    "AffordabilityTracker",
+    "AffordabilitySnapshot",
 ]

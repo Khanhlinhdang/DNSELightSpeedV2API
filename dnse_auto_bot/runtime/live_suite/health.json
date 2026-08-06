@@ -1,6 +1,6 @@
 {
-  "ts": 1786039146.769327,
-  "ts_iso": "2026-08-07T00:59:06",
+  "ts": 1786047100.6059318,
+  "ts_iso": "2026-08-07T03:11:40",
   "mode": "paper",
   "symbols": [
     "VN30F1M"
@@ -17,7 +17,7 @@
   "last_bar_time": null,
   "bar_times": {},
   "metrics": {
-    "started_at": 1786039145.6889646,
+    "started_at": 1786047098.6649623,
     "loops": 1,
     "signals": 0,
     "places": 0,
@@ -32,7 +32,7 @@
     "last_latency_ms": 0.0,
     "place_latencies_ms": [],
     "last_event": "",
-    "uptime_seconds": 1.0802726745605469,
+    "uptime_seconds": 1.9407854080200195,
     "avg_place_latency_ms": 0.0,
     "reject_rate": 0.0
   },
@@ -42,6 +42,10 @@
     "age_seconds": null,
     "refresh_count": 0,
     "last_error": "",
+    "consecutive_failures": 0,
+    "in_backoff": false,
+    "backoff_remaining_sec": 0.0,
+    "next_retry_at": null,
     "flow": "email_otp"
   },
   "oms": {
@@ -49,7 +53,8 @@
     "open": 0,
     "fills": 0,
     "rejects": 0,
-    "timeouts": 0
+    "timeouts": 0,
+    "active_path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\runtime\\live_suite\\oms_active.json"
   },
   "position_risk": {
     "brackets": {},
@@ -76,5 +81,17 @@
     "next_poll_seconds": 180.0,
     "source": "clock",
     "details": {}
-  }
+  },
+  "trading_paused": false,
+  "circuit": {
+    "failures": 0,
+    "threshold": 5,
+    "cooldown_sec": 120.0,
+    "is_open": false,
+    "trading_paused": false,
+    "opened_at": null,
+    "last_error": "",
+    "trips": 0
+  },
+  "affordability": {}
 }

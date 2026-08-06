@@ -56,5 +56,9 @@
   "session_poll_lunch_sec": 60,
   "ohlc_ws_buffer": true,
   "ohlc_rest_reconcile_sec": 600,
+  "gate_fail_closed": true,
+  "arm_when_funded": true,
+  "reconcile_fail_threshold": 5,
+  "reconcile_pause_sec": 120,
   "alerts": { "enabled": true, "min_level": "warning", "cooldown_seconds": 120 }
 }

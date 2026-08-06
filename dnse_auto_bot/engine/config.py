@@ -109,7 +109,19 @@ class EngineConfig:
     # Historic seed + WS incremental OHLC (opt-in; default REST every eval).
     ohlc_ws_buffer: bool = False
     ohlc_rest_reconcile_sec: float = 600.0
+    # Safety upgrades
+    gate_fail_closed: Optional[bool] = None  # None → True for live/smoke, False for paper
+    reconcile_fail_threshold: int = 5
+    reconcile_pause_sec: float = 120.0
+    arm_when_funded: bool = True
+    dynamic_size_to_qmax: bool = False
+    affordability_check_sec: float = 15.0
     extras: Dict[str, Any] = field(default_factory=dict)
+
+    def effective_gate_fail_closed(self) -> bool:
+        if self.gate_fail_closed is not None:
+            return bool(self.gate_fail_closed)
+        return str(self.mode or "").lower() in {"live", "smoke"}
 
     @property
     def primary_symbol(self) -> str:
@@ -268,6 +280,22 @@ def apply_env_overrides(cfg: EngineConfig) -> EngineConfig:
         cfg.ohlc_ws_buffer = False
     if os.getenv("BOT_OHLC_REST_RECONCILE_SEC"):
         cfg.ohlc_rest_reconcile_sec = float(os.getenv("BOT_OHLC_REST_RECONCILE_SEC", "600"))
+    if os.getenv("BOT_GATE_FAIL_CLOSED", "").strip().lower() in {"1", "true", "yes"}:
+        cfg.gate_fail_closed = True
+    if os.getenv("BOT_GATE_FAIL_CLOSED", "").strip().lower() in {"0", "false", "no"}:
+        cfg.gate_fail_closed = False
+    if os.getenv("BOT_RECONCILE_FAIL_THRESHOLD"):
+        cfg.reconcile_fail_threshold = int(os.getenv("BOT_RECONCILE_FAIL_THRESHOLD", "5"))
+    if os.getenv("BOT_RECONCILE_PAUSE_SEC"):
+        cfg.reconcile_pause_sec = float(os.getenv("BOT_RECONCILE_PAUSE_SEC", "120"))
+    if os.getenv("BOT_ARM_WHEN_FUNDED", "").strip().lower() in {"0", "false", "no"}:
+        cfg.arm_when_funded = False
+    if os.getenv("BOT_ARM_WHEN_FUNDED", "").strip().lower() in {"1", "true", "yes"}:
+        cfg.arm_when_funded = True
+    if os.getenv("BOT_DYNAMIC_SIZE_TO_QMAX", "").strip().lower() in {"1", "true", "yes"}:
+        cfg.dynamic_size_to_qmax = True
+    if os.getenv("BOT_DYNAMIC_SIZE_TO_QMAX", "").strip().lower() in {"0", "false", "no"}:
+        cfg.dynamic_size_to_qmax = False
     if os.getenv("ALERTS_ENABLED", "").strip().lower() in {"0", "false", "no"}:
         cfg.alerts["enabled"] = False
     if os.getenv("ALERTS_MIN_LEVEL"):

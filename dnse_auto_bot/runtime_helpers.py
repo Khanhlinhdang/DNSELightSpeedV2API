@@ -75,8 +75,33 @@ class TradeJournal:
             csv.DictWriter(fh, fieldnames=self.FIELDS).writerow(data)
 
 
+CURRENT_STATE_VERSION = 1
+
+
+def migrate_bot_state(data: Dict[str, Any]) -> Dict[str, Any]:
+    """Migrate persisted state.json payloads to CURRENT_STATE_VERSION."""
+    out = dict(data or {})
+    version = int(out.get("state_version") or 0)
+    if version < 1:
+        out["state_version"] = 1
+        pr = out.get("position_risk")
+        if pr is None:
+            out["position_risk"] = {}
+        elif isinstance(pr, dict) and "brackets" not in pr and pr:
+            if all(isinstance(v, dict) and ("side" in v or "entry_price" in v) for v in pr.values()):
+                out["position_risk"] = {
+                    "brackets": pr,
+                    "realized_pnl_points": 0.0,
+                    "realized_pnl_vnd": 0.0,
+                }
+        version = 1
+    out["state_version"] = CURRENT_STATE_VERSION
+    return out
+
+
 @dataclass
 class BotState:
+    state_version: int = CURRENT_STATE_VERSION
     day_key: str = ""
     day_start_secure: float = 0.0
     peak_secure: float = 0.0
@@ -97,8 +122,9 @@ class BotState:
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "BotState":
+        raw = migrate_bot_state(dict(data or {}))
         known = {f.name for f in cls.__dataclass_fields__.values()}  # type: ignore[attr-defined]
-        kwargs = {k: v for k, v in (data or {}).items() if k in known}
+        kwargs = {k: v for k, v in raw.items() if k in known}
         return cls(**kwargs)
 
 
@@ -115,9 +141,11 @@ class BotStateStore:
                 self.state = BotState.from_dict(json.loads(self.path.read_text(encoding="utf-8")))
             except Exception as exc:
                 logger.warning("Failed to load state %s: %s", self.path, exc)
+                self.state = BotState()
         return self.state
 
     def save(self) -> None:
+        self.state.state_version = CURRENT_STATE_VERSION
         self.state.last_heartbeat = time.time()
         self.path.write_text(
             json.dumps(self.state.to_dict(), ensure_ascii=False, indent=2),

@@ -9,6 +9,14 @@ from typing import Any, Dict, List, Optional
 from dnse_auto_bot.strategy import ACTION_CLOSE, TradeSignal
 
 
+def bracket_key(symbol: str, contract: Optional[str] = None, trading: Optional[str] = None) -> str:
+    """Prefer trading alias, then contract, then symbol (derivatives-aware)."""
+    for cand in (trading, contract, symbol):
+        if cand:
+            return str(cand).strip().upper()
+    return str(symbol or "").strip().upper()
+
+
 @dataclass
 class PositionBracket:
     symbol: str
@@ -77,6 +85,9 @@ class PositionRiskEngine:
         quantity: int,
         entry_price: float,
         signal: TradeSignal,
+        contract: Optional[str] = None,
+        trading: Optional[str] = None,
+        key: Optional[str] = None,
     ) -> PositionBracket:
         pos_side = "LONG" if side in {"NB", "LONG", "BUY"} else "SHORT"
         sl = signal.stop_loss
@@ -84,8 +95,9 @@ class PositionRiskEngine:
         trail = float(signal.meta.get("trailing_stop_points") or self.cfg.trailing_stop_points or 0)
         max_hold = float(signal.meta.get("max_hold_seconds") or self.cfg.max_hold_seconds or 0)
         max_loss = float(signal.meta.get("max_loss_points") or self.cfg.max_loss_per_trade_points or 0)
+        br_key = key or bracket_key(symbol, contract=contract, trading=trading)
         br = PositionBracket(
-            symbol=symbol,
+            symbol=br_key,
             side=pos_side,
             quantity=int(quantity),
             entry_price=float(entry_price),
@@ -95,17 +107,53 @@ class PositionRiskEngine:
             trail_peak=float(entry_price),
             max_hold_seconds=max_hold,
             max_loss_points=max_loss,
+            meta={"alias_symbol": symbol, "contract": contract, "trading": trading},
         )
-        self.brackets[symbol] = br
+        self.brackets[br_key] = br
         return br
 
-    def mark_exchange_tp_sl(self, symbol: str, enabled: bool = True) -> None:
-        br = self.brackets.get(symbol)
+    def get(self, symbol: str, *, contract: Optional[str] = None, trading: Optional[str] = None) -> Optional[PositionBracket]:
+        key = bracket_key(symbol, contract=contract, trading=trading)
+        if key in self.brackets:
+            return self.brackets[key]
+        # Fallback: legacy symbol-only keys
+        for cand in (trading, contract, symbol):
+            if cand and str(cand) in self.brackets:
+                return self.brackets[str(cand)]
+            if cand and str(cand).upper() in self.brackets:
+                return self.brackets[str(cand).upper()]
+        return self.brackets.get(symbol)
+
+    def mark_exchange_tp_sl(
+        self,
+        symbol: str,
+        enabled: bool = True,
+        *,
+        contract: Optional[str] = None,
+        trading: Optional[str] = None,
+    ) -> None:
+        br = self.get(symbol, contract=contract, trading=trading)
         if br is not None:
             br.exchange_tp_sl = bool(enabled)
 
-    def clear(self, symbol: str, *, exit_price: Optional[float] = None) -> None:
-        br = self.brackets.pop(symbol, None)
+    def clear(
+        self,
+        symbol: str,
+        *,
+        exit_price: Optional[float] = None,
+        contract: Optional[str] = None,
+        trading: Optional[str] = None,
+    ) -> None:
+        key = bracket_key(symbol, contract=contract, trading=trading)
+        br = self.brackets.pop(key, None)
+        if br is None:
+            for cand in (trading, contract, symbol):
+                if cand and cand in self.brackets:
+                    br = self.brackets.pop(cand, None)
+                    break
+                if cand and str(cand).upper() in self.brackets:
+                    br = self.brackets.pop(str(cand).upper(), None)
+                    break
         if br and exit_price is not None:
             sign = 1 if br.side == "LONG" else -1
             pnl = (float(exit_price) - br.entry_price) * sign * br.quantity
@@ -116,6 +164,12 @@ class PositionRiskEngine:
         total = 0.0
         for sym, br in self.brackets.items():
             px = marks.get(sym)
+            if px is None:
+                # try alias lookups
+                for alt in (br.meta.get("alias_symbol"), br.meta.get("trading"), br.meta.get("contract")):
+                    if alt and alt in marks:
+                        px = marks[alt]
+                        break
             if px is None:
                 continue
             sign = 1 if br.side == "LONG" else -1
@@ -128,8 +182,10 @@ class PositionRiskEngine:
         *,
         last_price: Optional[float],
         now: Optional[float] = None,
+        contract: Optional[str] = None,
+        trading: Optional[str] = None,
     ) -> Optional[TradeSignal]:
-        br = self.brackets.get(symbol)
+        br = self.get(symbol, contract=contract, trading=trading)
         if not br or last_price is None:
             return None
         px = float(last_price)

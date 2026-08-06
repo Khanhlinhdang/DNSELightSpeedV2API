@@ -123,8 +123,13 @@ class TestLiveDnseTierB(unittest.TestCase):
         cls.trader = DerivativeTrading(default_symbol="VN30F1M")
         cls.oms = OrderManagementSystem(
             ROOT / "dnse_auto_bot" / "runtime" / "live_suite" / "oms_tier_b.jsonl",
+            active_path=ROOT / "dnse_auto_bot" / "runtime" / "live_suite" / "oms_tier_b_active.json",
             min_place_interval_sec=0.2,
+            load_active=False,
         )
+        cls.oms.rejects = 0
+        cls.oms.fills = 0
+        cls.oms.timeouts = 0
 
     def test_01_token_optional(self):
         if os.getenv("SKIP_TOKEN", "").strip().lower() in {"1", "true", "yes"}:

@@ -40,3 +40,48 @@
 {"ts": 1786038534.0866976, "ts_iso": "2026-08-07T00:48:54", "event": "kill_block", "symbol": "VN30F1M", "reason": "max_drawdown_pct=100.00"}
 {"ts": 1786038534.0881376, "ts_iso": "2026-08-07T00:48:54", "event": "loop_end", "loop": 0}
 {"ts": 1786038534.0902631, "ts_iso": "2026-08-07T00:48:54", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\derivative_auto_trade_results.json"}
+{"ts": 1786046726.40525, "ts_iso": "2026-08-07T03:05:26", "event": "reconcile_error", "error": "api down"}
+{"ts": 1786046726.4054713, "ts_iso": "2026-08-07T03:05:26", "event": "reconcile_error", "error": "api down"}
+{"ts": 1786046726.4057853, "ts_iso": "2026-08-07T03:05:26", "event": "circuit_open", "failures": 2, "threshold": 2, "cooldown_sec": 120.0, "is_open": true, "trading_paused": true, "opened_at": 1786046726.405546, "last_error": "api down", "trips": 1}
+{"ts": 1786046726.6708977, "ts_iso": "2026-08-07T03:05:26", "event": "signal", "symbol": "VN30F1M", "action": "BUY", "side": "NB", "reason": "test_buy", "bar_time": 3}
+{"ts": 1786046726.671026, "ts_iso": "2026-08-07T03:05:26", "event": "underfunded", "symbol": "VN30F1M", "qmax": 0, "want_qty": 1, "remain_secure": 1000}
+{"ts": 1786046726.6754532, "ts_iso": "2026-08-07T03:05:26", "event": "tradable_check_failed", "symbol": "VN30F1M", "error": "secdef down", "fail_closed": true}
+{"ts": 1786046726.6755724, "ts_iso": "2026-08-07T03:05:26", "event": "gate_block", "symbol": "VN30F1M", "reason": "symbol_not_tradable"}
+{"ts": 1786046726.6796787, "ts_iso": "2026-08-07T03:05:26", "event": "tradable_check_failed", "symbol": "VN30F1M", "error": "secdef down", "fail_closed": false}
+{"ts": 1786046726.679955, "ts_iso": "2026-08-07T03:05:26", "event": "signal", "symbol": "VN30F1M", "action": "HOLD", "side": null, "reason": "hold_strategy", "bar_time": 1}
+{"ts": 1786046821.5989037, "ts_iso": "2026-08-07T03:07:01", "event": "reconcile_error", "error": "api down"}
+{"ts": 1786046821.5991397, "ts_iso": "2026-08-07T03:07:01", "event": "reconcile_error", "error": "api down"}
+{"ts": 1786046821.5994387, "ts_iso": "2026-08-07T03:07:01", "event": "circuit_open", "failures": 2, "threshold": 2, "cooldown_sec": 120.0, "is_open": true, "trading_paused": true, "opened_at": 1786046821.5992064, "last_error": "api down", "trips": 1}
+{"ts": 1786046821.8626726, "ts_iso": "2026-08-07T03:07:01", "event": "signal", "symbol": "VN30F1M", "action": "BUY", "side": "NB", "reason": "test_buy", "bar_time": 3}
+{"ts": 1786046821.8628218, "ts_iso": "2026-08-07T03:07:01", "event": "underfunded", "symbol": "VN30F1M", "qmax": 0, "want_qty": 1, "remain_secure": 1000}
+{"ts": 1786046821.8669047, "ts_iso": "2026-08-07T03:07:01", "event": "tradable_check_failed", "symbol": "VN30F1M", "error": "secdef down", "fail_closed": true}
+{"ts": 1786046821.867032, "ts_iso": "2026-08-07T03:07:01", "event": "gate_block", "symbol": "VN30F1M", "reason": "symbol_not_tradable"}
+{"ts": 1786046821.8717086, "ts_iso": "2026-08-07T03:07:01", "event": "tradable_check_failed", "symbol": "VN30F1M", "error": "secdef down", "fail_closed": false}
+{"ts": 1786046821.8720024, "ts_iso": "2026-08-07T03:07:01", "event": "signal", "symbol": "VN30F1M", "action": "HOLD", "side": null, "reason": "hold_strategy", "bar_time": 1}
+{"ts": 1786047015.6196618, "ts_iso": "2026-08-07T03:10:15", "event": "signal", "symbol": "VN30F1M", "action": "BUY", "side": "NB", "reason": "test_buy", "bar_time": 3}
+{"ts": 1786047015.6198442, "ts_iso": "2026-08-07T03:10:15", "event": "underfunded", "symbol": "VN30F1M", "qmax": 0, "want_qty": 1, "remain_secure": 1000}
+{"ts": 1786047015.6244636, "ts_iso": "2026-08-07T03:10:15", "event": "tradable_check_failed", "symbol": "VN30F1M", "error": "secdef down", "fail_closed": true}
+{"ts": 1786047015.6245656, "ts_iso": "2026-08-07T03:10:15", "event": "gate_block", "symbol": "VN30F1M", "reason": "symbol_not_tradable"}
+{"ts": 1786047015.62912, "ts_iso": "2026-08-07T03:10:15", "event": "tradable_check_failed", "symbol": "VN30F1M", "error": "secdef down", "fail_closed": false}
+{"ts": 1786047015.635675, "ts_iso": "2026-08-07T03:10:15", "event": "signal", "symbol": "VN30F1M", "action": "HOLD", "side": null, "reason": "hold_strategy", "bar_time": 1}
+{"ts": 1786047015.669072, "ts_iso": "2026-08-07T03:10:15", "event": "reconcile_error", "error": "api down"}
+{"ts": 1786047015.6692088, "ts_iso": "2026-08-07T03:10:15", "event": "reconcile_error", "error": "api down"}
+{"ts": 1786047015.6694593, "ts_iso": "2026-08-07T03:10:15", "event": "circuit_open", "failures": 2, "threshold": 2, "cooldown_sec": 120.0, "is_open": true, "trading_paused": true, "opened_at": 1786047015.669274, "last_error": "api down", "trips": 1}
+{"ts": 1786047042.8232715, "ts_iso": "2026-08-07T03:10:42", "event": "signal", "symbol": "VN30F1M", "action": "BUY", "side": "NB", "reason": "test_buy", "bar_time": 3}
+{"ts": 1786047042.8233929, "ts_iso": "2026-08-07T03:10:42", "event": "underfunded", "symbol": "VN30F1M", "qmax": 0, "want_qty": 1, "remain_secure": 1000}
+{"ts": 1786047042.8269403, "ts_iso": "2026-08-07T03:10:42", "event": "tradable_check_failed", "symbol": "VN30F1M", "error": "secdef down", "fail_closed": true}
+{"ts": 1786047042.8270016, "ts_iso": "2026-08-07T03:10:42", "event": "gate_block", "symbol": "VN30F1M", "reason": "symbol_not_tradable"}
+{"ts": 1786047042.8295972, "ts_iso": "2026-08-07T03:10:42", "event": "tradable_check_failed", "symbol": "VN30F1M", "error": "secdef down", "fail_closed": false}
+{"ts": 1786047042.8337057, "ts_iso": "2026-08-07T03:10:42", "event": "signal", "symbol": "VN30F1M", "action": "HOLD", "side": null, "reason": "hold_strategy", "bar_time": 1}
+{"ts": 1786047042.8565931, "ts_iso": "2026-08-07T03:10:42", "event": "reconcile_error", "error": "api down"}
+{"ts": 1786047042.8567197, "ts_iso": "2026-08-07T03:10:42", "event": "reconcile_error", "error": "api down"}
+{"ts": 1786047042.8569398, "ts_iso": "2026-08-07T03:10:42", "event": "circuit_open", "failures": 2, "threshold": 2, "cooldown_sec": 120.0, "is_open": true, "trading_paused": true, "opened_at": 1786047042.8568287, "last_error": "api down", "trips": 1}
+{"ts": 1786047085.5234344, "ts_iso": "2026-08-07T03:11:25", "event": "signal", "symbol": "VN30F1M", "action": "BUY", "side": "NB", "reason": "test_buy", "bar_time": 3}
+{"ts": 1786047085.5235984, "ts_iso": "2026-08-07T03:11:25", "event": "underfunded", "symbol": "VN30F1M", "qmax": 0, "want_qty": 1, "remain_secure": 1000}
+{"ts": 1786047085.5281365, "ts_iso": "2026-08-07T03:11:25", "event": "tradable_check_failed", "symbol": "VN30F1M", "error": "secdef down", "fail_closed": true}
+{"ts": 1786047085.5282683, "ts_iso": "2026-08-07T03:11:25", "event": "gate_block", "symbol": "VN30F1M", "reason": "symbol_not_tradable"}
+{"ts": 1786047085.5396292, "ts_iso": "2026-08-07T03:11:25", "event": "tradable_check_failed", "symbol": "VN30F1M", "error": "secdef down", "fail_closed": false}
+{"ts": 1786047085.539914, "ts_iso": "2026-08-07T03:11:25", "event": "signal", "symbol": "VN30F1M", "action": "HOLD", "side": null, "reason": "hold_strategy", "bar_time": 1}
+{"ts": 1786047085.572586, "ts_iso": "2026-08-07T03:11:25", "event": "reconcile_error", "error": "api down"}
+{"ts": 1786047085.572725, "ts_iso": "2026-08-07T03:11:25", "event": "reconcile_error", "error": "api down"}
+{"ts": 1786047085.572974, "ts_iso": "2026-08-07T03:11:25", "event": "circuit_open", "failures": 2, "threshold": 2, "cooldown_sec": 120.0, "is_open": true, "trading_paused": true, "opened_at": 1786047085.5727859, "last_error": "api down", "trips": 1}

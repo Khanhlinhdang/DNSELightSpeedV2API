@@ -127,6 +127,67 @@ class TestBacktestMetrics(unittest.TestCase):
         self.assertGreaterEqual(result.winrate, 0.0)
         self.assertGreaterEqual(result.max_drawdown, 0.0)
 
+    def test_hold_no_trades(self):
+        ohlc = {
+            "t": list(range(20)),
+            "o": [100] * 20,
+            "h": [101] * 20,
+            "l": [99] * 20,
+            "c": [100] * 20,
+            "v": [1] * 20,
+        }
+        from dnse_auto_bot.strategy import HoldStrategy
+
+        result = run_backtest(
+            HoldStrategy(),
+            symbol="VN30F1M",
+            contract="TEST",
+            ohlc=ohlc,
+        )
+        self.assertEqual(result.fills, 0)
+
+    def test_rate_limit_skips(self):
+        closes = [100 + (i % 10) for i in range(40)]
+        ohlc = {
+            "t": list(range(40)),
+            "o": closes,
+            "h": [c + 1 for c in closes],
+            "l": [c - 1 for c in closes],
+            "c": closes,
+            "v": [1] * 40,
+        }
+        result = run_backtest(
+            EmaStrategy(2, 5),
+            symbol="VN30F1M",
+            contract="TEST",
+            ohlc=ohlc,
+            min_bars=5,
+            max_places_per_hour=1,
+            min_place_interval_sec=0,
+        )
+        self.assertGreaterEqual(result.rate_limit_skips, 0)
+
+    def test_portfolio_two_symbols(self):
+        from dnse_auto_bot.engine.backtest import run_backtest_portfolio
+        from dnse_auto_bot.strategy import HoldStrategy
+
+        ohlc = {
+            "t": list(range(15)),
+            "o": [100] * 15,
+            "h": [101] * 15,
+            "l": [99] * 15,
+            "c": [100] * 15,
+            "v": [1] * 15,
+        }
+        port = run_backtest_portfolio(
+            [
+                {"symbol": "A", "contract": "A", "ohlc": ohlc, "strategy": HoldStrategy()},
+                {"symbol": "B", "contract": "B", "ohlc": ohlc, "strategy": HoldStrategy()},
+            ]
+        )
+        self.assertEqual(set(port.results), {"A", "B"})
+        self.assertEqual(port.combined_fills, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

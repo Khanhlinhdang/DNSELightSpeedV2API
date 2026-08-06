@@ -1,13 +1,14 @@
 {
+  "state_version": 1,
   "day_key": "2026-08-06",
   "day_start_secure": 0.0,
   "peak_secure": 500000.0,
   "entries_paused": true,
   "pause_reason": "max_drawdown_pct=100.00",
-  "last_bar_time": 1785829500,
+  "last_bar_time": 1,
   "executed_keys": [],
   "reconnect_count": 0,
-  "last_heartbeat": 1786038534.091236,
+  "last_heartbeat": 1786047085.5400112,
   "position_risk": {
     "brackets": {},
     "realized_pnl_points": 0.0,
