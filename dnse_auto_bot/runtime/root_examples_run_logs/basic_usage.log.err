@@ -1,0 +1,10 @@
+2026-08-07 01:46:00,226 - dnse_sdk.dnse.websocket.client - INFO - Connecting to wss://ws-openapi.dnse.com.vn/v1/stream?encoding=json
+2026-08-07 01:46:00,246 - dnse_sdk.dnse.websocket.connection - INFO - Connecting to wss://ws-openapi.dnse.com.vn/v1/stream?encoding=json (attempt 1/10000000)
+2026-08-07 01:46:00,598 - dnse_sdk.dnse.websocket.connection - INFO - Connected successfully
+2026-08-07 01:46:00,617 - dnse_sdk.dnse.websocket.client - INFO - Connected! Session ID: conn_1786041958834716597
+2026-08-07 01:46:00,678 - dnse_sdk.dnse.websocket.client - INFO - Authentication successful
+2026-08-07 01:46:00,697 - dnse_sdk.dnse.websocket.client - INFO - Subscribed to top_price.G1.json: ['HPG']
+2026-08-07 01:46:00,716 - dnse_sdk.dnse.websocket.client - INFO - Received ping from server, sending pong
+2026-08-07 01:46:05,717 - dnse_sdk.dnse.websocket.client - INFO - Disconnecting...
+2026-08-07 01:46:05,746 - dnse_sdk.dnse.websocket.connection - INFO - Connection closed
+2026-08-07 01:46:05,747 - dnse_sdk.dnse.websocket.client - INFO - Disconnected

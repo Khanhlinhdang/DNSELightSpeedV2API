@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "C:\Users\ATK\Desktop\DNSELightSpeedV2API\examples\trading_flow_live_test.py", line 421, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "C:\Users\ATK\Desktop\DNSELightSpeedV2API\examples\trading_flow_live_test.py", line 176, in main
+    place = client.place_stock_order(
+        symbol,
+    ...<6 lines>...
+        allow_qmax_warning=False,
+    )
+  File "C:\Users\ATK\Desktop\DNSELightSpeedV2API\dnse_auto_bot\sdk\client.py", line 1126, in place_stock_order
+    raise OrderValidationError("; ".join(warnings))
+dnse_auto_bot.sdk.order_utils.OrderValidationError: quantity 100 > qmaxBuy 3 (risk QMAX_EXCEED); qmaxBuy 3 < lot 100 (cannot place minimum lot; effectiveLotMax=0); estimated_notional_vnd=202000

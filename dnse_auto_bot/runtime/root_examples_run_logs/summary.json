@@ -1,0 +1,44 @@
+﻿[
+    {
+        "name":  "basic_usage",
+        "exit_code":  0,
+        "timed_out":  false,
+        "elapsed_sec":  6.7,
+        "log":  "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\runtime\\root_examples_run_logs\\basic_usage.log"
+    },
+    {
+        "name":  "probe_affordable_symbols",
+        "exit_code":  0,
+        "timed_out":  false,
+        "elapsed_sec":  6.2,
+        "log":  "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\runtime\\root_examples_run_logs\\probe_affordable_symbols.log"
+    },
+    {
+        "name":  "place_order_recommended",
+        "exit_code":  0,
+        "timed_out":  false,
+        "elapsed_sec":  7,
+        "log":  "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\runtime\\root_examples_run_logs\\place_order_recommended.log"
+    },
+    {
+        "name":  "order_flow",
+        "exit_code":  0,
+        "timed_out":  false,
+        "elapsed_sec":  0.6,
+        "log":  "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\runtime\\root_examples_run_logs\\order_flow.log"
+    },
+    {
+        "name":  "test_all_dnse_client_v2",
+        "exit_code":  0,
+        "timed_out":  false,
+        "elapsed_sec":  66.5,
+        "log":  "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\runtime\\root_examples_run_logs\\test_all_dnse_client_v2.log"
+    },
+    {
+        "name":  "trading_flow_live_test",
+        "exit_code":  0,
+        "timed_out":  false,
+        "elapsed_sec":  13,
+        "log":  "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\runtime\\root_examples_run_logs\\trading_flow_live_test.log"
+    }
+]

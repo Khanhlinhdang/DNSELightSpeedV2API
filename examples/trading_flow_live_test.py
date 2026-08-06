@@ -11,6 +11,7 @@ Covers:
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 import warnings
@@ -102,16 +103,17 @@ def main() -> int:
     except (OrderValidationError, DNSEAPIError) as exc:
         log("err_secdef_missing", True, f"{type(exc).__name__}: {exc}")
 
-    # place without token
+    # Resolve path without token (place_stock_order auto-obtains via email OTP when configured)
+    prev_env_tok = os.environ.pop("TRADING_TOKEN", None)
+    client.clear_trading_token()
     try:
-        client.place_stock_order(
-            symbol, "NB", floor, qty, price_unit="vnd", allow_qmax_warning=True
-        )
+        client._resolve_trading_token()
         log("err_place_no_token", False, "expected ValueError")
     except ValueError as exc:
         log("err_place_no_token", True, str(exc))
-    except OrderValidationError as exc:
-        log("err_place_no_token", False, f"unexpected OrderValidationError: {exc}")
+    finally:
+        if prev_env_tok is not None:
+            os.environ["TRADING_TOKEN"] = prev_env_tok
 
     # place with bad token
     built = client.build_stock_order(symbol, "NB", floor, qty, price_unit="vnd", loan_package_id=lp)
@@ -196,6 +198,10 @@ def main() -> int:
         log("place_order", False, str(exc), body=exc.body, code=exc.code)
         order_id = None
         order = {}
+    except OrderValidationError as exc:
+        log("place_order", False, f"OrderValidationError: {exc}")
+        order_id = None
+        order = {}
     if not order_id:
         out = ROOT / "examples" / "trading_flow_results.json"
         out.write_text(json.dumps(RESULTS, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
@@ -227,7 +233,7 @@ def main() -> int:
     openish = str(status_name).lower() in ("pending", "pendingnew", "new", "partiallyfilled")
     new_price = min(floor + limits.tick_size_vnd, ceil)
     # For prices < 10k tick is 10
-    from dnse_auto_bot.order_utils import stock_tick_size_vnd, round_to_tick
+    from dnse_auto_bot.sdk.order_utils import stock_tick_size_vnd, round_to_tick
 
     tick = stock_tick_size_vnd(floor)
     new_price = round_to_tick(floor + tick, tick)

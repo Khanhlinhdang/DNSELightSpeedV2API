@@ -406,6 +406,9 @@ _OTP_REGEXES = [
     # DNSE email body: "... của Quý khách là:\n\n015331\n\nMã OTP có hiệu lực..."
     re.compile(r"(?:OTP|otp|là)\s*[:：]?\s*(?:\r?\n)+\s*([0-9]{6})\b"),
     re.compile(r"Mã\s*OTP[^0-9]{0,40}([0-9]{6})", re.I),
+    # ASCII / SMS-style: "Ma OTP DNSE cua ban la 123456..."
+    re.compile(r"(?:Ma|Mã)\s*OTP[^0-9]{0,60}([0-9]{6})", re.I),
+    re.compile(r"(?:la|là)\s+([0-9]{6})\b", re.I),
     re.compile(r"OTP[:\s]*([0-9]{6})", re.I),
 ]
 

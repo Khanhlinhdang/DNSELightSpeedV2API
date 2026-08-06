@@ -12,7 +12,7 @@ warnings.filterwarnings("ignore")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from dnse_auto_bot import DNSEAPIError, DNSEClientV2, OrderValidationError
-from dnse_auto_bot.order_utils import extract_otp_from_text, stock_tick_size_vnd, to_vnd_price
+from dnse_auto_bot.sdk.order_utils import extract_otp_from_text, stock_tick_size_vnd, to_vnd_price
 
 
 def main() -> int:

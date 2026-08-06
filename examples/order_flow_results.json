@@ -8,79 +8,85 @@
   {
     "name": "quote_align_HPG_bid",
     "ok": true,
-    "detail": "22.5 -> 22500 tick=50",
+    "detail": "21.85 -> 21850 tick=50",
     "data": null
   },
   {
     "name": "quote_align_HPG_offer",
     "ok": true,
-    "detail": "22.55 -> 22550 tick=50",
+    "detail": "21.9 -> 21900 tick=50",
     "data": null
   },
   {
     "name": "quote_align_AAA_bid",
     "ok": true,
-    "detail": "7.19 -> 7190 tick=10",
+    "detail": "7.09 -> 7090 tick=10",
     "data": null
   },
   {
     "name": "quote_align_AAA_offer",
     "ok": true,
-    "detail": "7.2 -> 7200 tick=10",
+    "detail": "7.1 -> 7100 tick=10",
     "data": null
   },
   {
     "name": "quote_align_SSI_bid",
     "ok": true,
-    "detail": "24.5 -> 24500 tick=50",
+    "detail": "24.3 -> 24300 tick=50",
     "data": null
   },
   {
     "name": "quote_align_SSI_offer",
     "ok": true,
-    "detail": "24.55 -> 24550 tick=50",
+    "detail": "24.35 -> 24350 tick=50",
     "data": null
   },
   {
     "name": "quote_align_SHB_bid",
     "ok": true,
-    "detail": "11.85 -> 11850 tick=50",
+    "detail": "11.8 -> 11800 tick=50",
     "data": null
   },
   {
     "name": "quote_align_SHB_offer",
     "ok": true,
-    "detail": "11.9 -> 11900 tick=50",
+    "detail": "11.85 -> 11850 tick=50",
     "data": null
   },
   {
     "name": "quote_align_VNM_bid",
     "ok": true,
-    "detail": "60.2 -> 60200 tick=100",
+    "detail": "59 -> 59000 tick=100",
     "data": null
   },
   {
     "name": "quote_align_VNM_offer",
     "ok": true,
-    "detail": "60.3 -> 60300 tick=100",
+    "detail": "59.2 -> 59200 tick=100",
     "data": null
   },
   {
     "name": "quote_align_FPT_bid",
     "ok": true,
-    "detail": "71.7 -> 71700 tick=100",
+    "detail": "70.7 -> 70700 tick=100",
+    "data": null
+  },
+  {
+    "name": "quote_align_FPT_offer",
+    "ok": true,
+    "detail": "70.8 -> 70800 tick=100",
     "data": null
   },
   {
     "name": "quote_align_VIC_bid",
     "ok": true,
-    "detail": "212.9 -> 212900 tick=100",
+    "detail": "218.7 -> 218700 tick=100",
     "data": null
   },
   {
     "name": "quote_align_VIC_offer",
     "ok": true,
-    "detail": "213 -> 213000 tick=100",
+    "detail": "218.8 -> 218800 tick=100",
     "data": null
   },
   {
@@ -100,14 +106,18 @@
         "symbol": "HPG",
         "board_id": "G1",
         "market_id": "STO",
-        "basic_price_display": 22.55,
-        "ceiling_display": 24.1,
-        "floor_display": 21.0,
-        "basic_price_vnd": 22550,
-        "ceiling_vnd": 24100,
-        "floor_vnd": 21000,
+        "basic_price_display": 21.85,
+        "ceiling_display": 23.35,
+        "floor_display": 20.35,
+        "basic_price_vnd": 21850,
+        "ceiling_vnd": 23350,
+        "floor_vnd": 20350,
         "tick_size_vnd": 50,
-        "lot_size": 100
+        "lot_size": 100,
+        "security_status": "UNSPECIFIED",
+        "admin_status": "NRM",
+        "trading_method_status": "NRM",
+        "trading_sanction_status": "NRM"
       }
     }
   },
@@ -126,14 +136,18 @@
         "symbol": "HPG",
         "board_id": "G1",
         "market_id": "STO",
-        "basic_price_display": 22.55,
-        "ceiling_display": 24.1,
-        "floor_display": 21.0,
-        "basic_price_vnd": 22550,
-        "ceiling_vnd": 24100,
-        "floor_vnd": 21000,
+        "basic_price_display": 21.85,
+        "ceiling_display": 23.35,
+        "floor_display": 20.35,
+        "basic_price_vnd": 21850,
+        "ceiling_vnd": 23350,
+        "floor_vnd": 20350,
         "tick_size_vnd": 50,
-        "lot_size": 100
+        "lot_size": 100,
+        "security_status": "UNSPECIFIED",
+        "admin_status": "NRM",
+        "trading_method_status": "NRM",
+        "trading_sanction_status": "NRM"
       }
     }
   },
@@ -152,7 +166,7 @@
   {
     "name": "build_stock_order",
     "ok": true,
-    "detail": "payload={'accountNo': '0003863448', 'symbol': 'HPG', 'side': 'NB', 'orderType': 'LO', 'price': 22550, 'quantity': 100, 'loanPackageId': 1775} warnings=['quantity 100 > qmaxBuy 0 (risk QMAX_EXCEED)']",
+    "detail": "payload={'accountNo': '0003863448', 'symbol': 'HPG', 'side': 'NB', 'orderType': 'LO', 'price': 22550, 'quantity': 100, 'loanPackageId': 1775} warnings=['quantity 100 > qmaxBuy 0 (risk QMAX_EXCEED)', 'qmaxBuy 0 < lot 100 (cannot place minimum lot; effectiveLotMax=0)', 'estimated_notional_vnd=2255000']",
     "data": {
       "payload": {
         "accountNo": "0003863448",
@@ -164,13 +178,15 @@
         "loanPackageId": 1775
       },
       "warnings": [
-        "quantity 100 > qmaxBuy 0 (risk QMAX_EXCEED)"
+        "quantity 100 > qmaxBuy 0 (risk QMAX_EXCEED)",
+        "qmaxBuy 0 < lot 100 (cannot place minimum lot; effectiveLotMax=0)",
+        "estimated_notional_vnd=2255000"
       ],
       "ppse": {
         "qmaxBuy": 0,
         "qmaxSell": 0,
         "price": 22550,
-        "pp0Buy": 0
+        "pp0Buy": 7167
       }
     }
   },
@@ -183,7 +199,7 @@
   {
     "name": "imap_config",
     "ok": true,
-    "detail": "configured=False",
+    "detail": "configured=True",
     "data": null
   },
   {

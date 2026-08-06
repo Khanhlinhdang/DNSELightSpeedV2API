@@ -1,0 +1,79 @@
+[
+  {
+    "name": "basic_usage",
+    "status": "OK",
+    "exit_code": 0,
+    "elapsed_sec": 6.7,
+    "timed_out": false,
+    "result_detail": null,
+    "fail_samples": [],
+    "tail": "accounts 200 1000602800 0003863448\nlatest quote 200 [{'price': 21.85, 'quantity': 45180}]\nohlc close 200 [22.55]\ncaught 400 RESOURCE_NOT_FOUND",
+    "err_tail": "2026-08-07 01:46:00,678 - dnse_sdk.dnse.websocket.client - INFO - Authentication successful\n2026-08-07 01:46:00,697 - dnse_sdk.dnse.websocket.client - INFO - Subscribed to top_price.G1.json: ['HPG']\n2026-08-07 01:46:00,716 - dnse_sdk.dnse.websocket.client - INFO - Received ping from server, sending pong\n2026-08-07 01:46:05,717 - dnse_sdk.dnse.websocket.client - INFO - Disconnecting...\n2026-08-07 01:46:05,746 - dnse_sdk.dnse.websocket.connection - INFO - Connection closed\n2026-08-07 01:46:05,747 - dnse_sdk.dnse.websocket.client - INFO - Disconnected"
+  },
+  {
+    "name": "probe_affordable_symbols",
+    "status": "OK",
+    "exit_code": 0,
+    "elapsed_sec": 6.2,
+    "timed_out": false,
+    "result_detail": null,
+    "fail_samples": [],
+    "tail": "{'symbol': 'TNA', 'basic': 3700, 'floor': 2300, 'ceil': 5100, 'cost100': 230000, 'qmaxBuy': 3, 'lp': 1036, 'lp_name': 'GD tiền mặt', 'initialRate': None}\n{'symbol': 'HAR', 'basic': 2910, 'floor': 2710, 'ceil': 3110, 'cost100': 271000, 'qmaxBuy': 2, 'lp': 1036, 'lp_name': 'GD tiền mặt', 'initialRate': None}\n{'symbol': 'FIT', 'basic': 3110, 'floor': 2900, 'ceil': 3320, 'cost100': 290000, 'qmaxBuy': 2, 'lp': 1036, 'lp_name': 'GD tiền mặt', 'initialRate': None}\n{'symbol': 'HBC', 'basic': 4200, 'floor': 3600, 'ceil': 4800, 'cost100': 360000, 'qmaxBuy': 1, 'lp': 1036, 'lp_name': 'GD tiền mặt', 'initialRate': None}\n{'symbol': 'EVG', 'basic': 4340, 'floor': 4040, 'ceil': 4640, 'cost100': 404000, 'qmaxBuy': 1, 'lp': 1036, 'lp_name': 'GD tiền mặt', 'initialRate': None}\n{'symbol': 'SCR', 'basic': 4570, 'floor': 4260, 'ceil': 4880, 'cost100': 426000, 'qmaxBuy': 1, 'lp': 1775, 'lp_name': 'GD Tiền mặt', 'initialRate': 1.0}\n{'symbol': 'BTS', 'basic': 4900, 'floor': 4500, 'ceil': 5300, 'cost100': 450000, 'qmaxBuy': 1, 'lp': 1036, 'lp_name': 'GD tiền mặt', 'initialRate': None}\n{'symbol': 'API', 'basic': 5700, 'floor': 5200, 'ceil': 6200, 'cost100': 520000, 'qmaxBuy': 1, 'lp': 1036, 'lp_name': 'GD tiền mặt', 'initialRate': None}",
+    "err_tail": ""
+  },
+  {
+    "name": "place_order_recommended",
+    "status": "OK",
+    "exit_code": 0,
+    "elapsed_sec": 7,
+    "timed_out": false,
+    "result_detail": null,
+    "fail_samples": [],
+    "tail": "== 7) Place order ==\nPLACE_LIVE_ORDER not set -> dry_run only\nDRY RUN url: https://openapi.dnse.com.vn/accounts/0003863448/orders?marketType=STOCK&orderCategory=NORMAL\nDRY RUN method: POST\nDRY RUN query_params: {'marketType': 'STOCK', 'orderCategory': 'NORMAL'}\nDRY RUN headers: {'Date': 'Thu, 06 Aug 2026 18:46:18 +0000', 'X-Signature': 'Signature keyId=\"eyJvcmciOiJkbnNlIiwiaWQiOiIxYzM1MDA2NzEyNGI0Yjk0YjJmMjI1MjcxMzczZmY4MiIsImgiOiJtdXJtdXIxMjgifQ==\",algorithm=\"hmac-sha256\",headers=\"(request-target) date\",signature=\"khBEFCr%2BYpybV9Vb02m%2Fi6jCC0OjTZc8SuvfLu19YWw%3D\",nonce=\"845750037e1e4d978e49dcad3bb06bc5\"', 'x-api-key': 'eyJvcmciOiJkbnNlIiwiaWQiOiIxYzM1MDA2NzEyNGI0Yjk0YjJmMjI1MjcxMzczZmY4MiIsImgiOiJtdXJtdXIxMjgifQ==', 'version': '2026-07-23', 'Content-Type': 'application/json', 'trading-token': '0100d33b-69d9-4f96-8207-54117a0ab66c'}\nDRY RUN body: {'accountNo': '0003863448', 'symbol': 'HPG', 'side': 'NB', 'orderType': 'LO', 'price': 22550, 'quantity': 100, 'loanPackageId': 1775}\ndry_run payload {'accountNo': '0003863448', 'symbol': 'HPG', 'side': 'NB', 'orderType': 'LO', 'price': 22550, 'quantity': 100, 'loanPackageId': 1775}",
+    "err_tail": ""
+  },
+  {
+    "name": "order_flow",
+    "status": "CRASH",
+    "exit_code": 0,
+    "elapsed_sec": 0.6,
+    "timed_out": false,
+    "result_detail": {
+      "pass": 24,
+      "fail": 0,
+      "failed": []
+    },
+    "fail_samples": [],
+    "tail": "",
+    "err_tail": "Traceback (most recent call last):\n  File \"C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\examples\\order_flow.py\", line 15, in <module>\n    from dnse_auto_bot.order_utils import extract_otp_from_text, stock_tick_size_vnd, to_vnd_price\nModuleNotFoundError: No module named 'dnse_auto_bot.order_utils'"
+  },
+  {
+    "name": "test_all_dnse_client_v2",
+    "status": "PARTIAL",
+    "exit_code": 0,
+    "elapsed_sec": 66.5,
+    "timed_out": false,
+    "result_detail": null,
+    "fail_samples": [
+      "[FAIL] ws.subscribe_broker_order_event: WS errors=['internal error']; events=0",
+      "[FAIL] ws.subscribe_broker_position_event: WS errors=['internal error']; events=0"
+    ],
+    "tail": "[PASS] ws.subscribe_account: subscribed OK; events=0 in 3.0s\n[FAIL] ws.subscribe_broker_order_event: WS errors=['internal error']; events=0\n[FAIL] ws.subscribe_broker_position_event: WS errors=['internal error']; events=0\n[PASS] ws.unsubscribe: unsubscribed tick.G1.json\n================================================================\nDONE 52 passed / 2 failed / 54 total\nWrote C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\examples\\test_all_dnse_client_v2_results.json\n================================================================",
+    "err_tail": "2026-08-07 01:47:25,990 - dnse_sdk.dnse.websocket.client - INFO - Authentication successful\n2026-08-07 01:47:25,991 - dnse_sdk.dnse.websocket.client - INFO - Subscribed to tick.G1.json: ['HPG']\n2026-08-07 01:47:25,991 - dnse_sdk.dnse.websocket.client - INFO - Unsubscribed from tick.G1.json: ['HPG']\n2026-08-07 01:47:25,992 - dnse_sdk.dnse.websocket.client - INFO - Disconnecting...\n2026-08-07 01:47:26,066 - dnse_sdk.dnse.websocket.connection - INFO - Connection closed\n2026-08-07 01:47:26,067 - dnse_sdk.dnse.websocket.client - INFO - Disconnected"
+  },
+  {
+    "name": "trading_flow_live_test",
+    "status": "CRASH",
+    "exit_code": 0,
+    "elapsed_sec": 13,
+    "timed_out": false,
+    "result_detail": null,
+    "fail_samples": [
+      "[FAIL] availableCash: cash=7167",
+      "[FAIL] get_ppse: HTTP 200 qmaxBuy=3 price=2020",
+      "[FAIL] err_place_no_token: expected ValueError"
+    ],
+    "tail": "[PASS] err_close_position_stock: HTTP 400 {'code': 'UNSUPPORTED_MARKET_TYPE'}\n[PASS] err_order_detail_missing: HTTP 400 {'status': 400, 'code': 'RESOURCE_NOT_FOUND', 'message': 'OrderRepository: cannot find object with id: 99999999'}\n[PASS] err_put_bad_token: HTTP 400 {'status': 400, 'code': 'INVALID_TRADING_TOKEN', 'message': 'Fail to validate trading token'}\n[PASS] err_cancel_bad_token: HTTP 400 {'status': 400, 'code': 'INVALID_TRADING_TOKEN', 'message': 'Fail to validate trading token'}\n\n=== LIVE ORDER FLOW (tiny HQC floor LO) ===\n\n[PASS] obtain_trading_token: otp=*** token=********************************15bc",
+    "err_tail": "    ...<6 lines>...\n        allow_qmax_warning=False,\n    )\n  File \"C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\sdk\\client.py\", line 1126, in place_stock_order\n    raise OrderValidationError(\"; \".join(warnings))\ndnse_auto_bot.sdk.order_utils.OrderValidationError: quantity 100 > qmaxBuy 3 (risk QMAX_EXCEED); qmaxBuy 3 < lot 100 (cannot place minimum lot; effectiveLotMax=0); estimated_notional_vnd=202000"
+  }
+]
