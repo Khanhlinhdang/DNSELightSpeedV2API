@@ -33,30 +33,40 @@ Repository này cung cấp:
 
 | Tầng | Module | Vai trò |
 |------|--------|---------|
-| REST tầng thấp | `dnse.api.DNSEClient` | Gọi HTTP đã ký |
-| WS tầng thấp | `dnse.websocket.TradingClient` | Kênh realtime |
-| Facade cao cấp | `dnse_auto_bot.sdk.DNSEClientV2` | **Khuyến nghị** — REST + WS + helper cổ phiếu/phái sinh |
+| Transport chính thức | `dnse_sdk.dnse` (`DNSEClient` / `TradingClient`) | REST đã ký + WebSocket gốc (không sửa) |
+| Facade cao cấp | `dnse_auto_bot.sdk.DNSEClientV2` | **Khuyến nghị** — REST + WS harden + helper cổ phiếu/phái sinh |
 | Độ chính xác lệnh | `dnse_auto_bot.sdk.order_utils` | Tick/lot, OTP IMAP, giới hạn cổ phiếu & phái sinh |
+| Models / resources | `dnse_auto_bot.sdk.models`, `resources`, `errors` | Parse Pydantic opt-in, namespace resource, lỗi rate-limit |
 | Engine | `dnse_auto_bot.engine` | Config, registry strategy, bot đa mã, paper/backtest, alerts/metrics |
 | Gói bot phái sinh | `dnse_auto_bot` | Re-export công khai của SDK + engine |
+
+Danh mục API: **[dnse_api.vi.md](dnse_api.vi.md)** · [English](dnse_api.md).
 
 ---
 
 ## Cấu trúc dự án
 
 ```text
-dnse/                         # SDK DNSE chính thức (api + websocket)
+dnse_sdk/                     # Gói OpenAPI chính thức (dnse_sdk/dnse) — chỉ dùng làm transport
 dnse_auto_bot/
-  sdk/                        # DNSEClientV2, order_utils, DerivativeTrading (nâng cấp độc lập)
-  engine/                     # config, registry, bot, execution, paper, backtest, alerts, metrics, tokens
-  strategies/                 # factory strategy @register (ema, ema_with_bracket, hold, smc_lq_ob, …)
+  sdk/
+    client.py                 # Facade DNSEClientV2
+    trading.py                # Tầng domain DerivativeTrading
+    order_utils.py            # Tick/lot, OTP IMAP
+    hardened_ws.py            # HardenedTradingClient (PONG / reconnect / xoay phiên)
+    resources.py              # client.accounts|orders|positions|market|registration
+    models/                   # Model Pydantic REST + stream (typed=True tùy chọn)
+    errors.py / enums.py / sanitize.py
+  engine/                     # config, registry, bot, OMS, paper, backtest, session_watch, OHLC buffer
+  strategies/                 # factory @register (ema, ema_with_bracket, hold, smc_lq_ob, …)
   configs/                    # default, paper, live_conservative, smc_paper, smc_live
-  tests/                      # Unit test (paper/backtest, registry, config)
-  strategy.py / risk.py       # Hợp đồng strategy + rủi ro danh mục
-  examples/                   # CLI bot, OTP, TP/SL, affordability, SMC
-dnse-documents-api.md         # Tài liệu API đã kiểm chứng live
-examples/                     # Script cổ phiếu / suite V2
-trading-api/ …                # Sample REST / WS thô
+  tests/                      # Unit + live integration (cần key trong .env)
+  examples/                   # CLI bot, OTP, TP/SL, smoke/reverify, SMC
+dnse_api.md / dnse_api.vi.md  # Tham chiếu method DNSEClientV2
+dnse-documents-api.md         # Mẫu request/response đã kiểm chứng live
+examples/                     # Script cổ phiếu / suite V2 (thư mục gốc)
+trading-api/ …                # Mirror thêm dưới dnse_sdk/ — sample REST / WS thô
+requirements.txt              # urllib3, websockets, certifi, python-dotenv, msgpack, pydantic
 ```
 
 ---
@@ -90,8 +100,10 @@ Tra cứu đầy đủ: [Biến môi trường](#biến-môi-trường).
 ### 2. Dependencies
 
 ```console
-pip install urllib3 websockets certifi python-dotenv msgpack
+pip install -r requirements.txt
 ```
+
+(`urllib3`, `websockets`, `certifi`, `python-dotenv`, `msgpack`, `pydantic>=2.0`)
 
 ### 3. Lời gọi đầu tiên
 
@@ -100,6 +112,8 @@ from dnse_auto_bot import DNSEClientV2
 
 client = DNSEClientV2()  # đọc .env
 status, accounts = client.get_accounts()
+# Parse typed tùy chọn qua resource facade:
+status, accounts_m = client.accounts.list(typed=True)
 status, quote = client.get_latest_quote("HPG", board_id="G1")
 print(status, accounts, quote)
 ```
@@ -225,37 +239,42 @@ EMAIL_PASSWORD=your_gmail_app_password
 
 ## DNSEClientV2
 
-`DNSEClientV2` (`dnse_auto_bot.sdk.client`) là **điểm vào cao cấp được khuyến nghị**.
+`DNSEClientV2` (`dnse_auto_bot.sdk.client`) là **điểm vào cao cấp được khuyến nghị**.  
+Danh sách method đầy đủ: **[dnse_api.vi.md](dnse_api.vi.md)** · [English](dnse_api.md).
 
 **Mục đích**
 
-- Một class cho REST + WebSocket
+- Một class cho REST + WebSocket trên `dnse_sdk.dnse` chính thức
 - Đọc `api-key` / `secret-key` từ `.env`
 - Tự resolve `account_no` / `investor_id` từ `get_accounts`
-- Parse JSON; tùy chọn ném `DNSEAPIError` khi `raise_on_error=True`
-- Helper lệnh cổ phiếu (tick/lot/OTP) và phái sinh
+- Parse JSON (kèm sanitize `metadata` hỏng); tùy chọn ném `DNSEAPIError` khi `raise_on_error=True`
+- Tự retry HTTP **429**; phân loại lỗi auth / session hết hạn / rate-limit
+- `set_trading_token` + tự gắn token cho mutation lệnh / PnL / đóng vị thế
+- Helper cổ phiếu & phái sinh; namespace resource (`client.accounts` …)
 
 **Nhóm tính năng**
 
 | Nhóm | Khả năng |
 |------|----------|
-| Tài khoản | `get_accounts`, `default_account_no`, `investor_id`, `custody_code`, `get_balances` |
-| Trading REST | gói vay, PPSE, lệnh, chi tiết/lịch sử lệnh, khớp, vị thế, giá đóng, quyền |
-| Auth / token | `send_email_otp`, `create_trading_token`, `read_email_otp`, `obtain_trading_token` (chuẩn email OTP) |
-| Luồng lệnh cổ phiếu | `get_order_limits`, `normalize_order_*`, `build_stock_order`, `place/modify/cancel_stock_order` |
-| Helper phái sinh | `list_derivative_instruments`, `resolve_derivative_instrument`, `get_derivative_order_limits`, `build/place_derivative_order` |
-| Exchange TP/SL | `get_pnl_configs_position`, `set_tp_sl_position`, `build_pnl_config_body`, `pnl_config_matches` (OpenAPI nested) |
-| Lệnh thô | `post_order`, `put_order`, `cancel_order`, `close_position` |
-| Market data | instruments, secdef, trade & quote mới/lịch sử, khối ngoại, OHLC, ngày làm việc, phiên |
+| Tài khoản | `get_accounts`, balances (stock/derivative/bond/egg), gói vay, PPSE, `default_account_no` / `investor_id` / `custody_code` |
+| Trading REST | Lệnh phân trang, chi tiết/lịch sử, khớp lệnh, vị thế, giá đóng cửa, corporate action |
+| Auth / token | OTP email, IMAP, `obtain_trading_token`, `set_trading_token` |
+| Luồng lệnh cổ phiếu | Limits, chuẩn hóa, `build/place/modify/cancel_stock_order` |
+| Helper phái sinh | Resolve `VN30F1M`, limits, build/place, `close_position` |
+| TP/SL sàn | Nested `pnl-configs` GET/POST, `set_tp_sl_position`, matcher verify |
+| Market data | Instruments, secdef, trade/quote, **giá dự kiến**, khối ngoại, OHLC, phiên, ngày làm việc |
+| Resources (DX) | `client.accounts` / `orders` / `positions` / `market` / `registration` — tùy chọn `typed=True` |
 | Broker | `get_list_care_by` (cần quyền broker) |
-| WebSocket | đủ kênh market + private (xem [WebSocket](#websocket)) |
+| WebSocket | `HardenedTradingClient` + đủ kênh market/private; subscribe có `typed=True` |
 
 ```python
-from dnse_auto_bot import DNSEClientV2, DNSEAPIError
+from dnse_auto_bot import DNSEClientV2, DNSEAPIError, DNSERateLimitError
 
 client = DNSEClientV2(raise_on_error=True)
 try:
     client.get_order_detail(order_id="1")
+except DNSERateLimitError as e:
+    print("retry_after", e.retry_after)
 except DNSEAPIError as e:
     print(e.status, e.code, e.body)
 ```
@@ -451,65 +470,62 @@ Ký quỹ ban đầu VN30 điển hình ≈ `giá × 100_000 × initialRate` (~3
 
 ## Danh mục method DNSEClientV2
 
+Bảng đầy đủ nằm trong **[dnse_api.vi.md](dnse_api.vi.md)**. Tóm tắt:
+
 ### Account & trading REST
 
 | Method | Ghi chú |
 |--------|---------|
 | `get_accounts` | Nhà đầu tư + tiểu khoản |
-| `get_balances` | Tiền cổ phiếu + secure phái sinh |
+| `get_balances` | Các khối `stock` / `derivative` / `bond` / `egg` |
 | `get_loan_packages(market_type, symbol)` | `STOCK` / `DERIVATIVE` |
 | `get_ppse(...)` | Sức mua / bán |
-| `get_orders` / `get_order_detail` / `get_order_history` | Sổ lệnh |
+| `get_orders(..., page_index, page_size)` | Sổ lệnh trong ngày (**phân trang**, API `2026-07-23`+) |
+| `get_order_detail` / `get_order_history` | Chi tiết / lịch sử (`order id` là **string**) |
 | `get_execution_detail` | Khớp lệnh |
 | `get_positions` / `get_position_by_id` | `STOCK` \| `DERIVATIVE` |
-| `get_pnl_configs_position` / `set_tp_sl_position` | Exchange TP/SL (`…/pnl-configs?marketType=DERIVATIVE`) |
-| `build_pnl_config_body` / `pnl_config_matches` | Body nested OpenAPI + matcher verify |
-| `get_close_price` | Giá đóng / tham chiếu |
-| `get_corporate_action_history` | Quyền / sự kiện doanh nghiệp |
-| `send_email_otp` / `create_trading_token` | Auth giao dịch (email OTP) |
-| `post_order` / `put_order` / `cancel_order` | CRUD lệnh thô |
+| `get_pnl_configs_position` / `get_position_pnl_configs` | GET TP/SL (alias) |
+| `post_pnl_configs_position` / `post_position_pnl_configs` | POST TP/SL |
+| `set_tp_sl_position` / `build_pnl_config_body` / `pnl_config_matches` | Nested OpenAPI + verify |
+| `get_close_price` / `get_corporate_action_history` | Giá đóng / quyền |
+| `send_email_otp` / `create_trading_token` / `obtain_trading_token` | Auth OTP email |
+| `set_trading_token` | Lưu token cho mutation |
+| `post_order` / `put_order` / `cancel_order` | CRUD thô (`POST /accounts/{accountNo}/orders`) |
 | `close_position` | **Chỉ DERIVATIVE** |
 
 ### Market data REST
 
 | Method | Ghi chú |
 |--------|---------|
-| `get_instruments` | Lọc theo symbol / market / group / index |
+| `get_instruments` / `list_stock_instruments` | Lọc / phân trang cổ phiếu |
 | `get_security_definition` | Biên độ, cờ halt |
 | `get_latest_trade` / `get_latest_quote` | Tick / BBO mới nhất |
 | `get_trades` / `get_quotes` / `get_foreign_trading` | Lịch sử (giới hạn khoảng thời gian) |
+| `get_expected_price` | Giá dự khớp ATO/ATC (changelog 2026-08-06) |
 | `get_ohlc(bar_type, query)` | `STOCK` / `DERIVATIVE` |
 | `get_working_dates` | Lịch ngày làm việc |
 | `get_lastest_session` / `get_trading_session` | Phiên (alias) |
 | `get_list_care_by` | Chỉ broker |
 
-### Helper cổ phiếu
+### Resource facade (typed tùy chọn)
 
-| Method | Ghi chú |
-|--------|---------|
-| `get_order_limits` | Từ secdef |
-| `normalize_order_price` / `normalize_order_quantity` | Độ chính xác |
-| `build_stock_order` | Payload + PPSE |
-| `read_email_otp` / `obtain_trading_token` | OTP IMAP |
-| `place_stock_order` / `modify_stock_order` / `cancel_stock_order` | Luồng đầy đủ |
+```python
+st, bal = client.accounts.balances(typed=True)   # AccountBalanceResponse
+st, book = client.orders.list(market_type="DERIVATIVE", typed=True)
+```
 
-### Helper phái sinh (trên V2)
+Namespace: `client.accounts`, `client.orders`, `client.positions`, `client.market`, `client.registration`.
 
-| Method | Ghi chú |
-|--------|---------|
-| `list_derivative_instruments` | Danh sách FU / DVX |
-| `resolve_derivative_instrument` | Map symbolType ↔ hợp đồng |
-| `get_derivative_order_limits` | Điểm / tick 0.1 / lot 1 |
-| `build_derivative_order` / `place_derivative_order` | Ưu tiên mã hợp đồng trong payload |
-| `set_tp_sl_position` / `build_pnl_config_body` | Nested takeProfit/stopLoss; absolute → `deltaPrice` dương |
+### Helper cổ phiếu / phái sinh
 
-Với bot, nên dùng **`DerivativeTrading`** thay vì gọi trực tiếp các helper này.
+Như trước: `get_order_limits`, `build/place_*_order`, `resolve_derivative_instrument`, …  
+Với bot, nên dùng **`DerivativeTrading`**.
 
 ---
 
 ## WebSocket
 
-Kết nối một lần, rồi subscribe:
+V2 dùng **`HardenedTradingClient`** (reconnect gần unlimited khi `max_retries<=0`, PONG chủ động ~90s, soft-rotate ~7h). Kết nối một lần, rồi subscribe:
 
 ```python
 import asyncio
@@ -519,7 +535,7 @@ async def main():
     client = DNSEClientV2()
     await client.ws_connect()
     await client.subscribe_quotes(["HPG"], on_quote=print, board_id="G1")
-    await client.subscribe_trades(["HPG"], on_trade=print)
+    await client.subscribe_trades(["HPG"], on_trade=print, typed=True)  # StreamTrade
     await asyncio.sleep(10)
     await client.ws_disconnect()
 
@@ -779,7 +795,7 @@ Hướng dẫn tiếng Việt: [dnse_auto_bot_tutorial.md § Portfolio risk](dns
 
 Tài liệu DNSE: mã **viết hoa**; WS tối đa **8 giờ**; server PING ~**3 phút**, client phải PONG trong **1 phút**; client có thể gửi PONG chủ động.
 
-Đã triển khai trong `dnse.websocket.TradingClient`:
+Đã triển khai trong `dnse_auto_bot.sdk.hardened_ws.HardenedTradingClient` (kế thừa `TradingClient` của `dnse_sdk`):
 
 - Gửi application `{"action":"pong"}` chủ động ~90 giây/lần
 - Trả lời `ping` server bằng `pong`
@@ -851,32 +867,32 @@ pip install --upgrade openapi-sdk
 #### Workspace local
 
 ```console
-pip install urllib3 websockets certifi python-dotenv msgpack
+pip install -r requirements.txt
 ```
 
-Đưa `dnse_auto_bot/` của repo này vào `PYTHONPATH` (hoặc chạy từ thư mục gốc repo).
+Chạy từ thư mục gốc repo để import `dnse_auto_bot` và `dnse_sdk` (`from dnse_sdk.dnse import DNSEClient`).
 
 ---
 
 ## Dùng SDK tầng thấp
 
-Tạo `DNSEClient` thô nếu không cần helper V2:
+Ưu tiên V2 cho ứng dụng. Client chính thức thô:
 
 ```python
-from dnse import DNSEClient
+from dnse_sdk.dnse import DNSEClient
 
 client = DNSEClient(
     api_key="your_api_key",
     api_secret="your_api_secret",
     base_url="https://openapi.dnse.com.vn",
-    api_version="2026-05-07",
+    api_version="2026-07-23",
 )
 
 status, body = client.get_accounts(dry_run=False)
 print(status, body)
 ```
 
-SDK gửi phiên bản API trong header `version`. Nếu bỏ `api_version`, dùng mặc định của package; cũng có thể set bằng `DNSE_API_VERSION`.
+SDK gửi phiên bản API trong header `version`. Nếu bỏ `api_version`, dùng mặc định của package; có thể ghi đè bằng `DNSE_API_VERSION`.
 
 ### Sample Trading API (`trading-api/`)
 
@@ -943,11 +959,7 @@ client.get_accounts(dry_run=True)
 
 ## Tài liệu API đầy đủ
 
-Xem **[dnse-documents-api.md](dnse-documents-api.md)** để biết:
+- **[dnse_api.vi.md](dnse_api.vi.md)** / **[dnse_api.md](dnse_api.md)** — bản đồ tính năng + danh mục method DNSEClientV2 (codebase hiện tại)
+- **[dnse-documents-api.md](dnse-documents-api.md)** — mẫu request/response live, mã lỗi, luồng cổ phiếu/phái sinh
 
-- Mẫu request/response đã kiểm chứng live
-- Mã lỗi quan sát trong test production
-- Luồng lệnh cổ phiếu khuyến nghị (mục 9)
-- Ghi chú phái sinh (mục 10b / 10c — `DerivativeTrading`)
-
-Đã xác minh với tài khoản live (`derivativeAccount: ACTIVE`) vào **2026-08-04**.
+Đã xác minh với tài khoản live (`derivativeAccount: ACTIVE`); bề mặt changelog gồm **2026-07-23** / **2026-08-06** (lệnh phân trang, order id string, expected-price, pnl-configs nested, balances bond/egg).

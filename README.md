@@ -9,6 +9,7 @@ Official Python SDK for integrating with DNSE OpenAPI — REST trading, market d
 - [Overview](#overview)
 - [Project layout](#project-layout)
 - [Quick start](#quick-start)
+- [Environment variables](#environment-variables)
 - [DNSEClientV2](#dnseclientv2)
 - [Stock order flow](#stock-order-flow)
 - [DerivativeTrading](#derivativetrading)
@@ -32,30 +33,40 @@ This repository provides:
 
 | Layer | Module | Role |
 |-------|--------|------|
-| Low-level REST | `dnse.api.DNSEClient` | Signed HTTP calls |
-| Low-level WS | `dnse.websocket.TradingClient` | Realtime channels |
-| High-level facade | `dnse_auto_bot.sdk.DNSEClientV2` | **Recommended** — REST + WS + stock/derivative helpers |
+| Official transport | `dnse_sdk.dnse` (`DNSEClient` / `TradingClient`) | Signed REST + base WebSocket (do not modify) |
+| High-level facade | `dnse_auto_bot.sdk.DNSEClientV2` | **Recommended** — REST + hardened WS + stock/derivative helpers |
 | Order precision | `dnse_auto_bot.sdk.order_utils` | Tick/lot, IMAP OTP, stock & derivative limits |
+| Models / resources | `dnse_auto_bot.sdk.models`, `resources`, `errors` | Opt-in Pydantic parse, resource namespaces, rate-limit errors |
 | Engine | `dnse_auto_bot.engine` | Config, strategy registry, multi-symbol bot, paper/backtest, alerts/metrics |
 | Derivative bot package | `dnse_auto_bot` | Public re-exports of SDK + engine |
+
+API catalog: **[dnse_api.md](dnse_api.md)** · [Tiếng Việt](dnse_api.vi.md).
 
 ---
 
 ## Project layout
 
 ```text
-dnse/                         # Official DNSE SDK (api + websocket)
+dnse_sdk/                     # Official DNSE OpenAPI package (dnse_sdk/dnse) — transport only
 dnse_auto_bot/
-  sdk/                        # DNSEClientV2, order_utils, DerivativeTrading (upgrade independently)
-  engine/                     # config, registry, bot, execution, paper, backtest, alerts, metrics, tokens
-  strategies/                 # @register strategy factories (ema, ema_with_bracket, hold, smc_lq_ob, …)
+  sdk/
+    client.py                 # DNSEClientV2 facade
+    trading.py                # DerivativeTrading domain layer
+    order_utils.py            # Tick/lot, IMAP OTP
+    hardened_ws.py            # HardenedTradingClient (PONG / reconnect / rotate)
+    resources.py              # client.accounts|orders|positions|market|registration
+    models/                   # Pydantic REST + stream models (opt-in typed=True)
+    errors.py / enums.py / sanitize.py
+  engine/                     # config, registry, bot, OMS, paper, backtest, session_watch, OHLC buffer
+  strategies/                 # @register factories (ema, ema_with_bracket, hold, smc_lq_ob, …)
   configs/                    # default, paper, live_conservative, smc_paper, smc_live
-  tests/                      # Unit tests (paper/backtest parity, registry, config)
-  strategy.py / risk.py       # Strategy contract + portfolio risk
-  examples/                   # Bot CLIs, OTP flow, TP/SL, affordability, SMC
-dnse-documents-api.md         # Live-verified API reference
-examples/                     # Stock / V2 suite scripts
-trading-api/ …                # Raw REST / WS samples
+  tests/                      # Unit + live integration (needs .env keys)
+  examples/                   # Bot CLIs, OTP, TP/SL, smoke/reverify, SMC
+dnse_api.md / dnse_api.vi.md  # DNSEClientV2 method reference
+dnse-documents-api.md         # Live-verified request/response samples
+examples/                     # Stock / V2 suite scripts (repo root)
+trading-api/ …                # Also mirrored under dnse_sdk/ — raw REST / WS samples
+requirements.txt              # urllib3, websockets, certifi, python-dotenv, msgpack, pydantic
 ```
 
 ---
@@ -89,8 +100,10 @@ Full reference: [Environment variables](#environment-variables).
 ### 2. Dependencies
 
 ```console
-pip install urllib3 websockets certifi python-dotenv msgpack
+pip install -r requirements.txt
 ```
+
+(`urllib3`, `websockets`, `certifi`, `python-dotenv`, `msgpack`, `pydantic>=2.0`)
 
 ### 3. First call
 
@@ -99,6 +112,8 @@ from dnse_auto_bot import DNSEClientV2
 
 client = DNSEClientV2()  # reads .env
 status, accounts = client.get_accounts()
+# Opt-in typed parse via resource facade:
+status, accounts_m = client.accounts.list(typed=True)
 status, quote = client.get_latest_quote("HPG", board_id="G1")
 print(status, accounts, quote)
 ```
@@ -224,37 +239,42 @@ EMAIL_PASSWORD=your_gmail_app_password
 
 ## DNSEClientV2
 
-`DNSEClientV2` (`dnse_auto_bot.sdk.client`) is the **recommended high-level entry point**.
+`DNSEClientV2` (`dnse_auto_bot.sdk.client`) is the **recommended high-level entry point**.  
+Full method list: **[dnse_api.md](dnse_api.md)** · [Tiếng Việt](dnse_api.vi.md).
 
 **Purpose**
 
-- One class for REST + WebSocket
+- One class for REST + WebSocket over official `dnse_sdk.dnse`
 - Load `api-key` / `secret-key` from `.env`
 - Auto-resolve `account_no` / `investor_id` from `get_accounts`
-- Parse JSON; optionally raise `DNSEAPIError` when `raise_on_error=True`
-- Stock order helpers (tick/lot/OTP) and derivative helpers
+- Parse JSON (incl. sanitize broken `metadata`); optionally raise `DNSEAPIError` when `raise_on_error=True`
+- Auto-retry HTTP **429**; classify auth / session-expired / rate-limit errors
+- `set_trading_token` + auto-inject on order / PnL / close mutations
+- Stock & derivative helpers; resource namespaces (`client.accounts` …)
 
 **Feature groups**
 
 | Group | Capabilities |
 |-------|----------------|
-| Account | `get_accounts`, `default_account_no`, `investor_id`, `custody_code`, `get_balances` |
-| Trading REST | loan packages, PPSE, orders, order detail/history, executions, positions, close price, corporate actions |
-| Auth / token | `send_email_otp`, `create_trading_token`, `read_email_otp`, `obtain_trading_token` (email OTP canonical) |
-| Stock order flow | `get_order_limits`, `normalize_order_*`, `build_stock_order`, `place/modify/cancel_stock_order` |
-| Derivative helpers | `list_derivative_instruments`, `resolve_derivative_instrument`, `get_derivative_order_limits`, `build/place_derivative_order` |
-| Exchange TP/SL | `get_pnl_configs_position`, `set_tp_sl_position`, `build_pnl_config_body`, `pnl_config_matches` (nested OpenAPI) |
-| Orders raw | `post_order`, `put_order`, `cancel_order`, `close_position` |
-| Market data | instruments, secdef, latest/historical trade & quote, foreign, OHLC, working dates, trading session |
-| Broker | `get_list_care_by` (broker role required) |
-| WebSocket | full market + private channels (see [WebSocket](#websocket)) |
+| Account | `get_accounts`, balances (stock/derivative/bond/egg), loan packages, PPSE, `default_account_no` / `investor_id` / `custody_code` |
+| Trading REST | Paginated orders, detail/history, executions, positions, close price, corporate actions |
+| Auth / token | Email OTP, IMAP, `obtain_trading_token`, `set_trading_token` |
+| Stock order flow | Limits, normalize, `build/place/modify/cancel_stock_order` |
+| Derivative helpers | Resolve `VN30F1M`, limits, build/place, `close_position` |
+| Exchange TP/SL | Nested `pnl-configs` GET/POST, `set_tp_sl_position`, verify matcher |
+| Market data | Instruments, secdef, trade/quote, **expected price**, foreign, OHLC, sessions, working dates |
+| Resources (DX) | `client.accounts` / `orders` / `positions` / `market` / `registration` — optional `typed=True` |
+| Broker | `get_list_care_by` (broker role) |
+| WebSocket | `HardenedTradingClient` + full market/private channels; opt-in `typed=True` on subscribe |
 
 ```python
-from dnse_auto_bot import DNSEClientV2, DNSEAPIError
+from dnse_auto_bot import DNSEClientV2, DNSEAPIError, DNSERateLimitError
 
 client = DNSEClientV2(raise_on_error=True)
 try:
     client.get_order_detail(order_id="1")
+except DNSERateLimitError as e:
+    print("retry_after", e.retry_after)
 except DNSEAPIError as e:
     print(e.status, e.code, e.body)
 ```
@@ -263,7 +283,7 @@ except DNSEAPIError as e:
 
 ## Stock order flow
 
-Helpers in `DNSEClientV2` + `dnse_auto_bot.order_utils` for HOSE equities.
+Helpers in `DNSEClientV2` + `dnse_auto_bot.sdk.order_utils` for HOSE equities.
 
 | Method | Description |
 |--------|-------------|
@@ -450,65 +470,62 @@ Typical VN30 initial margin ≈ `price × 100_000 × initialRate` (~35M+ VND / c
 
 ## DNSEClientV2 method catalog
 
+Complete tables live in **[dnse_api.md](dnse_api.md)**. Summary:
+
 ### Account & trading REST
 
 | Method | Notes |
 |--------|-------|
 | `get_accounts` | Investor + sub-accounts |
-| `get_balances` | Stock cash + derivative secure |
+| `get_balances` | `stock` / `derivative` / `bond` / `egg` sections |
 | `get_loan_packages(market_type, symbol)` | `STOCK` / `DERIVATIVE` |
 | `get_ppse(...)` | Buying / selling power |
-| `get_orders` / `get_order_detail` / `get_order_history` | Order book |
+| `get_orders(..., page_index, page_size)` | Intraday book (**paginated**, API `2026-07-23`+) |
+| `get_order_detail` / `get_order_history` | Detail / history (`order id` is **string**) |
 | `get_execution_detail` | Fills |
 | `get_positions` / `get_position_by_id` | `STOCK` \| `DERIVATIVE` |
-| `get_pnl_configs_position` / `set_tp_sl_position` | Exchange TP/SL (`…/pnl-configs?marketType=DERIVATIVE`) |
-| `build_pnl_config_body` / `pnl_config_matches` | Nested OpenAPI body + verify matcher |
-| `get_close_price` | Close / reference |
-| `get_corporate_action_history` | Corporate actions |
-| `send_email_otp` / `create_trading_token` | Trading auth (email OTP) |
-| `post_order` / `put_order` / `cancel_order` | Raw order CRUD |
+| `get_pnl_configs_position` / `get_position_pnl_configs` | GET TP/SL (aliases) |
+| `post_pnl_configs_position` / `post_position_pnl_configs` | POST TP/SL |
+| `set_tp_sl_position` / `build_pnl_config_body` / `pnl_config_matches` | Nested OpenAPI + verify |
+| `get_close_price` / `get_corporate_action_history` | Close / CA |
+| `send_email_otp` / `create_trading_token` / `obtain_trading_token` | Email OTP auth |
+| `set_trading_token` | Store token for mutations |
+| `post_order` / `put_order` / `cancel_order` | Raw CRUD (`POST /accounts/{accountNo}/orders`) |
 | `close_position` | **DERIVATIVE only** |
 
 ### Market data REST
 
 | Method | Notes |
 |--------|-------|
-| `get_instruments` | Filter by symbol / market / group / index |
+| `get_instruments` / `list_stock_instruments` | Filters / equity pagination |
 | `get_security_definition` | Band, halt flags |
 | `get_latest_trade` / `get_latest_quote` | Latest tick / BBO |
 | `get_trades` / `get_quotes` / `get_foreign_trading` | History (limit time range) |
+| `get_expected_price` | ATO/ATC expected (changelog 2026-08-06) |
 | `get_ohlc(bar_type, query)` | `STOCK` / `DERIVATIVE` |
 | `get_working_dates` | Calendar |
 | `get_lastest_session` / `get_trading_session` | Session (alias) |
 | `get_list_care_by` | Broker-only |
 
-### Stock helpers
+### Resource facades (optional typed)
 
-| Method | Notes |
-|--------|-------|
-| `get_order_limits` | From secdef |
-| `normalize_order_price` / `normalize_order_quantity` | Precision |
-| `build_stock_order` | Payload + PPSE |
-| `read_email_otp` / `obtain_trading_token` | IMAP OTP |
-| `place_stock_order` / `modify_stock_order` / `cancel_stock_order` | Full flow |
+```python
+st, bal = client.accounts.balances(typed=True)   # AccountBalanceResponse
+st, book = client.orders.list(market_type="DERIVATIVE", typed=True)
+```
 
-### Derivative helpers (on V2)
+Namespaces: `client.accounts`, `client.orders`, `client.positions`, `client.market`, `client.registration`.
 
-| Method | Notes |
-|--------|-------|
-| `list_derivative_instruments` | FU / DVX list |
-| `resolve_derivative_instrument` | Map symbolType ↔ contract |
-| `get_derivative_order_limits` | Points / tick 0.1 / lot 1 |
-| `build_derivative_order` / `place_derivative_order` | Prefer contract code in payload |
-| `set_tp_sl_position` / `build_pnl_config_body` | Nested takeProfit/stopLoss; absolute → positive `deltaPrice` |
+### Stock / derivative helpers
 
-For bots, prefer **`DerivativeTrading`** over calling these helpers directly.
+Same as before: `get_order_limits`, `build/place_*_order`, `resolve_derivative_instrument`, …  
+For bots, prefer **`DerivativeTrading`**.
 
 ---
 
 ## WebSocket
 
-Connect once, then subscribe:
+V2 uses **`HardenedTradingClient`** (unlimited reconnect when `max_retries<=0`, proactive PONG ~90s, soft rotate ~7h). Connect once, then subscribe:
 
 ```python
 import asyncio
@@ -518,7 +535,7 @@ async def main():
     client = DNSEClientV2()
     await client.ws_connect()
     await client.subscribe_quotes(["HPG"], on_quote=print, board_id="G1")
-    await client.subscribe_trades(["HPG"], on_trade=print)
+    await client.subscribe_trades(["HPG"], on_trade=print, typed=True)  # StreamTrade
     await asyncio.sleep(10)
     await client.ws_disconnect()
 
@@ -778,7 +795,7 @@ Vietnamese walkthrough: [dnse_auto_bot_tutorial.md § Portfolio risk](dnse_auto_
 
 DNSE docs: symbols **uppercase**; WS max **8 hours**; server PING ~**3 min**, client must PONG within **1 min**; client may send PONG proactively.
 
-Implemented in `dnse.websocket.TradingClient`:
+Implemented in `dnse_auto_bot.sdk.hardened_ws.HardenedTradingClient` (extends official `dnse_sdk` `TradingClient`):
 
 - Proactive application `{"action":"pong"}` every ~90s
 - Respond to server `ping` with `pong`
@@ -850,32 +867,32 @@ pip install --upgrade openapi-sdk
 #### Local workspace
 
 ```console
-pip install urllib3 websockets certifi python-dotenv msgpack
+pip install -r requirements.txt
 ```
 
-Use this repo’s `dnse_auto_bot/` on `PYTHONPATH` (or run from repo root).
+Run from repo root so `dnse_auto_bot` and `dnse_sdk` import cleanly (`from dnse_sdk.dnse import DNSEClient`).
 
 ---
 
 ## Low-level SDK usage
 
-Create a raw `DNSEClient` if you do not need V2 helpers:
+Prefer V2 for apps. Raw official client:
 
 ```python
-from dnse import DNSEClient
+from dnse_sdk.dnse import DNSEClient
 
 client = DNSEClient(
     api_key="your_api_key",
     api_secret="your_api_secret",
     base_url="https://openapi.dnse.com.vn",
-    api_version="2026-05-07",
+    api_version="2026-07-23",
 )
 
 status, body = client.get_accounts(dry_run=False)
 print(status, body)
 ```
 
-The SDK sends the API version in the `version` header. If `api_version` is omitted, it defaults to the package default; it can also be set with `DNSE_API_VERSION`.
+The SDK sends the API version in the `version` header. If `api_version` is omitted, it defaults to the package default; override with `DNSE_API_VERSION` if needed.
 
 ### Trading API samples (`trading-api/`)
 
@@ -942,11 +959,7 @@ client.get_accounts(dry_run=True)
 
 ## Full API docs
 
-See **[dnse-documents-api.md](dnse-documents-api.md)** for:
+- **[dnse_api.md](dnse_api.md)** / **[dnse_api.vi.md](dnse_api.vi.md)** — DNSEClientV2 feature map + method catalog (current codebase)
+- **[dnse-documents-api.md](dnse-documents-api.md)** — live-verified request/response samples, error codes, stock/derivative flows
 
-- Live-verified request/response samples
-- Error codes observed in production tests
-- Stock recommended order flow (section 9)
-- Derivative notes (sections 10b / 10c — `DerivativeTrading`)
-
-Verified against live account (`derivativeAccount: ACTIVE`) on **2026-08-04**.
+Verified against live account (`derivativeAccount: ACTIVE`); changelog surface includes **2026-07-23** / **2026-08-06** (paginated orders, string order ids, expected-price, nested pnl-configs, bond/egg balances).
