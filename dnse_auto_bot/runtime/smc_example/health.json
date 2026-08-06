@@ -1,46 +1,46 @@
 {
-  "ts": 1785886330.5135136,
-  "ts_iso": "2026-08-05T06:32:10",
-  "mode": "live",
+  "ts": 1786038572.1917832,
+  "ts_iso": "2026-08-07T00:49:32",
+  "mode": "paper",
   "symbols": [
     "VN30F1M"
   ],
   "symbol": "VN30F1M",
   "strategy": "smc_lq_ob",
   "risk_profile": "conservative",
-  "entries_paused": false,
-  "pause_reason": "",
-  "loop_idx": null,
+  "entries_paused": true,
+  "pause_reason": "max_drawdown_pct=100.00",
+  "loop_idx": 1,
   "reconnect_count": 0,
   "ws_connected": false,
   "ws_healthy": false,
-  "last_bar_time": 1785829500,
+  "last_bar_time": null,
   "bar_times": {},
   "metrics": {
-    "started_at": 1785861502.0604126,
-    "loops": 0,
+    "started_at": 1786038540.478343,
+    "loops": 2,
     "signals": 0,
     "places": 0,
     "rejects": 0,
     "closes": 0,
     "errors": 0,
     "reconnects": 0,
-    "token_refreshes": 1,
+    "token_refreshes": 0,
     "gate_blocks": 0,
     "oms_timeouts": 0,
     "open_exposure": 0.0,
     "last_latency_ms": 0.0,
     "place_latencies_ms": [],
     "last_event": "",
-    "uptime_seconds": 24828.45304751396,
+    "uptime_seconds": 31.713316917419434,
     "avg_place_latency_ms": 0.0,
     "reject_rate": 0.0
   },
   "token": {
-    "has_token": true,
-    "fresh": true,
-    "age_seconds": 3210.305587530136,
-    "refresh_count": 2,
+    "has_token": false,
+    "fresh": false,
+    "age_seconds": null,
+    "refresh_count": 0,
     "last_error": "",
     "flow": "email_otp"
   },
@@ -56,39 +56,25 @@
     "realized_pnl_points": 0.0,
     "realized_pnl_vnd": 0.0
   },
-  "paper": {},
-  "remote_kill": false,
-  "exec": {
-    "submitted": 0,
-    "completed": 0,
-    "errors": 0,
-    "queued": 0,
-    "workers": 1
+  "paper": {
+    "positions": [],
+    "fills": [],
+    "realized_pnl_points": 0.0,
+    "fees_paid_points": 0.0,
+    "n_orders": 0,
+    "qmax": 10
   },
-  "market_open": false,
+  "remote_kill": false,
+  "exec": {},
+  "market_open": true,
   "session": {
     "is_open": false,
-    "phase": "closed",
-    "reason": "clock_outside:06:32:01;cached_api_closed:99",
-    "session_id": "99",
-    "event_id": "AC2",
+    "phase": "unknown",
+    "reason": "init",
+    "session_id": null,
+    "event_id": null,
     "next_poll_seconds": 180.0,
-    "source": "clock+cache",
-    "details": {
-      "vn_now": "2026-08-05T06:32:01.677019+07:00",
-      "clock": {
-        "phase": "closed",
-        "reason": "clock_outside:06:32:01"
-      },
-      "api": {
-        "session_id": "99",
-        "event_id": "AC2",
-        "error": null,
-        "http_status": null,
-        "skipped": true
-      },
-      "http_status": null,
-      "backoff": 0.0
-    }
+    "source": "clock",
+    "details": {}
   }
 }

@@ -1,0 +1,206 @@
+{
+  "ts": "2026-08-07 00:48:55",
+  "checks": {
+    "A_resolve": {
+      "ok": true,
+      "contract": "41I1G8000",
+      "trading": "VN30F1M"
+    },
+    "B_data": {
+      "resolved": {
+        "input": "VN30F1M",
+        "contract": "41I1G8000",
+        "trading": "VN30F1M",
+        "symbol_type": "VN30F1M",
+        "name": "HĐTL chỉ số VN30 1 tháng"
+      },
+      "n_ohlc_bars": 392,
+      "last_price": 1896.0,
+      "remain_secure": 0,
+      "n_positions": 0,
+      "session_present": true,
+      "ctx_bar_time": 1786002300,
+      "ohlc_tail_close": [
+        1901.6,
+        1901.7,
+        1896.0
+      ],
+      "ok": true
+    },
+    "C_signal": {
+      "ok": true,
+      "n_bars": 392,
+      "raw_entry_on_last_bar": null,
+      "signal": {
+        "action": "HOLD",
+        "reason": "smc_no_setup",
+        "side": null,
+        "quantity": null,
+        "price": null,
+        "order_type": "LO",
+        "stop_loss": null,
+        "take_profit": null,
+        "bias": null,
+        "strength": 0.0,
+        "meta": {
+          "atr": 4.356518979619262
+        }
+      },
+      "strategy_debug": {
+        "n_bars": 392,
+        "symbol": "VN30F1M",
+        "bar_time": 1786002300,
+        "last_price": 1896.0,
+        "entry": null,
+        "pending_scan": true
+      },
+      "has_sl_tp": false,
+      "is_entry": false,
+      "is_flat": true
+    },
+    "D_position_risk": {
+      "ok": true,
+      "registered": true,
+      "sl_hit": {
+        "action": "CLOSE",
+        "reason": "stop_loss@1890.8",
+        "side": null,
+        "quantity": null,
+        "price": null,
+        "order_type": "LO",
+        "stop_loss": null,
+        "take_profit": null,
+        "bias": null,
+        "strength": 0.0,
+        "meta": {}
+      },
+      "bracket": {
+        "symbol": "VN30F1M",
+        "side": "LONG",
+        "quantity": 1,
+        "entry_price": 1896.0,
+        "stop_loss": 1891.0,
+        "take_profit": 1906.0,
+        "trailing_stop_points": 0.0,
+        "trail_peak": 1896.0,
+        "opened_at": 1786038536.9333825,
+        "max_hold_seconds": 0.0,
+        "max_loss_points": 0.0,
+        "exchange_tp_sl": false,
+        "meta": {}
+      }
+    },
+    "E_gates": {
+      "ok": true,
+      "allow_vn30": {
+        "ok": true,
+        "reason": "ok",
+        "details": {}
+      },
+      "block_hpg": {
+        "ok": false,
+        "reason": "symbol_not_in_allowlist:HPG",
+        "details": {
+          "allowlist": [
+            "VN30F1M"
+          ]
+        }
+      }
+    },
+    "F_backtest": {
+      "ok": true,
+      "bars": 392,
+      "signals": 0,
+      "fills": 0,
+      "winrate": 0.0,
+      "max_drawdown": 0.0,
+      "realized_pnl_points": 0.0
+    },
+    "G_paper_bot": {
+      "ok": true,
+      "n_loops": 2,
+      "signal": null,
+      "execution": {
+        "flattened": true,
+        "reason": "entries_paused:max_drawdown_pct=100.00"
+      },
+      "gate": {
+        "ok": true,
+        "reason": "ok"
+      },
+      "kill": {
+        "ok": false,
+        "reason": "entries_paused:max_drawdown_pct=100.00"
+      },
+      "metrics": {
+        "started_at": 1786038540.478343,
+        "loops": 2,
+        "signals": 0,
+        "places": 0,
+        "rejects": 0,
+        "closes": 0,
+        "errors": 0,
+        "reconnects": 0,
+        "token_refreshes": 0,
+        "gate_blocks": 0,
+        "oms_timeouts": 0,
+        "open_exposure": 0.0,
+        "last_latency_ms": 0.0,
+        "place_latencies_ms": [],
+        "last_event": "",
+        "uptime_seconds": 31.71718978881836,
+        "avg_place_latency_ms": 0.0,
+        "reject_rate": 0.0
+      },
+      "oms": {
+        "n_intents": 0,
+        "open": 0,
+        "fills": 0,
+        "rejects": 0,
+        "timeouts": 0
+      },
+      "paper": {
+        "positions": [],
+        "fills": [],
+        "realized_pnl_points": 0.0,
+        "fees_paid_points": 0.0,
+        "n_orders": 0,
+        "qmax": 10
+      },
+      "position_risk_dump": {
+        "brackets": {},
+        "realized_pnl_points": 0.0,
+        "realized_pnl_vnd": 0.0
+      }
+    },
+    "H_nested_pnl_config": {
+      "ok": true,
+      "body": {
+        "takeProfit": {
+          "enabled": true,
+          "strategy": "DELTA_PRICE",
+          "orderMethod": "FASTEST",
+          "orderDeltaPrice": 0,
+          "deltaPrice": 10.0
+        },
+        "stopLoss": {
+          "enabled": true,
+          "strategy": "DELTA_PRICE",
+          "orderMethod": "FASTEST",
+          "orderDeltaPrice": 0.0,
+          "deltaPrice": 5.0
+        },
+        "trailingEnabled": false
+      },
+      "note": "Live bot posts this shape then GET-verifies when use_exchange_tp_sl=true"
+    },
+    "I_affordability": {
+      "ok": true,
+      "remain_secure": 0,
+      "qmax_buy": 0,
+      "live_ready_hint": false,
+      "note": "1 VN30 lot typically needs ~35–40M remainSecure; qmax=0 is OK for paper/verify"
+    }
+  },
+  "all_ok": true
+}

@@ -1,0 +1,80 @@
+{
+  "checks": [
+    {
+      "name": "pnl_config_matches_positive",
+      "ok": true,
+      "expected": {
+        "takeProfit": {
+          "enabled": true,
+          "strategy": "DELTA_PRICE",
+          "orderMethod": "FASTEST",
+          "orderDeltaPrice": 0,
+          "deltaPrice": 10.0
+        },
+        "stopLoss": {
+          "enabled": true,
+          "strategy": "DELTA_PRICE",
+          "orderMethod": "FASTEST",
+          "orderDeltaPrice": 0.0,
+          "deltaPrice": 5.0
+        },
+        "trailingEnabled": false
+      }
+    },
+    {
+      "name": "pnl_config_matches_negative",
+      "ok": true
+    },
+    {
+      "name": "get_pnl_configs_route",
+      "ok": true,
+      "status": 404,
+      "code": "RESOURCE_NOT_FOUND"
+    },
+    {
+      "name": "opened_test_position",
+      "ok": false,
+      "reason": "insufficient_qmax_or_no_token",
+      "peek": {
+        "remain_secure": 0,
+        "last_price": 1896.0,
+        "qmax_buy": 0,
+        "qmax_sell": 0,
+        "has_env_token": false,
+        "skip_token": false
+      }
+    },
+    {
+      "name": "post_missing_deal_route",
+      "ok": true,
+      "status": 404
+    },
+    {
+      "name": "set_tp_sl_then_get_verify",
+      "ok": false,
+      "skipped": true,
+      "reason": "no_open_derivative_deal"
+    }
+  ],
+  "ok": true,
+  "mode": "try_open_then_set",
+  "n_positions": 0,
+  "positions_http": 200,
+  "account_peek": {
+    "remain_secure": 0,
+    "last_price": 1896.0,
+    "qmax_buy": 0,
+    "qmax_sell": 0,
+    "has_env_token": false,
+    "skip_token": false
+  },
+  "post_missing_deal": {
+    "status": 404,
+    "body": {
+      "status": 404,
+      "code": "RESOURCE_NOT_FOUND",
+      "message": "Not found"
+    }
+  },
+  "live_verify_skipped": true
+}

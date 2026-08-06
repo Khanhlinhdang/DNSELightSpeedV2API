@@ -102,8 +102,6 @@ class TradingClient:
         self.encoding = encoding
         self.auto_reconnect = auto_reconnect
         self.max_retries = max_retries
-        # max_retries <= 0 → unlimited (set connection manager high)
-        conn_retries = max_retries if max_retries and max_retries > 0 else 10_000_000
         self.heartbeat_interval = heartbeat_interval
         self.timeout = timeout
 
@@ -122,17 +120,10 @@ class TradingClient:
         self._dispatch_queues: List[asyncio.Queue] = []
         self._is_running = False
         self._last_pong_time: float = 0.0
-        self._last_message_at: float = 0.0
-        self._session_started_at: float = 0.0
         self._heartbeat_task: Optional[asyncio.Task] = None
         self._message_handler_task: Optional[asyncio.Task] = None
         self._dispatch_worker_tasks: List[asyncio.Task] = []
         self._num_workers: int = 6  # 1 worker per symbol slot
-        # DNSE: connection max lifetime 8h — rotate early. Client may send PONG
-        # proactively even without server PING (docs).
-        self.max_session_seconds: float = 7 * 3600
-        self.client_pong_interval: float = 90.0  # proactive application PONG
-        self._conn_max_retries = conn_retries
 
     async def connect(self) -> None:
         """
@@ -152,7 +143,7 @@ class TradingClient:
             timeout=self.timeout,
             heartbeat_interval=self.heartbeat_interval,
             auto_reconnect=self.auto_reconnect,
-            max_retries=getattr(self, "_conn_max_retries", self.max_retries or 10_000_000),
+            max_retries=self.max_retries,
         )
 
         await self._connection.connect()
@@ -173,8 +164,6 @@ class TradingClient:
         # Start background tasks
         self._is_running = True
         self._last_pong_time = time.time()
-        self._last_message_at = time.time()
-        self._session_started_at = time.time()
 
         # Init 1 queue per worker slot
         self._dispatch_queues = [asyncio.Queue() for _ in range(self._num_workers)]
@@ -188,8 +177,8 @@ class TradingClient:
         # Start message handler (receive + decode only)
         self._message_handler_task = asyncio.create_task(self._message_handler())
 
-        # Start heartbeat / keepalive (DNSE application PING/PONG)
-        if self.heartbeat_interval > 0 or self.client_pong_interval > 0:
+        # Start heartbeat
+        if self.heartbeat_interval > 0:
             self._heartbeat_task = asyncio.create_task(self._heartbeat_loop())
 
     async def _authenticate(self) -> None:
@@ -478,7 +467,6 @@ class TradingClient:
         if not self._is_authenticated:
             raise SubscriptionError("Must authenticate before subscribing")
 
-        symbols = [str(s).upper() for s in symbols]
         subscribe_msg = {
             "action": "subscribe",
             "channels": [{"name": channel, "symbols": symbols, **kwargs}],
@@ -537,7 +525,6 @@ class TradingClient:
                 async for message in self._connection:
                     data = self._decoder.decode(message)
                     data["_receivedAt"] = time.time()
-                    self._last_message_at = data["_receivedAt"]
 
                     # Hash symbol → worker index để đảm bảo cùng 1 mã
                     symbol = data.get("Symbol") or data.get("symbol") or ""
@@ -549,16 +536,9 @@ class TradingClient:
                 logger.warning(f"Connection closed: {e}")
 
                 # Handle reconnection if enabled and error is recoverable
-                if self.auto_reconnect and (e.recoverable or self.max_retries <= 0):
+                if self.auto_reconnect and e.recoverable:
                     reconnect_attempt += 1
-                    if self._retries_exhausted(reconnect_attempt):
-                        logger.error(f"Max reconnection attempts ({self.max_retries}) exceeded")
-                        self._emit("max_reconnect_exceeded", reconnect_attempt)
-                        break
-                    logger.info(
-                        f"Attempting to reconnect (attempt {reconnect_attempt}"
-                        f"{'' if self.max_retries <= 0 else f'/{self.max_retries}'})..."
-                    )
+                    logger.info(f"Attempting to reconnect (attempt {reconnect_attempt}/{self.max_retries})...")
 
                     # Emit reconnecting event
                     self._emit("reconnecting", {
@@ -574,9 +554,6 @@ class TradingClient:
                     except Exception as reconnect_error:
                         logger.error(f"Reconnection failed: {reconnect_error}")
                         self._emit("error", reconnect_error)
-                        if self.max_retries <= 0:
-                            await asyncio.sleep(min(2 ** min(reconnect_attempt, 6), max_reconnect_delay))
-                            continue
                         break
                 else:
                     self._emit("error", e)
@@ -591,17 +568,14 @@ class TradingClient:
                 if self._is_connection_error(e):
                     reconnect_attempt += 1
 
-                    if self._retries_exhausted(reconnect_attempt):
+                    if reconnect_attempt > self.max_retries:
                         logger.error(f"Max reconnection attempts ({self.max_retries}) exceeded")
                         self._emit("max_reconnect_exceeded", reconnect_attempt)
                         break
 
-                    delay = min(2 ** min(reconnect_attempt - 1, 6), max_reconnect_delay)
+                    delay = min(2 ** (reconnect_attempt - 1), max_reconnect_delay)
                     logger.info(
-                        f"Connection error detected. Reconnecting in {delay}s "
-                        f"(attempt {reconnect_attempt}"
-                        f"{'' if self.max_retries <= 0 else f'/{self.max_retries}'})..."
-                    )
+                        f"Connection error detected. Reconnecting in {delay}s (attempt {reconnect_attempt}/{self.max_retries})...")
 
                     self._emit("reconnecting", {
                         "attempt": reconnect_attempt,
@@ -743,54 +717,16 @@ class TradingClient:
             self._queues[event] = asyncio.Queue()
         return self._queues[event]
 
-    def _retries_exhausted(self, attempt: int) -> bool:
-        """``max_retries <= 0`` means unlimited (month/year-long bots)."""
-        if self.max_retries is None or int(self.max_retries) <= 0:
-            return False
-        return int(attempt) > int(self.max_retries)
-
     async def _heartbeat_loop(self) -> None:
-        """
-        DNSE keepalive:
-        - Server sends application PING ~every 3 minutes; client must PONG within 1 minute.
-        - Client may send PONG proactively without receiving PING (recommended).
-        - Soft-rotate the socket before the hard 8-hour server disconnect.
-        """
-        interval = float(self.client_pong_interval or self.heartbeat_interval or 90.0)
         while self._is_running and self._connection and self._connection.is_connected:
             try:
-                # Proactive application-level PONG
-                pong_msg = self._encoder.encode({"action": "pong"})
-                await self._connection.send(pong_msg)
-                self._last_pong_time = time.time()
-                logger.debug("Sent proactive keepalive pong")
-
-                # Optional application PING (server may reply with pong)
-                if self.heartbeat_interval > 0:
-                    ping_msg = self._encoder.encode({"action": "ping"})
-                    await self._connection.send(ping_msg)
-                    logger.debug("Sent heartbeat ping")
-
-                # Rotate before DNSE 8h hard limit
-                if self._session_started_at and self.max_session_seconds > 0:
-                    age = time.time() - self._session_started_at
-                    if age >= self.max_session_seconds:
-                        logger.warning(
-                            "WS session age %.0fs >= %.0fs — rotating before DNSE 8h limit",
-                            age,
-                            self.max_session_seconds,
-                        )
-                        self._emit("session_rotate", {"age": age, "limit": self.max_session_seconds})
-                        try:
-                            await self._handle_reconnection()
-                        except Exception as exc:
-                            logger.error("Session rotate failed: %s", exc)
-                            self._emit("error", exc)
-
-                await asyncio.sleep(interval)
+                ping_msg = self._encoder.encode({"action": "ping"})
+                await self._connection.send(ping_msg)
+                logger.debug("Sent heartbeat ping")
+                await asyncio.sleep(self.heartbeat_interval)
             except Exception as e:
                 logger.error(f"Heartbeat error: {e}")
-                await asyncio.sleep(min(interval, 5.0))
+                break
 
     async def _handle_reconnection(self) -> None:
         """
@@ -829,40 +765,32 @@ class TradingClient:
         # Re-subscribe to all previous channels
         for channel, sub_data in previous_subscriptions.items():
             symbols = sub_data.get("symbols", [])
-            # Normalize symbols to uppercase (DNSE requirement)
-            symbols = [str(s).upper() for s in symbols]
             kwargs = sub_data.get("kwargs", {})
             await self._subscribe_channel(channel, symbols, **kwargs)
             logger.info(f"Re-subscribed to {channel}: {symbols}")
 
-        # Update keepalive clocks
-        now = time.time()
-        self._last_pong_time = now
-        self._last_message_at = now
-        self._session_started_at = now
+        # Update pong time
+        self._last_pong_time = time.time()
 
         # Emit reconnected event
         self._emit("reconnected", {"session_id": self._session_id})
         logger.info("Reconnection complete")
 
     @property
-    def is_connected(self) -> bool:
-        return bool(self._connection and self._connection.is_connected and self._is_authenticated)
-
-    @property
     def is_healthy(self) -> bool:
-        if not self.is_connected:
+        if not self._connection or not self._connection.is_connected:
             return False
 
-        # Prefer last application traffic (message or proactive pong)
-        last = max(float(self._last_message_at or 0), float(self._last_pong_time or 0))
-        if last > 0:
-            stale_limit = max(float(self.client_pong_interval or 90) * 3, 180.0)
-            if time.time() - last > stale_limit:
+        if not self._is_authenticated:
+            return False
+
+        # Check if we received a pong recently
+        if self.heartbeat_interval > 0:
+            time_since_pong = time.time() - self._last_pong_time
+            max_pong_delay = self.heartbeat_interval * 2
+            if time_since_pong > max_pong_delay:
                 logger.warning(
-                    "WS unhealthy: no traffic for %.1fs (limit %.1fs)",
-                    time.time() - last,
-                    stale_limit,
+                    f"No pong received for {time_since_pong:.1f}s (max: {max_pong_delay:.1f}s)"
                 )
                 return False
 

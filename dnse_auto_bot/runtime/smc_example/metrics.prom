@@ -1,6 +1,6 @@
 # HELP dnse_bot_loops Total evaluate loops
 # TYPE dnse_bot_loops counter
-dnse_bot_loops 0
+dnse_bot_loops 2
 # TYPE dnse_bot_signals counter
 dnse_bot_signals 0
 # TYPE dnse_bot_places counter
@@ -16,4 +16,4 @@ dnse_bot_oms_timeouts 0
 # TYPE dnse_bot_open_exposure gauge
 dnse_bot_open_exposure 0.0
 # TYPE dnse_bot_uptime_seconds gauge
-dnse_bot_uptime_seconds 24828.453560829163
+dnse_bot_uptime_seconds 31.716471433639526

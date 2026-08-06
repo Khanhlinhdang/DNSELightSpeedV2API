@@ -5,10 +5,7 @@ from typing import Optional, AsyncIterator
 
 import certifi
 import websockets
-try:
-    from websockets import ClientConnection as WebSocketClient
-except ImportError:  # websockets < 13
-    from websockets import WebSocketClientProtocol as WebSocketClient
+from websockets import ClientConnection
 from .exceptions import ConnectionError, ConnectionClosed
 
 logger = logging.getLogger(__name__)
@@ -54,7 +51,7 @@ class WebSocketConnection:
         self.auto_reconnect = auto_reconnect
         self.max_retries = max_retries
 
-        self._ws: Optional[WebSocketClient] = None
+        self._ws: Optional[ClientConnection] = None
         self._retry_count = 0
         self._is_connected = False
 

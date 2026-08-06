@@ -1,0 +1,223 @@
+{
+  "started_at": "2026-08-07 00:40:55",
+  "config": {
+    "version": 1,
+    "mode": "paper",
+    "symbols": [
+      {
+        "symbol": "VN30F1M",
+        "resolution": "5",
+        "enabled": true,
+        "strategy": null,
+        "strategy_params": {},
+        "max_qty": null,
+        "max_loss_points": null,
+        "weight": 1.0
+      }
+    ],
+    "strategy": {
+      "name": "ema_with_bracket",
+      "params": {
+        "fast": 9,
+        "slow": 21
+      }
+    },
+    "risk_profile": "balanced",
+    "risk_overrides": {
+      "max_hold_seconds": 0,
+      "trailing_stop_points": 0,
+      "max_loss_per_trade_points": 0,
+      "use_position_pnl_for_kill": true
+    },
+    "lookback_days": 5,
+    "poll_seconds": 60,
+    "max_loops": 1,
+    "aggressive_ticks": 0,
+    "use_passive_price": false,
+    "obtain_token": false,
+    "enable_websocket": false,
+    "ws_max_retries": 0,
+    "heartbeat_seconds": 30.0,
+    "reconcile_seconds": 120.0,
+    "closed_bar_only": null,
+    "execution_workers": 1,
+    "paper_slippage_ticks": 0,
+    "paper_fee_points": 0.05,
+    "paper_qmax": 100,
+    "alerts": {
+      "enabled": true,
+      "min_level": "warning",
+      "cooldown_seconds": 60
+    },
+    "runtime_dir": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\runtime\\live_suite",
+    "results_path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\live_suite_tier_c.json",
+    "use_instance_lock": false,
+    "require_session": false,
+    "require_tradable": true,
+    "max_quote_age_ms": 0,
+    "symbol_allowlist": [],
+    "max_places_per_hour": 60,
+    "max_notional_per_day": 0.0,
+    "point_value_vnd": 100000.0,
+    "order_timeout_sec": 15,
+    "chase_ticks": 0,
+    "min_place_interval_sec": 0.35,
+    "reconcile_cancel_orphans": false,
+    "flatten_on_kill": true,
+    "event_driven_bars": false,
+    "min_strategy_bars": 30,
+    "use_exchange_tp_sl": true,
+    "wait_for_session": true,
+    "session_product_group": "FIO",
+    "session_board_id": "G1",
+    "include_night_session": true,
+    "session_poll_open_sec": 60.0,
+    "session_poll_closed_sec": 180.0,
+    "session_poll_weekend_sec": 900.0,
+    "session_poll_lunch_sec": 60.0,
+    "ohlc_ws_buffer": false,
+    "ohlc_rest_reconcile_sec": 600.0,
+    "extras": {},
+    "symbol": "VN30F1M",
+    "resolution": "5"
+  },
+  "strategy": "ema_with_bracket",
+  "portfolio_risk": {
+    "profile": "balanced",
+    "default_quantity": 1,
+    "max_quantity_per_order": 2,
+    "max_open_positions": 2,
+    "one_position_per_symbol": true,
+    "min_remain_secure": 0,
+    "require_affordable": true,
+    "margin_buffer": 1.0,
+    "daily_loss_limit_vnd": 0.0,
+    "daily_loss_limit_pct": 5.0,
+    "max_drawdown_pct": 10.0,
+    "pause_on_kill": true,
+    "max_spread_points": 2.0,
+    "max_price_deviation_points": 0.0,
+    "allow_add_to_position": false,
+    "flatten_on_opposite_signal": true,
+    "closed_bar_only": true,
+    "max_loss_per_trade_points": 0,
+    "max_hold_seconds": 0,
+    "trailing_stop_points": 0,
+    "use_position_pnl_for_kill": true,
+    "point_value_vnd": 100000.0,
+    "daily_realized_loss_limit_vnd": 0.0,
+    "extras": {}
+  },
+  "loops": [
+    {
+      "loop": 0,
+      "ts": "2026-08-07 00:40:55",
+      "symbols": {
+        "VN30F1M": {
+          "symbol": "VN30F1M",
+          "resolution": "5",
+          "gate": {
+            "ok": true,
+            "reason": "ok"
+          },
+          "kill": {
+            "ok": false,
+            "reason": "entries_paused:max_drawdown_pct=100.00"
+          },
+          "execution": {
+            "flattened": true,
+            "reason": "entries_paused:max_drawdown_pct=100.00"
+          }
+        }
+      },
+      "execution": {
+        "flattened": true,
+        "reason": "entries_paused:max_drawdown_pct=100.00"
+      },
+      "kill": {
+        "ok": false,
+        "reason": "entries_paused:max_drawdown_pct=100.00"
+      },
+      "gate": {
+        "ok": true,
+        "reason": "ok"
+      }
+    }
+  ],
+  "session_wait": {
+    "enabled": true
+  },
+  "ohlc_ws_buffer": false,
+  "instruments": [
+    {
+      "symbol_type": "VN30F1M",
+      "contract": "41I1G8000",
+      "name": "HĐTL chỉ số VN30 1 tháng"
+    },
+    {
+      "symbol_type": "VN30F2M",
+      "contract": "41I1G9000",
+      "name": "HĐTL chỉ số VN30 2 tháng"
+    },
+    {
+      "symbol_type": "VN30F1Q",
+      "contract": "41I1GC000",
+      "name": "HĐTL chỉ số VN30 1 quý"
+    },
+    {
+      "symbol_type": "VN30F2Q",
+      "contract": "41I1H3000",
+      "name": "HĐTL chỉ số VN30 2 quý"
+    },
+    {
+      "symbol_type": "V100F1M",
+      "contract": "41I2G8000",
+      "name": "HĐTL chỉ số VN100 1 tháng"
+    },
+    {
+      "symbol_type": "V100F2M",
+      "contract": "41I2G9000",
+      "name": "HĐTL chỉ số VN100 2 tháng"
+    },
+    {
+      "symbol_type": "V100F1Q",
+      "contract": "41I2GC000",
+      "name": "HĐTL chỉ số VN100 1 quý"
+    },
+    {
+      "symbol_type": "V100F2Q",
+      "contract": "41I2H3000",
+      "name": "HĐTL chỉ số VN100 2 quý"
+    }
+  ],
+  "resolved": {
+    "VN30F1M": {
+      "input": "VN30F1M",
+      "contract": "41I1G8000",
+      "trading": "VN30F1M",
+      "symbol_type": "VN30F1M",
+      "name": "HĐTL chỉ số VN30 1 tháng"
+    }
+  },
+  "finished_at": "2026-08-07 00:40:56",
+  "metrics": {
+    "started_at": 1786038055.3821733,
+    "loops": 1,
+    "signals": 0,
+    "places": 0,
+    "rejects": 0,
+    "closes": 0,
+    "errors": 0,
+    "reconnects": 0,
+    "token_refreshes": 0,
+    "gate_blocks": 0,
+    "oms_timeouts": 0,
+    "open_exposure": 0.0,
+    "last_latency_ms": 0.0,
+    "place_latencies_ms": [],
+    "last_event": "",
+    "uptime_seconds": 1.1336538791656494,
+    "avg_place_latency_ms": 0.0,
+    "reject_rate": 0.0
+  }
+}

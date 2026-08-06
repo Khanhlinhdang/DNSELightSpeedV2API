@@ -336,3 +336,12 @@
 {"ts": 1785885820.2189462, "ts_iso": "2026-08-05T06:23:40", "event": "eval_waiting_session", "phase": "closed", "reason": "clock_outside:06:23:00;cached_api_closed:99"}
 {"ts": 1785886000.2200384, "ts_iso": "2026-08-05T06:26:40", "event": "eval_waiting_session", "phase": "closed", "reason": "clock_outside:06:26:01;cached_api_closed:99"}
 {"ts": 1785886180.220937, "ts_iso": "2026-08-05T06:29:40", "event": "eval_waiting_session", "phase": "closed", "reason": "clock_outside:06:29:01;cached_api_closed:99"}
+{"ts": 1786038541.0485568, "ts_iso": "2026-08-07T00:49:01", "event": "reconcile", "startup": true, "n_positions": 0, "n_orders": 0, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0}}
+{"ts": 1786038541.05029, "ts_iso": "2026-08-07T00:49:01", "event": "setup_ok", "remain_secure": 0}
+{"ts": 1786038541.0508287, "ts_iso": "2026-08-07T00:49:01", "event": "loop_start", "loop": 0}
+{"ts": 1786038541.6343987, "ts_iso": "2026-08-07T00:49:01", "event": "kill_block", "symbol": "VN30F1M", "reason": "max_drawdown_pct=100.00"}
+{"ts": 1786038541.6365452, "ts_iso": "2026-08-07T00:49:01", "event": "loop_end", "loop": 0}
+{"ts": 1786038571.6385503, "ts_iso": "2026-08-07T00:49:31", "event": "loop_start", "loop": 1}
+{"ts": 1786038572.1893432, "ts_iso": "2026-08-07T00:49:32", "event": "kill_block", "symbol": "VN30F1M", "reason": "entries_paused:max_drawdown_pct=100.00"}
+{"ts": 1786038572.1911507, "ts_iso": "2026-08-07T00:49:32", "event": "loop_end", "loop": 1}
+{"ts": 1786038572.193378, "ts_iso": "2026-08-07T00:49:32", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\smc_full_bot_results.json"}

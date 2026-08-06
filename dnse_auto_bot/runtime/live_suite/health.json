@@ -1,6 +1,6 @@
 {
-  "ts": 1785841795.3470585,
-  "ts_iso": "2026-08-04T18:09:55",
+  "ts": 1786039146.769327,
+  "ts_iso": "2026-08-07T00:59:06",
   "mode": "paper",
   "symbols": [
     "VN30F1M"
@@ -8,20 +8,18 @@
   "symbol": "VN30F1M",
   "strategy": "ema_crossover",
   "risk_profile": "balanced",
-  "entries_paused": false,
-  "pause_reason": "",
+  "entries_paused": true,
+  "pause_reason": "max_drawdown_pct=100.00",
   "loop_idx": 0,
   "reconnect_count": 0,
   "ws_connected": false,
   "ws_healthy": false,
-  "last_bar_time": 1785829500,
-  "bar_times": {
-    "VN30F1M": 1785829500
-  },
+  "last_bar_time": null,
+  "bar_times": {},
   "metrics": {
-    "started_at": 1785841793.9253287,
+    "started_at": 1786039145.6889646,
     "loops": 1,
-    "signals": 1,
+    "signals": 0,
     "places": 0,
     "rejects": 0,
     "closes": 0,
@@ -34,7 +32,7 @@
     "last_latency_ms": 0.0,
     "place_latencies_ms": [],
     "last_event": "",
-    "uptime_seconds": 1.4213249683380127,
+    "uptime_seconds": 1.0802726745605469,
     "avg_place_latency_ms": 0.0,
     "reject_rate": 0.0
   },
@@ -43,7 +41,8 @@
     "fresh": false,
     "age_seconds": null,
     "refresh_count": 0,
-    "last_error": ""
+    "last_error": "",
+    "flow": "email_otp"
   },
   "oms": {
     "n_intents": 0,
@@ -66,5 +65,16 @@
     "qmax": 100
   },
   "remote_kill": false,
-  "exec": {}
+  "exec": {},
+  "market_open": true,
+  "session": {
+    "is_open": false,
+    "phase": "unknown",
+    "reason": "init",
+    "session_id": null,
+    "event_id": null,
+    "next_poll_seconds": 180.0,
+    "source": "clock",
+    "details": {}
+  }
 }

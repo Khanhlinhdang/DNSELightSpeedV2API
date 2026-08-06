@@ -1,0 +1,41 @@
+C:\Users\ATK\AppData\Local\Programs\Python\Python314\Lib\site-packages\urllib3\connectionpool.py:1110: InsecureRequestWarning: Unverified HTTPS request is being made to host 'openapi.dnse.com.vn'. Adding certificate verification is strongly advised. See: https://urllib3.readthedocs.io/en/latest/advanced-usage.html#tls-warnings
+  warnings.warn(
+C:\Users\ATK\AppData\Local\Programs\Python\Python314\Lib\site-packages\urllib3\connectionpool.py:1110: InsecureRequestWarning: Unverified HTTPS request is being made to host 'openapi.dnse.com.vn'. Adding certificate verification is strongly advised. See: https://urllib3.readthedocs.io/en/latest/advanced-usage.html#tls-warnings
+  warnings.warn(
+C:\Users\ATK\AppData\Local\Programs\Python\Python314\Lib\site-packages\urllib3\connectionpool.py:1110: InsecureRequestWarning: Unverified HTTPS request is being made to host 'openapi.dnse.com.vn'. Adding certificate verification is strongly advised. See: https://urllib3.readthedocs.io/en/latest/advanced-usage.html#tls-warnings
+  warnings.warn(
+C:\Users\ATK\AppData\Local\Programs\Python\Python314\Lib\site-packages\urllib3\connectionpool.py:1110: InsecureRequestWarning: Unverified HTTPS request is being made to host 'openapi.dnse.com.vn'. Adding certificate verification is strongly advised. See: https://urllib3.readthedocs.io/en/latest/advanced-usage.html#tls-warnings
+  warnings.warn(
+C:\Users\ATK\AppData\Local\Programs\Python\Python314\Lib\site-packages\urllib3\connectionpool.py:1110: InsecureRequestWarning: Unverified HTTPS request is being made to host 'openapi.dnse.com.vn'. Adding certificate verification is strongly advised. See: https://urllib3.readthedocs.io/en/latest/advanced-usage.html#tls-warnings
+  warnings.warn(
+C:\Users\ATK\AppData\Local\Programs\Python\Python314\Lib\site-packages\urllib3\connectionpool.py:1110: InsecureRequestWarning: Unverified HTTPS request is being made to host 'openapi.dnse.com.vn'. Adding certificate verification is strongly advised. See: https://urllib3.readthedocs.io/en/latest/advanced-usage.html#tls-warnings
+  warnings.warn(
+C:\Users\ATK\AppData\Local\Programs\Python\Python314\Lib\site-packages\urllib3\connectionpool.py:1110: InsecureRequestWarning: Unverified HTTPS request is being made to host 'openapi.dnse.com.vn'. Adding certificate verification is strongly advised. See: https://urllib3.readthedocs.io/en/latest/advanced-usage.html#tls-warnings
+  warnings.warn(
+C:\Users\ATK\AppData\Local\Programs\Python\Python314\Lib\site-packages\urllib3\connectionpool.py:1110: InsecureRequestWarning: Unverified HTTPS request is being made to host 'openapi.dnse.com.vn'. Adding certificate verification is strongly advised. See: https://urllib3.readthedocs.io/en/latest/advanced-usage.html#tls-warnings
+  warnings.warn(
+C:\Users\ATK\AppData\Local\Programs\Python\Python314\Lib\site-packages\urllib3\connectionpool.py:1110: InsecureRequestWarning: Unverified HTTPS request is being made to host 'openapi.dnse.com.vn'. Adding certificate verification is strongly advised. See: https://urllib3.readthedocs.io/en/latest/advanced-usage.html#tls-warnings
+  warnings.warn(
+C:\Users\ATK\AppData\Local\Programs\Python\Python314\Lib\site-packages\urllib3\connectionpool.py:1110: InsecureRequestWarning: Unverified HTTPS request is being made to host 'openapi.dnse.com.vn'. Adding certificate verification is strongly advised. See: https://urllib3.readthedocs.io/en/latest/advanced-usage.html#tls-warnings
+  warnings.warn(
+C:\Users\ATK\AppData\Local\Programs\Python\Python314\Lib\site-packages\urllib3\connectionpool.py:1110: InsecureRequestWarning: Unverified HTTPS request is being made to host 'openapi.dnse.com.vn'. Adding certificate verification is strongly advised. See: https://urllib3.readthedocs.io/en/latest/advanced-usage.html#tls-warnings
+  warnings.warn(
+C:\Users\ATK\AppData\Local\Programs\Python\Python314\Lib\site-packages\urllib3\connectionpool.py:1110: InsecureRequestWarning: Unverified HTTPS request is being made to host 'openapi.dnse.com.vn'. Adding certificate verification is strongly advised. See: https://urllib3.readthedocs.io/en/latest/advanced-usage.html#tls-warnings
+  warnings.warn(
+C:\Users\ATK\AppData\Local\Programs\Python\Python314\Lib\site-packages\urllib3\connectionpool.py:1110: InsecureRequestWarning: Unverified HTTPS request is being made to host 'openapi.dnse.com.vn'. Adding certificate verification is strongly advised. See: https://urllib3.readthedocs.io/en/latest/advanced-usage.html#tls-warnings
+  warnings.warn(
+C:\Users\ATK\AppData\Local\Programs\Python\Python314\Lib\site-packages\urllib3\connectionpool.py:1110: InsecureRequestWarning: Unverified HTTPS request is being made to host 'openapi.dnse.com.vn'. Adding certificate verification is strongly advised. See: https://urllib3.readthedocs.io/en/latest/advanced-usage.html#tls-warnings
+  warnings.warn(
+2026-08-07 00:48:48,063 - dnse_sdk.dnse.websocket.client - INFO - Connecting to wss://ws-openapi.dnse.com.vn/v1/stream?encoding=json
+2026-08-07 00:48:48,064 - dnse_sdk.dnse.websocket.connection - INFO - Connecting to wss://ws-openapi.dnse.com.vn/v1/stream?encoding=json (attempt 1/10000000)
+2026-08-07 00:48:48,260 - dnse_sdk.dnse.websocket.connection - INFO - Connected successfully
+2026-08-07 00:48:48,260 - dnse_sdk.dnse.websocket.client - INFO - Connected! Session ID: conn_1786038526454658252
+2026-08-07 00:48:48,303 - dnse_sdk.dnse.websocket.client - INFO - Authentication successful
+2026-08-07 00:48:48,304 - dnse_sdk.dnse.websocket.client - INFO - Subscribed to ohlc.5.json: ['VN30F1M']
+2026-08-07 00:48:48,304 - dnse_sdk.dnse.websocket.client - INFO - Subscribed to expected_price.G1.json: ['VN30F1M']
+2026-08-07 00:48:48,305 - dnse_sdk.dnse.websocket.client - INFO - Subscribed to top_price.G1.json: ['VN30F1M']
+2026-08-07 00:48:48,316 - dnse_sdk.dnse.websocket.client - INFO - Subscribed to top_price.G1.json: ['VN30F1M']
+2026-08-07 00:48:48,317 - dnse_sdk.dnse.websocket.client - INFO - Received ping from server, sending pong
+2026-08-07 00:48:51,317 - dnse_sdk.dnse.websocket.client - INFO - Disconnecting...
+2026-08-07 00:48:51,362 - dnse_sdk.dnse.websocket.connection - INFO - Connection closed
+2026-08-07 00:48:51,363 - dnse_sdk.dnse.websocket.client - INFO - Disconnected

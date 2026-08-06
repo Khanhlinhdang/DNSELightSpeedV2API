@@ -1,0 +1,186 @@
+[
+  {
+    "name": "dnse_upstream_smoke",
+    "status": "OK",
+    "crash": false,
+    "result_ok": true,
+    "result_detail": {
+      "errors": [],
+      "rest": [
+        "get_accounts",
+        "get_balances",
+        "get_working_dates",
+        "get_lastest_session",
+        "get_ohlc",
+        "get_quotes",
+        "get_trades",
+        "get_foreign_trading",
+        "get_expected_price",
+        "get_orders_paginated",
+        "get_positions",
+        "get_pnl_configs_dry",
+        "get_position_pnl_configs_dry",
+        "post_order_dry"
+      ]
+    },
+    "fail_samples": [],
+    "stdout_bytes": 4927,
+    "stderr_clean_bytes": 1166,
+    "tail_out": "    \"after_wait\": {\n      \"status\": \"OK\",\n      \"detail\": \"healthy=True\"\n    },\n    \"disconnect\": {\n      \"status\": \"OK\",\n      \"detail\": null\n    }\n  },\n  \"errors\": []\n}\nWROTE C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\runtime\\dnse_sdk_smoke_report.json",
+    "tail_err": "2026-08-07 00:48:43,835 - dnse_sdk.dnse.websocket.client - INFO - Connected! Session ID: conn_1786038522036126189\n2026-08-07 00:48:43,878 - dnse_sdk.dnse.websocket.client - INFO - Authentication successful\n2026-08-07 00:48:43,879 - dnse_sdk.dnse.websocket.client - INFO - Subscribed to ohlc.5.json: ['VN30F1M']\n2026-08-07 00:48:43,879 - dnse_sdk.dnse.websocket.client - INFO - Subscribed to expected_price.G1.json: ['VN30F1M']\n2026-08-07 00:48:43,880 - dnse_sdk.dnse.websocket.client - INFO - Received ping from server, sending pong\n2026-08-07 00:48:45,881 - dnse_sdk.dnse.websocket.client - INFO - Disconnecting...\n2026-08-07 00:48:45,923 - dnse_sdk.dnse.websocket.connection - INFO - Connection closed\n2026-08-07 00:48:45,923 - dnse_sdk.dnse.websocket.client - INFO - Disconnected"
+  },
+  {
+    "name": "dnse_reverify_all",
+    "status": "OK",
+    "crash": false,
+    "result_ok": true,
+    "result_detail": {
+      "pass": 35,
+      "fail": 0,
+      "skip": 1
+    },
+    "fail_samples": [
+      "\"fail\": 0,"
+    ],
+    "stdout_bytes": 4824,
+    "stderr_clean_bytes": 1388,
+    "tail_out": "PASS  ws_attr_client_pong_interval  (90.0)\nPASS  ws_attr_max_session_seconds  (25200)\nPASS  ws_attr_max_retries\nPASS  ws_disconnect\n\n=== SUMMARY ===\n{\n  \"pass\": 35,\n  \"fail\": 0,\n  \"skip\": 1\n}\nWROTE C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\runtime\\dnse_reverify_report.json",
+    "tail_err": "2026-08-07 00:48:48,304 - dnse_sdk.dnse.websocket.client - INFO - Subscribed to ohlc.5.json: ['VN30F1M']\n2026-08-07 00:48:48,304 - dnse_sdk.dnse.websocket.client - INFO - Subscribed to expected_price.G1.json: ['VN30F1M']\n2026-08-07 00:48:48,305 - dnse_sdk.dnse.websocket.client - INFO - Subscribed to top_price.G1.json: ['VN30F1M']\n2026-08-07 00:48:48,316 - dnse_sdk.dnse.websocket.client - INFO - Subscribed to top_price.G1.json: ['VN30F1M']\n2026-08-07 00:48:48,317 - dnse_sdk.dnse.websocket.client - INFO - Received ping from server, sending pong\n2026-08-07 00:48:51,317 - dnse_sdk.dnse.websocket.client - INFO - Disconnecting...\n2026-08-07 00:48:51,362 - dnse_sdk.dnse.websocket.connection - INFO - Connection closed\n2026-08-07 00:48:51,363 - dnse_sdk.dnse.websocket.client - INFO - Disconnected"
+  },
+  {
+    "name": "derivative_auto_trade_bot_paper",
+    "status": "OK",
+    "crash": false,
+    "result_ok": null,
+    "result_detail": null,
+    "fail_samples": [],
+    "stdout_bytes": 570,
+    "stderr_clean_bytes": 2208,
+    "tail_out": "========== DERIVATIVE AUTO BOT SUMMARY ==========\nStrategy : ema_crossover\nRisk     : balanced\nSymbols  : ['VN30F1M']\nMode     : paper\nLoops    : 1\nMetrics  : signals=0 places=0 rejects=0 gates=0 errors=0\nOMS      : {'n_intents': 0, 'open': 0, 'fills': 0, 'rejects': 0, 'timeouts': 0}\nPaper    : {'positions': [], 'fills': [], 'realized_pnl_points': 0.0, 'fees_paid_points': 0.0, 'n_orders': 0, 'qmax': 100}\nResults  : C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\derivative_auto_trade_results.json\n=================================================\n",
+    "tail_err": "2026-08-07 00:48:53,355 [INFO] dnse_auto_bot.sdk.trading: resolve {'symbol': 'V100F2Q', 'contract': '41I2H3000', 'trading': 'V100F2Q'}\n2026-08-07 00:48:53,505 [INFO] dnse_auto_bot.runtime_helpers: reconcile {'startup': True, 'n_positions': 0, 'n_orders': 0, 'oms': {'n_intents': 0, 'open': 0, 'fills': 0, 'rejects': 0, 'timeouts': 0}}\n2026-08-07 00:48:53,506 [INFO] dnse_auto_bot.runtime_helpers: setup_ok {'remain_secure': 0}\n2026-08-07 00:48:53,507 [INFO] dnse_auto_bot.runtime_helpers: loop_start {'loop': 0}\n2026-08-07 00:48:54,086 [INFO] dnse_auto_bot.runtime_helpers: kill_block {'symbol': 'VN30F1M', 'reason': 'max_drawdown_pct=100.00'}\n2026-08-07 00:48:54,087 [WARNING] dnse_auto_bot.engine.alerts: kill_block {'symbol': 'VN30F1M', 'reason': 'max_drawdown_pct=100.00'}\n2026-08-07 00:48:54,088 [INFO] dnse_auto_bot.runtime_helpers: loop_end {'loop': 0}\n2026-08-07 00:48:54,090 [INFO] dnse_auto_bot.runtime_helpers: results_written {'path': 'C:\\\\Users\\\\ATK\\\\Desktop\\\\DNSELightSpeedV2API\\\\dnse_auto_bot\\\\examples\\\\derivative_auto_trade_results.json'}"
+  },
+  {
+    "name": "smc_full_bot_example_verify",
+    "status": "OK",
+    "crash": false,
+    "result_ok": null,
+    "result_detail": null,
+    "fail_samples": [],
+    "stdout_bytes": 1224,
+    "stderr_clean_bytes": 2794,
+    "tail_out": "  [PASS] G_paper_bot\n  [PASS] H_nested_pnl_config\n  [PASS] I_affordability\nALL_OK = True\nWrote  C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\smc_full_bot_verify.json\nSignal action=HOLD reason=smc_no_setup\nBacktest bars=392 signals=0 fills=0 wr=0.0\nPaper loops=2 exec={'flattened': True, 'reason': 'entries_paused:max_drawdown_pct=100.00'}\nNested TP/SL schema ok=True\nAfford remainSecure=0 qmaxBuy=0 live_ready≈False\n=======================================================\n",
+    "tail_err": "2026-08-07 00:49:01,634 [INFO] dnse_auto_bot.runtime_helpers: kill_block {'symbol': 'VN30F1M', 'reason': 'max_drawdown_pct=100.00'}\n2026-08-07 00:49:01,635 [WARNING] dnse_auto_bot.engine.alerts: kill_block {'symbol': 'VN30F1M', 'reason': 'max_drawdown_pct=100.00'}\n2026-08-07 00:49:01,636 [INFO] dnse_auto_bot.runtime_helpers: loop_end {'loop': 0}\n2026-08-07 00:49:31,638 [INFO] dnse_auto_bot.runtime_helpers: loop_start {'loop': 1}\n2026-08-07 00:49:32,189 [INFO] dnse_auto_bot.runtime_helpers: kill_block {'symbol': 'VN30F1M', 'reason': 'entries_paused:max_drawdown_pct=100.00'}\n2026-08-07 00:49:32,190 [WARNING] dnse_auto_bot.engine.alerts: kill_block {'symbol': 'VN30F1M', 'reason': 'entries_paused:max_drawdown_pct=100.00'}\n2026-08-07 00:49:32,191 [INFO] dnse_auto_bot.runtime_helpers: loop_end {'loop': 1}\n2026-08-07 00:49:32,193 [INFO] dnse_auto_bot.runtime_helpers: results_written {'path': 'C:\\\\Users\\\\ATK\\\\Desktop\\\\DNSELightSpeedV2API\\\\dnse_auto_bot\\\\examples\\\\smc_full_bot_results.json'}"
+  },
+  {
+    "name": "smc_full_bot_example_normal_verify",
+    "status": "OK",
+    "crash": false,
+    "result_ok": null,
+    "result_detail": null,
+    "fail_samples": [],
+    "stdout_bytes": 2982,
+    "stderr_clean_bytes": 0,
+    "tail_out": "  [PASS] get_latest_trade\n  [PASS] get_ohlc\n  [PASS] get_trading_session\n  [PASS] session_watch_probe\n  [PASS] get_orders\n  [PASS] get_positions\n  [PASS] build_stock_order\n  [PASS] get_pnl_configs_STOCK_unsupported\n  [PASS] skip_live_order\nWrote C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\smc_full_bot_example_normal_results.json\n===========================================\n",
+    "tail_err": ""
+  },
+  {
+    "name": "derivative_ema_strategy",
+    "status": "FAIL",
+    "crash": false,
+    "result_ok": false,
+    "result_detail": {
+      "steps": 13,
+      "failed": [
+        "affordability"
+      ]
+    },
+    "fail_samples": [
+      "[FAIL] affordability: qmax=0 remainSecure=0 est_margin≈35038080.0"
+    ],
+    "stdout_bytes": 2639,
+    "stderr_clean_bytes": 0,
+    "tail_out": "\nWrote C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\derivative_ema_results.json\n\n========== SUMMARY ==========\nInstruments : 8\nSymbol      : {'input': 'VN30F1M', 'contract': '41I1G8000', 'trading': 'VN30F1M', 'symbol_type': 'VN30F1M', 'name': 'HĐTL chỉ số VN30 1 tháng'}\nSignal      : HOLD side=NS\nAfford      : {'remain_secure': 0, 'qmax': 0, 'est_initial_margin_1lot': 35038080.0, 'can_afford': False}\nNested TP/SL preview: {'takeProfit': {'enabled': True, 'strategy': 'DELTA_PRICE', 'orderMethod': 'FASTEST', 'orderDeltaPrice': 0, 'deltaPrice': 8.0}, 'stopLoss': {'enabled': True, 'strategy': 'DELTA_PRICE', 'orderMethod': 'FASTEST', 'orderDeltaPrice': 0.0, 'deltaPrice': 5.0}, 'trailingEnabled': False}\nPassed steps: 12/13\n=============================\n",
+    "tail_err": ""
+  },
+  {
+    "name": "test_set_tp_sl_nested",
+    "status": "OK",
+    "crash": false,
+    "result_ok": true,
+    "result_detail": {
+      "ok": true,
+      "checks": 6
+    },
+    "fail_samples": [
+      "FAIL set_nested_and_get_verify {'skipped': True, 'reason': 'no_open_deal'}"
+    ],
+    "stdout_bytes": 2421,
+    "stderr_clean_bytes": 0,
+    "tail_out": "  },\n  \"n_positions\": 0,\n  \"post_probe\": {\n    \"status\": 404,\n    \"body\": {\n      \"status\": 404,\n      \"code\": \"RESOURCE_NOT_FOUND\",\n      \"message\": \"Not found\"\n    }\n  }\n}\nWROTE C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\set_tp_sl_nested_results.json",
+    "tail_err": ""
+  },
+  {
+    "name": "test_set_tp_sl_position",
+    "status": "OK",
+    "crash": false,
+    "result_ok": true,
+    "result_detail": {
+      "ok": true,
+      "checks": 6
+    },
+    "fail_samples": [
+      "FAIL opened_test_position {'reason': 'insufficient_qmax_or_no_token', 'peek': {'remain_secure': 0, 'last_price': 1896.0, 'qmax_buy': 0, 'qmax_sell': 0, 'has_env_token': False, 'skip_token': False}}",
+      "FAIL set_tp_sl_then_get_verify {'skipped': True, 'reason': 'no_open_derivative_deal'}"
+    ],
+    "stdout_bytes": 2599,
+    "stderr_clean_bytes": 0,
+    "tail_out": "  },\n  \"post_missing_deal\": {\n    \"status\": 404,\n    \"body\": {\n      \"status\": 404,\n      \"code\": \"RESOURCE_NOT_FOUND\",\n      \"message\": \"Not found\"\n    }\n  },\n  \"live_verify_skipped\": true\n}\nWROTE C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\set_tp_sl_position_results.json",
+    "tail_err": ""
+  },
+  {
+    "name": "test_otp_email_token_flow",
+    "status": "OK",
+    "crash": false,
+    "result_ok": true,
+    "result_detail": {
+      "ok": true,
+      "checks": 4
+    },
+    "fail_samples": [
+      "OK   trading_token_accepted_by_api {'status': 400, 'code': 'RESOURCE_NOT_FOUND', 'note': 'close fake id: 404 ok, INVALID_TRADING_TOKEN = fail'}",
+      "FAIL set_tp_sl_verified {'skipped': True, 'reason': 'no_open_deal_qmax_or_margin', 'qmax_buy': 0}",
+      "\"note\": \"close fake id: 404 ok, INVALID_TRADING_TOKEN = fail\""
+    ],
+    "stdout_bytes": 1663,
+    "stderr_clean_bytes": 0,
+    "tail_out": "      \"flow\": \"email_otp\"\n    }\n  },\n  \"account\": {\n    \"remain_secure\": 0,\n    \"last_price\": 1896.0,\n    \"qmax_buy\": 0,\n    \"qmax_sell\": 0,\n    \"n_positions\": 0\n  }\n}\nWROTE C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\otp_email_token_flow_results.json",
+    "tail_err": ""
+  },
+  {
+    "name": "live_feature_test",
+    "status": "FAIL",
+    "crash": false,
+    "result_ok": false,
+    "result_detail": {
+      "steps": 16,
+      "failed": [
+        "stock_modify",
+        "deriv_place",
+        "deriv_set_tp_sl",
+        "deriv_close"
+      ]
+    },
+    "fail_samples": [
+      "FAIL stock_modify : HTTP 400 price->2030",
+      "FAIL deriv_place : SKIP: remainSecure=0 — cannot open VN30 for set_tp_sl/close",
+      "PASS deriv_set_tp_sl_dummy : expected fail: set_tp_sl_position failed | method=set_tp_sl_position | status=404",
+      "PASS deriv_close_dummy : expected fail: close_position failed | method=close_position | status=400",
+      "FAIL deriv_set_tp_sl : SKIP: no open derivative position",
+      "FAIL deriv_close : SKIP: no open derivative position"
+    ],
+    "stdout_bytes": 983,
+    "stderr_clean_bytes": 0,
+    "tail_out": "PASS stock_close_position_unsupported : HTTP 400\nPASS stock_set_tp_sl_unsupported : HTTP 400\nPASS deriv_otp : token ok\nPASS deriv_balance : remainSecure=0\nPASS deriv_positions : n=0\nFAIL deriv_place : SKIP: remainSecure=0 — cannot open VN30 for set_tp_sl/close\nPASS deriv_set_tp_sl_dummy : expected fail: set_tp_sl_position failed | method=set_tp_sl_position | status=404\nPASS deriv_close_dummy : expected fail: close_position failed | method=close_position | status=400\nFAIL deriv_set_tp_sl : SKIP: no open derivative position\nFAIL deriv_close : SKIP: no open derivative position\nWrote C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\live_feature_test_results.json\nstock_core_ok= False",
+    "tail_err": ""
+  }
+]

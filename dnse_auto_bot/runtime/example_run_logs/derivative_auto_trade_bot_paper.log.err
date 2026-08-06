@@ -1,0 +1,16 @@
+2026-08-07 00:48:52,845 [INFO] deriv_bot_cli: Starting strategy=ema_crossover profile=balanced symbols=['VN30F1M'] mode=paper forever=False obtain_token=False use_exchange_tp_sl=False require_affordable=True
+2026-08-07 00:48:52,981 [INFO] dnse_auto_bot.sdk.trading: resolve {'symbol': 'VN30F1M', 'contract': '41I1G8000', 'trading': 'VN30F1M'}
+2026-08-07 00:48:53,037 [INFO] dnse_auto_bot.sdk.trading: resolve {'symbol': 'VN30F2M', 'contract': '41I1G9000', 'trading': 'VN30F2M'}
+2026-08-07 00:48:53,095 [INFO] dnse_auto_bot.sdk.trading: resolve {'symbol': 'VN30F1Q', 'contract': '41I1GC000', 'trading': 'VN30F1Q'}
+2026-08-07 00:48:53,175 [INFO] dnse_auto_bot.sdk.trading: resolve {'symbol': 'VN30F2Q', 'contract': '41I1H3000', 'trading': 'VN30F2Q'}
+2026-08-07 00:48:53,225 [INFO] dnse_auto_bot.sdk.trading: resolve {'symbol': 'V100F1M', 'contract': '41I2G8000', 'trading': 'V100F1M'}
+2026-08-07 00:48:53,268 [INFO] dnse_auto_bot.sdk.trading: resolve {'symbol': 'V100F2M', 'contract': '41I2G9000', 'trading': 'V100F2M'}
+2026-08-07 00:48:53,318 [INFO] dnse_auto_bot.sdk.trading: resolve {'symbol': 'V100F1Q', 'contract': '41I2GC000', 'trading': 'V100F1Q'}
+2026-08-07 00:48:53,355 [INFO] dnse_auto_bot.sdk.trading: resolve {'symbol': 'V100F2Q', 'contract': '41I2H3000', 'trading': 'V100F2Q'}
+2026-08-07 00:48:53,505 [INFO] dnse_auto_bot.runtime_helpers: reconcile {'startup': True, 'n_positions': 0, 'n_orders': 0, 'oms': {'n_intents': 0, 'open': 0, 'fills': 0, 'rejects': 0, 'timeouts': 0}}
+2026-08-07 00:48:53,506 [INFO] dnse_auto_bot.runtime_helpers: setup_ok {'remain_secure': 0}
+2026-08-07 00:48:53,507 [INFO] dnse_auto_bot.runtime_helpers: loop_start {'loop': 0}
+2026-08-07 00:48:54,086 [INFO] dnse_auto_bot.runtime_helpers: kill_block {'symbol': 'VN30F1M', 'reason': 'max_drawdown_pct=100.00'}
+2026-08-07 00:48:54,087 [WARNING] dnse_auto_bot.engine.alerts: kill_block {'symbol': 'VN30F1M', 'reason': 'max_drawdown_pct=100.00'}
+2026-08-07 00:48:54,088 [INFO] dnse_auto_bot.runtime_helpers: loop_end {'loop': 0}
+2026-08-07 00:48:54,090 [INFO] dnse_auto_bot.runtime_helpers: results_written {'path': 'C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\derivative_auto_trade_results.json'}

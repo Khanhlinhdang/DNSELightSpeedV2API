@@ -1,0 +1,174 @@
+{
+  "started_at": "2026-08-07T00:48:46",
+  "sdk_origin": "C:/Users/ATK/Desktop/DNSELightSpeedV2API/dnse_sdk/dnse/__init__.py",
+  "api_version": "2026-07-23",
+  "checks": {
+    "sdk_origin_dnse_sdk": {
+      "status": "PASS",
+      "detail": "C:/Users/ATK/Desktop/DNSELightSpeedV2API/dnse_sdk/dnse/__init__.py"
+    },
+    "api_version_2026-07-23": {
+      "status": "PASS",
+      "detail": null
+    },
+    "local_dnse_removed": {
+      "status": "PASS",
+      "detail": null
+    },
+    "rest_get_accounts": {
+      "status": "PASS",
+      "detail": "HTTP 200 | {'name': 'Phạm Công Chế', 'custodyCode': '064C5CHE91', 'investorId': '1000602800', 'accounts': [{'id"
+    },
+    "rest_get_balances": {
+      "status": "PASS",
+      "detail": "HTTP 200 | {'stock': {'totalCash': 7170, 'availableCash': 7167, 'depositInterest': 3, 'totalDebt': 0, 'depositF"
+    },
+    "rest_get_working_dates": {
+      "status": "PASS",
+      "detail": "HTTP 200 | {'workingDates': ['2026-08-07', '2026-08-10', '2026-08-11', '2026-08-12', '2026-08-13', '2026-08-14'"
+    },
+    "rest_get_lastest_session": {
+      "status": "PASS",
+      "detail": "HTTP 200 | {'tradingSessions': [{'marketId': 'DVX', 'boardId': 'G1', 'tscProdGrpId': 'FIO', 'tradingSessionId':"
+    },
+    "rest_get_ohlc": {
+      "status": "PASS",
+      "detail": "HTTP 200 | {'t': [1785808800, 1785809100, 1785809400, 1785809700, 1785810000, 1785810300, 1785810600, 178581090"
+    },
+    "rest_get_quotes": {
+      "status": "PASS",
+      "detail": "HTTP 200 | {'quotes': [], 'nextPageToken': None}"
+    },
+    "rest_get_trades": {
+      "status": "PASS",
+      "detail": "HTTP 200 | {'trades': [], 'nextPageToken': None}"
+    },
+    "rest_get_foreign_trading": {
+      "status": "PASS",
+      "detail": "HTTP 200 | {'foreigners': [], 'nextPageToken': None}"
+    },
+    "rest_get_positions": {
+      "status": "PASS",
+      "detail": "HTTP 200 | {'positions': [], 'pageIndex': 0, 'pageSize': 50, 'pageNumber': 0, 'total': 0}"
+    },
+    "new_get_expected_price": {
+      "status": "PASS",
+      "detail": "HTTP 200 | {'expectedPrices': [], 'nextPageToken': None}"
+    },
+    "new_get_orders_paginated": {
+      "status": "PASS",
+      "detail": "HTTP 200 | {'orders': [], 'totalRecords': 0, 'pageIndex': 0, 'pageSize': 20, 'totalPages': 0}"
+    },
+    "new_get_orders_has_pagination_fields": {
+      "status": "PASS",
+      "detail": [
+        "orders",
+        "totalRecords",
+        "pageIndex",
+        "pageSize",
+        "totalPages"
+      ]
+    },
+    "breaking_orderId_is_string": {
+      "status": "PASS",
+      "detail": "no orders or all string/absent"
+    },
+    "new_get_pnl_configs_alias_dry": {
+      "status": "PASS",
+      "detail": "DRY_OK"
+    },
+    "new_get_position_pnl_configs_dry": {
+      "status": "PASS",
+      "detail": "DRY_OK"
+    },
+    "new_post_order_account_path_dry": {
+      "status": "PASS",
+      "detail": "DRY_OK"
+    },
+    "balances_keys": {
+      "status": "PASS",
+      "detail": [
+        "stock",
+        "derivative",
+        "bond",
+        "egg"
+      ]
+    },
+    "balances_has_asset_sections": {
+      "status": "PASS",
+      "detail": [
+        "stock",
+        "derivative",
+        "bond",
+        "egg"
+      ]
+    },
+    "typed_accounts_list": {
+      "status": "PASS",
+      "detail": "n=1"
+    },
+    "typed_accounts_balances": {
+      "status": "PASS",
+      "detail": true
+    },
+    "ws_hardened_type": {
+      "status": "PASS",
+      "detail": "HardenedTradingClient"
+    },
+    "ws_is_connected": {
+      "status": "PASS",
+      "detail": null
+    },
+    "ws_is_healthy_initial": {
+      "status": "PASS",
+      "detail": null
+    },
+    "ws_subscribe_ohlc": {
+      "status": "PASS",
+      "detail": null
+    },
+    "ws_subscribe_expected_price": {
+      "status": "PASS",
+      "detail": null
+    },
+    "ws_subscribe_quotes": {
+      "status": "PASS",
+      "detail": null
+    },
+    "ws_subscribe_quotes_typed": {
+      "status": "PASS",
+      "detail": null
+    },
+    "ws_typed_quote_callback": {
+      "status": "SKIP",
+      "detail": "no quote in window (off-hours ok)"
+    },
+    "ws_healthy_after_wait": {
+      "status": "PASS",
+      "detail": "last_msg=1786038528.401558"
+    },
+    "ws_attr_client_pong_interval": {
+      "status": "PASS",
+      "detail": 90.0
+    },
+    "ws_attr_max_session_seconds": {
+      "status": "PASS",
+      "detail": 25200
+    },
+    "ws_attr_max_retries": {
+      "status": "PASS",
+      "detail": 0
+    },
+    "ws_disconnect": {
+      "status": "PASS",
+      "detail": null
+    }
+  },
+  "summary": {
+    "pass": 35,
+    "fail": 0,
+    "skip": 1
+  },
+  "errors": [],
+  "finished_at": "2026-08-07T00:48:51"
+}

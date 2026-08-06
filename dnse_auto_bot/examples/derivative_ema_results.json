@@ -1,0 +1,364 @@
+{
+  "started_at": "2026-08-07 00:49:34",
+  "symbol_type": "VN30F1M",
+  "strategy": {
+    "ema_fast": 9,
+    "ema_slow": 21,
+    "resolution": "5"
+  },
+  "token_flow": "send_email_otp → IMAP → create_trading_token",
+  "tp_sl_schema": "nested takeProfit/stopLoss OpenAPI (DELTA_PRICE)",
+  "steps": [
+    {
+      "name": "list_derivative_instruments",
+      "ok": true,
+      "detail": "n=8",
+      "symbols": [
+        "VN30F1M",
+        "VN30F2M",
+        "VN30F1Q",
+        "VN30F2Q",
+        "V100F1M",
+        "V100F2M",
+        "V100F1Q",
+        "V100F2Q"
+      ]
+    },
+    {
+      "name": "resolve_symbol",
+      "ok": true,
+      "detail": {
+        "input": "VN30F1M",
+        "contract": "41I1G8000",
+        "trading": "VN30F1M",
+        "symbol_type": "VN30F1M",
+        "name": "HĐTL chỉ số VN30 1 tháng"
+      }
+    },
+    {
+      "name": "get_ohlc",
+      "ok": true,
+      "detail": "bars=196"
+    },
+    {
+      "name": "registry_ema_signal",
+      "ok": true,
+      "detail": "HOLD",
+      "reason": "no_cross"
+    },
+    {
+      "name": "ema_signal",
+      "ok": true,
+      "detail": "HOLD",
+      "meta": {
+        "prev_index": 194,
+        "index": 195,
+        "ema_fast_prev": 1901.991898636446,
+        "ema_slow_prev": 1904.923368746952,
+        "ema_fast": 1900.793518909157,
+        "ema_slow": 1904.11215340632,
+        "bias": "bearish",
+        "last_close": 1896.0,
+        "last_ts": 1786002300,
+        "registry_ema": {
+          "action": "HOLD",
+          "reason": "no_cross",
+          "side": null,
+          "quantity": null,
+          "price": null,
+          "order_type": "LO",
+          "stop_loss": null,
+          "take_profit": null,
+          "bias": "bearish",
+          "strength": 0.0,
+          "meta": {
+            "ema_fast_prev": 1901.991898636446,
+            "ema_slow_prev": 1904.923368746952,
+            "ema_fast": 1900.793518909157,
+            "ema_slow": 1904.11215340632,
+            "last_close": 1896.0
+          }
+        }
+      }
+    },
+    {
+      "name": "get_balances_derivative",
+      "ok": true,
+      "detail": "remainSecure=0",
+      "body": {
+        "pendingDepositWithdraw": 0,
+        "remainSecure": 0,
+        "usedSecure": 0,
+        "pendingSecure": 0,
+        "holdTaxAndFee": 0,
+        "totalLoanDebt": 0
+      }
+    },
+    {
+      "name": "get_derivative_order_limits",
+      "ok": true,
+      "detail": {
+        "symbol": "41I1G8000",
+        "symbol_type": "VN30F1M",
+        "board_id": "G1",
+        "market_id": "DVX",
+        "basic_price": 1896.0,
+        "ceiling": 2028.7,
+        "floor": 1763.3,
+        "tick_size": 0.1,
+        "lot_size": 1,
+        "security_status": "UNSPECIFIED",
+        "admin_status": "NRM",
+        "trading_method_status": "NRM",
+        "trading_sanction_status": "NRM",
+        "final_trade_date": ""
+      }
+    },
+    {
+      "name": "get_loan_packages",
+      "ok": true,
+      "detail": "HTTP 200 n=1 id=1306"
+    },
+    {
+      "name": "build_pnl_config_body",
+      "ok": true,
+      "detail": {
+        "takeProfit": {
+          "enabled": true,
+          "strategy": "DELTA_PRICE",
+          "orderMethod": "FASTEST",
+          "orderDeltaPrice": 0,
+          "deltaPrice": 8.0
+        },
+        "stopLoss": {
+          "enabled": true,
+          "strategy": "DELTA_PRICE",
+          "orderMethod": "FASTEST",
+          "orderDeltaPrice": 0.0,
+          "deltaPrice": 5.0
+        },
+        "trailingEnabled": false
+      }
+    },
+    {
+      "name": "get_ppse",
+      "ok": true,
+      "detail": "qmaxBuy=0 qmaxSell=0 price=1896.0",
+      "body": {
+        "symbol": "41I1G8000",
+        "trading": "VN30F1M",
+        "price": 1896.0,
+        "loan_package_id": 1306,
+        "qmax_buy": 0,
+        "qmax_sell": 0,
+        "pp0_buy": 0,
+        "pp0_sell": 0,
+        "raw": {
+          "qmaxBuy": 0,
+          "qmaxSell": 0,
+          "price": 1896,
+          "pp0Buy": 0,
+          "pp0Sell": 0
+        }
+      }
+    },
+    {
+      "name": "get_positions_before",
+      "ok": true,
+      "detail": "n=0",
+      "body": []
+    },
+    {
+      "name": "affordability",
+      "ok": false,
+      "detail": "qmax=0 remainSecure=0 est_margin≈35038080.0"
+    },
+    {
+      "name": "skip_live_order",
+      "ok": true,
+      "detail": "SKIP_LIVE_ORDER=1 — no OTP / no place"
+    }
+  ],
+  "instruments": [
+    {
+      "contract_symbol": "41I1G8000",
+      "symbol_type": "VN30F1M",
+      "name": "HĐTL chỉ số VN30 1 tháng",
+      "match_price": 1896,
+      "bid": 1895.9,
+      "ask": 1896,
+      "volume": 222934
+    },
+    {
+      "contract_symbol": "41I1G9000",
+      "symbol_type": "VN30F2M",
+      "name": "HĐTL chỉ số VN30 2 tháng",
+      "match_price": 1900.5,
+      "bid": 1895.5,
+      "ask": 1900.5,
+      "volume": 403
+    },
+    {
+      "contract_symbol": "41I1GC000",
+      "symbol_type": "VN30F1Q",
+      "name": "HĐTL chỉ số VN30 1 quý",
+      "match_price": 1895.5,
+      "bid": 1890.1,
+      "ask": 1896.7,
+      "volume": 146
+    },
+    {
+      "contract_symbol": "41I1H3000",
+      "symbol_type": "VN30F2Q",
+      "name": "HĐTL chỉ số VN30 2 quý",
+      "match_price": 1899.9,
+      "bid": 1897.4,
+      "ask": 1899.8,
+      "volume": 27
+    },
+    {
+      "contract_symbol": "41I2G8000",
+      "symbol_type": "V100F1M",
+      "name": "HĐTL chỉ số VN100 1 tháng",
+      "match_price": 1822.8,
+      "bid": 1806,
+      "ask": 1825.7,
+      "volume": 33
+    },
+    {
+      "contract_symbol": "41I2G9000",
+      "symbol_type": "V100F2M",
+      "name": "HĐTL chỉ số VN100 2 tháng",
+      "match_price": 1823.2,
+      "bid": 1805,
+      "ask": 1836,
+      "volume": 2
+    },
+    {
+      "contract_symbol": "41I2GC000",
+      "symbol_type": "V100F1Q",
+      "name": "HĐTL chỉ số VN100 1 quý",
+      "match_price": 1813.1,
+      "bid": 1813,
+      "ask": 1833.1,
+      "volume": 12
+    },
+    {
+      "contract_symbol": "41I2H3000",
+      "symbol_type": "V100F2Q",
+      "name": "HĐTL chỉ số VN100 2 quý",
+      "match_price": 1819,
+      "bid": 1819.1,
+      "ask": 1835.4,
+      "volume": 4
+    }
+  ],
+  "resolved": {
+    "input": "VN30F1M",
+    "contract": "41I1G8000",
+    "trading": "VN30F1M",
+    "symbol_type": "VN30F1M",
+    "name": "HĐTL chỉ số VN30 1 tháng"
+  },
+  "ohlc_bars": 196,
+  "ohlc_last_close": 1896.0,
+  "signal": "HOLD",
+  "signal_meta": {
+    "prev_index": 194,
+    "index": 195,
+    "ema_fast_prev": 1901.991898636446,
+    "ema_slow_prev": 1904.923368746952,
+    "ema_fast": 1900.793518909157,
+    "ema_slow": 1904.11215340632,
+    "bias": "bearish",
+    "last_close": 1896.0,
+    "last_ts": 1786002300,
+    "registry_ema": {
+      "action": "HOLD",
+      "reason": "no_cross",
+      "side": null,
+      "quantity": null,
+      "price": null,
+      "order_type": "LO",
+      "stop_loss": null,
+      "take_profit": null,
+      "bias": "bearish",
+      "strength": 0.0,
+      "meta": {
+        "ema_fast_prev": 1901.991898636446,
+        "ema_slow_prev": 1904.923368746952,
+        "ema_fast": 1900.793518909157,
+        "ema_slow": 1904.11215340632,
+        "last_close": 1896.0
+      }
+    }
+  },
+  "order_side": "NS",
+  "balances_derivative": {
+    "pendingDepositWithdraw": 0,
+    "remainSecure": 0,
+    "usedSecure": 0,
+    "pendingSecure": 0,
+    "holdTaxAndFee": 0,
+    "totalLoanDebt": 0
+  },
+  "limits": {
+    "symbol": "41I1G8000",
+    "symbol_type": "VN30F1M",
+    "board_id": "G1",
+    "market_id": "DVX",
+    "basic_price": 1896.0,
+    "ceiling": 2028.7,
+    "floor": 1763.3,
+    "tick_size": 0.1,
+    "lot_size": 1,
+    "security_status": "UNSPECIFIED",
+    "admin_status": "NRM",
+    "trading_method_status": "NRM",
+    "trading_sanction_status": "NRM",
+    "final_trade_date": ""
+  },
+  "intended_order_price": 2028.7,
+  "nested_pnl_config_preview": {
+    "takeProfit": {
+      "enabled": true,
+      "strategy": "DELTA_PRICE",
+      "orderMethod": "FASTEST",
+      "orderDeltaPrice": 0,
+      "deltaPrice": 8.0
+    },
+    "stopLoss": {
+      "enabled": true,
+      "strategy": "DELTA_PRICE",
+      "orderMethod": "FASTEST",
+      "orderDeltaPrice": 0.0,
+      "deltaPrice": 5.0
+    },
+    "trailingEnabled": false
+  },
+  "ppse": {
+    "symbol": "41I1G8000",
+    "trading": "VN30F1M",
+    "price": 1896.0,
+    "loan_package_id": 1306,
+    "qmax_buy": 0,
+    "qmax_sell": 0,
+    "pp0_buy": 0,
+    "pp0_sell": 0,
+    "raw": {
+      "qmaxBuy": 0,
+      "qmaxSell": 0,
+      "price": 1896,
+      "pp0Buy": 0,
+      "pp0Sell": 0
+    }
+  },
+  "positions_before": [],
+  "affordability": {
+    "remain_secure": 0,
+    "qmax": 0,
+    "est_initial_margin_1lot": 35038080.0,
+    "can_afford": false
+  },
+  "finished_at": "2026-08-07 00:49:37"
+}

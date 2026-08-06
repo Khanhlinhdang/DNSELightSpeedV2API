@@ -21,7 +21,17 @@ try:
 except ImportError:  # pragma: no cover
     load_dotenv = None
 
-from dnse import DNSEClient, TradingClient
+from dnse_sdk.dnse import DNSEClient, TradingClient
+from dnse_auto_bot.sdk.errors import (
+    DNSEAPIError,
+    DNSEAuthError,
+    DNSERateLimitError,
+    DNSESessionExpiredError,
+    TOKEN_EXPIRY_CODES,
+    RateLimitInfo,
+    parse_rate_limit_info,
+)
+from dnse_auto_bot.sdk.hardened_ws import HardenedTradingClient
 from dnse_auto_bot.sdk.order_utils import (
     DERIVATIVE_LOT_SIZE,
     DERIVATIVE_TICK_SIZE,
@@ -39,46 +49,32 @@ from dnse_auto_bot.sdk.order_utils import (
     stock_tick_size_vnd,
     to_vnd_price,
 )
+from dnse_auto_bot.sdk.resources import (
+    AccountsResource,
+    MarketResource,
+    OrdersResource,
+    PositionsResource,
+    RegistrationResource,
+)
+from dnse_auto_bot.sdk.sanitize import sanitize_metadata_json
 
 JsonDict = Dict[str, Any]
 Response = Tuple[int, Any]
 
+_MAX_HTTP_RETRIES = 3
+_RETRY_BASE_DELAY = 1.0
+
 __all__ = [
     "DNSEClientV2",
     "DNSEAPIError",
+    "DNSEAuthError",
+    "DNSERateLimitError",
+    "DNSESessionExpiredError",
+    "RateLimitInfo",
     "OrderValidationError",
     "OrderLimits",
     "DerivativeOrderLimits",
 ]
-
-
-class DNSEAPIError(Exception):
-    """Raised when a REST call returns a non-success HTTP status (if ``raise_on_error``)."""
-
-    def __init__(
-        self,
-        message: str,
-        *,
-        status: Optional[int] = None,
-        code: Optional[str] = None,
-        body: Any = None,
-        method: Optional[str] = None,
-    ):
-        super().__init__(message)
-        self.status = status
-        self.code = code
-        self.body = body
-        self.method = method
-
-    def __str__(self) -> str:
-        parts = [super().__str__()]
-        if self.method:
-            parts.append(f"method={self.method}")
-        if self.status is not None:
-            parts.append(f"status={self.status}")
-        if self.code:
-            parts.append(f"code={self.code}")
-        return " | ".join(parts)
 
 
 def _load_credentials(
@@ -121,11 +117,45 @@ def _parse_body(body: Any) -> Any:
         text = body.strip()
         if not text:
             return None
+        sanitized = sanitize_metadata_json(text)
         try:
-            return json.loads(text)
+            return json.loads(sanitized)
         except json.JSONDecodeError:
+            if sanitized is not text:
+                try:
+                    return json.loads(text)
+                except json.JSONDecodeError:
+                    pass
             return body
     return body
+
+
+def _maybe_typed_ws_cb(
+    callback: Optional[Callable],
+    event_hint: str,
+    *,
+    typed: bool,
+) -> Optional[Callable]:
+    """Wrap a WS callback to parse payloads into Stream* models when ``typed=True``."""
+    if callback is None or not typed:
+        return callback
+    from dnse_auto_bot.sdk.models.stream import parse_stream_payload
+
+    def _wrapped(payload: Any = None, *args: Any, **kwargs: Any) -> Any:
+        # Official SDK may call as on_x(model) or on_x(payload=...).
+        raw = payload
+        if raw is None and args:
+            raw = args[0]
+            args = args[1:]
+        if raw is None and "data" in kwargs:
+            raw = kwargs.pop("data")
+        parsed = parse_stream_payload(raw, event=event_hint)
+        try:
+            return callback(parsed, *args, **kwargs)
+        except TypeError:
+            return callback(parsed)
+
+    return _wrapped
 
 
 def _extract_error_code(data: Any) -> Optional[str]:
@@ -181,6 +211,7 @@ class DNSEClientV2:
         ws_encoding: str = "json",
         parse_json: bool = True,
         raise_on_error: bool = False,
+        max_http_retries: int = _MAX_HTTP_RETRIES,
     ):
         """
         Args:
@@ -188,11 +219,12 @@ class DNSEClientV2:
             api_secret: DNSE API secret. Defaults to env ``secret-key``.
             base_url: REST base URL.
             ws_url: WebSocket gateway base URL.
-            api_version: Sent as ``version`` header (default SDK: ``2026-05-07``).
+            api_version: Sent as ``version`` header (default official SDK: ``2026-07-23``).
             env_file: Optional path to ``.env``.
             ws_encoding: Default WS encoding: ``json`` or ``msgpack``.
             parse_json: Parse REST response bodies as JSON when possible.
             raise_on_error: If True, raise ``DNSEAPIError`` when HTTP status >= 400.
+            max_http_retries: Retries on HTTP 429 (honours Retry-After when present).
         """
         self.api_key, self.api_secret = _load_credentials(api_key, api_secret, env_file)
         self.base_url = base_url.rstrip("/")
@@ -200,6 +232,7 @@ class DNSEClientV2:
         self.ws_encoding = ws_encoding
         self.parse_json = parse_json
         self.raise_on_error = raise_on_error
+        self.max_http_retries = max(1, int(max_http_retries))
 
         self._rest = DNSEClient(
             api_key=self.api_key,
@@ -207,12 +240,115 @@ class DNSEClientV2:
             base_url=self.base_url,
             api_version=api_version,
         )
-        self._ws: Optional[TradingClient] = None
+        self._ws: Optional[HardenedTradingClient] = None
         self._account_cache: Optional[JsonDict] = None
+        self._trading_token: Optional[str] = None
+        self._last_rate_limit: Optional[RateLimitInfo] = None
+        self._resources_ready = False
+        # Lazy resource facades (set on first access via properties)
+        self._accounts_res: Optional[AccountsResource] = None
+        self._orders_res: Optional[OrdersResource] = None
+        self._positions_res: Optional[PositionsResource] = None
+        self._market_res: Optional[MarketResource] = None
+        self._registration_res: Optional[RegistrationResource] = None
 
     # ------------------------------------------------------------------
     # Internals
     # ------------------------------------------------------------------
+    def set_trading_token(self, token: Optional[str]) -> None:
+        """Store trading token for subsequent order / PnL / close mutations."""
+        self._trading_token = str(token) if token else None
+
+    def clear_trading_token(self) -> None:
+        self._trading_token = None
+
+    @property
+    def trading_token(self) -> Optional[str]:
+        return self._trading_token
+
+    def _resolve_trading_token(self, trading_token: Optional[str] = None) -> str:
+        token = trading_token or self._trading_token or os.getenv("TRADING_TOKEN")
+        if not token:
+            raise ValueError(
+                "trading_token required (pass explicitly, call set_trading_token, or set TRADING_TOKEN)"
+            )
+        return str(token)
+
+    @property
+    def accounts(self) -> AccountsResource:
+        if self._accounts_res is None:
+            self._accounts_res = AccountsResource(self)
+        return self._accounts_res
+
+    @property
+    def orders(self) -> OrdersResource:
+        if self._orders_res is None:
+            self._orders_res = OrdersResource(self)
+        return self._orders_res
+
+    @property
+    def positions(self) -> PositionsResource:
+        if self._positions_res is None:
+            self._positions_res = PositionsResource(self)
+        return self._positions_res
+
+    @property
+    def market(self) -> MarketResource:
+        if self._market_res is None:
+            self._market_res = MarketResource(self)
+        return self._market_res
+
+    @property
+    def registration(self) -> RegistrationResource:
+        if self._registration_res is None:
+            self._registration_res = RegistrationResource(self)
+        return self._registration_res
+
+    @property
+    def last_rate_limit(self) -> Optional[RateLimitInfo]:
+        return self._last_rate_limit
+
+    def _raise_for_status(
+        self,
+        status: int,
+        parsed: Any,
+        *,
+        method: str,
+        headers: Optional[Dict[str, str]] = None,
+    ) -> None:
+        code = _extract_error_code(parsed)
+        msg = _extract_error_message(parsed, f"HTTP {status}")
+        rl = parse_rate_limit_info(headers) if headers else None
+        if rl:
+            self._last_rate_limit = rl
+        retry_after = None
+        if headers:
+            raw = headers.get("Retry-After") or headers.get("retry-after")
+            if raw:
+                try:
+                    retry_after = float(raw)
+                except (TypeError, ValueError):
+                    retry_after = None
+        if status == 429:
+            raise DNSERateLimitError(
+                msg,
+                status=status,
+                code=code,
+                body=parsed,
+                method=method,
+                rate_limit_info=rl,
+                retry_after=retry_after,
+            )
+        if code in TOKEN_EXPIRY_CODES or (
+            status in (401, 403) and code and "TOKEN" in str(code).upper()
+        ):
+            raise DNSESessionExpiredError(
+                msg, status=status, code=code, body=parsed, method=method
+            )
+        if status in (401, 403):
+            raise DNSEAuthError(msg, status=status, code=code, body=parsed, method=method)
+        raise DNSEAPIError(msg, status=status, code=code, body=parsed, method=method)
+
     def _wrap(self, status: Any, body: Any, *, method: str) -> Response:
         if status is None and body is None:
             # dry_run
@@ -220,30 +356,40 @@ class DNSEClientV2:
         parsed = _parse_body(body) if self.parse_json else body
         code = int(status)
         if self.raise_on_error and code >= 400:
-            err_code = _extract_error_code(parsed)
-            raise DNSEAPIError(
-                _extract_error_message(parsed, f"HTTP {code}"),
-                status=code,
-                code=err_code,
-                body=parsed,
-                method=method,
-            )
+            self._raise_for_status(code, parsed, method=method)
         return code, parsed
 
     def _call(self, method_name: str, fn: Callable[..., Tuple[Any, Any]], *args, **kwargs) -> Response:
-        try:
-            status, body = fn(*args, **kwargs)
-        except DNSEAPIError:
-            raise
-        except Exception as exc:
-            raise DNSEAPIError(
-                f"Transport/client error: {exc}",
-                status=None,
-                code=type(exc).__name__,
-                body=None,
-                method=method_name,
-            ) from exc
-        return self._wrap(status, body, method=method_name)
+        last_status: Any = None
+        last_body: Any = None
+        for attempt in range(self.max_http_retries):
+            try:
+                status, body = fn(*args, **kwargs)
+            except DNSEAPIError:
+                raise
+            except Exception as exc:
+                raise DNSEAPIError(
+                    f"Transport/client error: {exc}",
+                    status=None,
+                    code=type(exc).__name__,
+                    body=None,
+                    method=method_name,
+                ) from exc
+
+            last_status, last_body = status, body
+            # dry_run
+            if status is None and body is None:
+                return 0, None
+
+            code = int(status)
+            if code == 429 and attempt + 1 < self.max_http_retries:
+                parsed = _parse_body(body) if self.parse_json else body
+                delay = _RETRY_BASE_DELAY * (2**attempt)
+                time.sleep(delay)
+                continue
+            return self._wrap(status, body, method=method_name)
+
+        return self._wrap(last_status, last_body, method=method_name)
 
     @property
     def rest(self) -> DNSEClient:
@@ -252,13 +398,18 @@ class DNSEClientV2:
 
     @property
     def ws(self) -> Optional[TradingClient]:
-        """Underlying ``TradingClient`` after ``ws_connect``."""
+        """Underlying hardened ``TradingClient`` after ``ws_connect``."""
         return self._ws
 
     @property
     def ws_is_healthy(self) -> bool:
         """True when WS is connected, authenticated and heartbeat is healthy."""
         return bool(self._ws and self._ws.is_healthy)
+
+    @property
+    def ws_is_connected(self) -> bool:
+        """True when WS socket is up and authenticated."""
+        return bool(self._ws and getattr(self._ws, "is_connected", False))
 
     # ------------------------------------------------------------------
     # Account helpers
@@ -410,15 +561,25 @@ class DNSEClientV2:
         account_no: Optional[str] = None,
         market_type: str = "STOCK",
         order_category: Optional[str] = "NORMAL",
+        page_index: Optional[int] = 0,
+        page_size: Optional[int] = 50,
         dry_run: bool = False,
     ) -> Response:
-        """Sổ lệnh trong ngày. Returns ``(200, {"orders": [...]})``."""
+        """
+        Sổ lệnh trong ngày (API ``2026-07-23``+: bắt buộc ``pageIndex``/``pageSize``).
+
+        Supports ``orderCategory`` ``NORMAL`` | ``STOP`` | ``OCO`` and ``marketType``
+        ``STOCK`` | ``DERIVATIVE`` | ``BOND`` per DNSE changelog 2026-08-06.
+        ``orderId`` in response is ``string``.
+        """
         return self._call(
             "get_orders",
             self._rest.get_orders,
             self._account(account_no),
             market_type,
             order_category=order_category,
+            page_index=page_index,
+            page_size=page_size,
             dry_run=dry_run,
         )
 
@@ -1426,31 +1587,29 @@ class DNSEClientV2:
     def post_order(
         self,
         payload: JsonDict,
-        trading_token: str,
+        trading_token: Optional[str] = None,
         market_type: str = "STOCK",
         order_category: str = "NORMAL",
+        account_no: Optional[str] = None,
         dry_run: bool = False,
     ) -> Response:
         """
-        Đặt lệnh mới. Cần ``trading_token`` hợp lệ.
+        Đặt lệnh mới qua official ``POST /accounts/{accountNo}/orders``.
 
-        Args:
-            payload: Ví dụ
-                ``{"accountNo", "symbol", "side", "orderType", "price", "quantity", "loanPackageId"}``.
-                ``price`` phải là **VND (đồng)**, ``quantity`` bội số lot (cổ phiếu: 100).
-
-        Errors (thực tế):
-            HTTP 400 ``INVALID_TRADING_TOKEN`` — token không hợp lệ.
-            HTTP 400 ``CAN_NOT_PLACE_ORDER_ON_HALTED_SYMBOL`` — mã bị halt.
-            Rejected order codes (DNSE docs): ``INVALID_PRICE_LOT``, ``INVALID_QUANTITY_LOT``,
-            ``QMAX_EXCEED``, floor/ceiling violations.
+        Supports ``orderCategory`` NORMAL/STOP/OCO and marketType STOCK/DERIVATIVE/BOND
+        (see changelog 2026-08-06). ``account_no`` defaults from payload or default account.
+        ``trading_token`` defaults to ``set_trading_token`` / env ``TRADING_TOKEN``.
         """
+        acct = account_no or self._account(
+            (payload or {}).get("accountNo") or (payload or {}).get("account_no")
+        )
         return self._call(
             "post_order",
             self._rest.post_order,
+            acct,
             market_type,
             payload,
-            trading_token,
+            self._resolve_trading_token(trading_token),
             order_category=order_category,
             dry_run=dry_run,
         )
@@ -1459,7 +1618,7 @@ class DNSEClientV2:
         self,
         order_id: Union[str, int],
         payload: JsonDict,
-        trading_token: str,
+        trading_token: Optional[str] = None,
         account_no: Optional[str] = None,
         market_type: str = "STOCK",
         order_category: Optional[str] = "NORMAL",
@@ -1475,10 +1634,10 @@ class DNSEClientV2:
             "put_order",
             self._rest.put_order,
             self._account(account_no),
-            order_id,
+            str(order_id),
             market_type,
             payload,
-            trading_token,
+            self._resolve_trading_token(trading_token),
             order_category=order_category,
             dry_run=dry_run,
         )
@@ -1486,7 +1645,7 @@ class DNSEClientV2:
     def cancel_order(
         self,
         order_id: Union[str, int],
-        trading_token: str,
+        trading_token: Optional[str] = None,
         account_no: Optional[str] = None,
         market_type: str = "STOCK",
         order_category: Optional[str] = "NORMAL",
@@ -1502,9 +1661,9 @@ class DNSEClientV2:
             "cancel_order",
             self._rest.cancel_order,
             self._account(account_no),
-            order_id,
+            str(order_id),
             market_type,
-            trading_token,
+            self._resolve_trading_token(trading_token),
             order_category=order_category,
             dry_run=dry_run,
         )
@@ -1512,7 +1671,7 @@ class DNSEClientV2:
     def close_position(
         self,
         position_id: Union[str, int],
-        trading_token: str,
+        trading_token: Optional[str] = None,
         market_type: str = "DERIVATIVE",
         dry_run: bool = False,
     ) -> Response:
@@ -1532,7 +1691,7 @@ class DNSEClientV2:
             self._rest.close_position,
             position_id,
             market_type,
-            trading_token,
+            self._resolve_trading_token(trading_token),
             dry_run=dry_run,
         )
 
@@ -1543,27 +1702,62 @@ class DNSEClientV2:
         dry_run: bool = False,
     ) -> Response:
         """
-        Lấy cấu hình chốt lời / cắt lỗ theo position (deal).
+        Lấy cấu hình TP/SL (alias → official ``GET /positions/{id}/pnl-configs``).
 
-        Docs: ``GET /accounts/positions/{id}/pnl-configs?marketType=DERIVATIVE``
-        (developers: get-pnl-configs-position).
-
-        Response (ACTIVE): ``takeProfitEnabled``, ``stopLossEnabled``,
-        ``takeProfitStrategy`` / ``stopLossStrategy`` (``PNL_RATE``|``DELTA_PRICE``),
-        ``takeProfitDeltaPrice`` / ``stopLossDeltaPrice``, rates, order deltas, ``status``.
-
-        Used by ``set_tp_sl_position(verify=True)`` to confirm TP/SL was applied.
-
-        Errors (thực tế):
-            HTTP 404 ``RESOURCE_NOT_FOUND`` — deal không tồn tại.
-            HTTP 400 ``UNSUPPORTED_MARKET_TYPE`` — ``STOCK``.
-            HTTP 400 ``INVALID_MARKET_TYPE`` — thiếu ``marketType``.
+        Changelog 2026-08-06: endpoint mới ``/positions/{id}/pnl-configs`` (khuyến nghị).
         """
         return self._call(
             "get_pnl_configs_position",
-            self._rest.get_pnl_configs_position,
-            position_id,
+            self._rest.get_position_pnl_configs,
             market_type,
+            position_id,
+            dry_run=dry_run,
+        )
+
+    def post_pnl_configs_position(
+        self,
+        position_id: Union[str, int],
+        body: JsonDict,
+        market_type: str = "DERIVATIVE",
+        trading_token: Optional[str] = None,
+        dry_run: bool = False,
+    ) -> Response:
+        """Alias → official ``POST /positions/{id}/pnl-configs``."""
+        return self._call(
+            "post_pnl_configs_position",
+            self._rest.post_position_pnl_configs,
+            market_type,
+            position_id,
+            body,
+            self._resolve_trading_token(trading_token),
+            dry_run=dry_run,
+        )
+
+    def get_position_pnl_configs(
+        self,
+        position_id: Union[str, int],
+        market_type: str = "DERIVATIVE",
+        dry_run: bool = False,
+    ) -> Response:
+        """Official name for ``get_pnl_configs_position``."""
+        return self.get_pnl_configs_position(
+            position_id, market_type=market_type, dry_run=dry_run
+        )
+
+    def post_position_pnl_configs(
+        self,
+        position_id: Union[str, int],
+        body: JsonDict,
+        market_type: str = "DERIVATIVE",
+        trading_token: Optional[str] = None,
+        dry_run: bool = False,
+    ) -> Response:
+        """Official name for ``post_pnl_configs_position``."""
+        return self.post_pnl_configs_position(
+            position_id,
+            body,
+            market_type=market_type,
+            trading_token=trading_token,
             dry_run=dry_run,
         )
 
@@ -1631,15 +1825,13 @@ class DNSEClientV2:
                 take_profit=take_profit,
                 stop_loss=stop_loss,
             )
-        if not trading_token:
-            trading_token = os.getenv("TRADING_TOKEN")
         status, resp = self._call(
             "set_tp_sl_position",
-            self._rest.post_pnl_configs_position,
+            self._rest.post_position_pnl_configs,
+            market_type,
             position_id,
             body,
-            market_type,
-            trading_token,
+            self._resolve_trading_token(trading_token),
             dry_run=dry_run,
         )
         if dry_run or status >= 400 or not verify:
@@ -2082,6 +2274,34 @@ class DNSEClientV2:
             dry_run=dry_run,
         )
 
+    def get_expected_price(
+        self,
+        symbol: str,
+        board_id: Optional[str] = None,
+        from_date: Optional[int] = None,
+        to_date: Optional[int] = None,
+        limit: Optional[int] = None,
+        order: Optional[str] = None,
+        next_page_token: Optional[str] = None,
+        dry_run: bool = False,
+    ) -> Response:
+        """
+        Giá dự khớp (ATO/ATC) — changelog 2026-08-06.
+        Official: ``GET /price/{symbol}/expected-price``.
+        """
+        return self._call(
+            "get_expected_price",
+            self._rest.get_expected_price,
+            symbol,
+            board_id=board_id,
+            from_date=from_date,
+            to_date=to_date,
+            limit=limit,
+            order=order,
+            next_page_token=next_page_token,
+            dry_run=dry_run,
+        )
+
     def get_foreign_trading(
         self,
         symbol: str,
@@ -2165,21 +2385,29 @@ class DNSEClientV2:
     # ------------------------------------------------------------------
     # WebSocket lifecycle
     # ------------------------------------------------------------------
-    async def ws_connect(self, encoding: Optional[str] = None) -> TradingClient:
+    async def ws_connect(
+        self,
+        encoding: Optional[str] = None,
+        *,
+        max_retries: int = 0,
+        heartbeat_interval: float = 25.0,
+    ) -> TradingClient:
         """
         Kết nối + HMAC auth tới WS gateway.
 
-        Returns:
-            ``TradingClient`` đã authenticated.
+        Uses ``HardenedTradingClient`` (unlimited reconnect when ``max_retries<=0``,
+        proactive PONG, 7h session rotate). Returns authenticated client.
         """
         encoding = encoding or self.ws_encoding
         if self._ws is not None:
             await self.ws_disconnect()
-        self._ws = TradingClient(
+        self._ws = HardenedTradingClient(
             api_key=self.api_key,
             api_secret=self.api_secret,
             base_url=self.ws_url,
             encoding=encoding,
+            max_retries=max_retries,
+            heartbeat_interval=heartbeat_interval,
         )
         await self._ws.connect()
         return self._ws
@@ -2216,11 +2444,13 @@ class DNSEClientV2:
         on_trade: Optional[Callable] = None,
         board_id: Optional[str] = "G1",
         encoding: Optional[str] = None,
+        *,
+        typed: bool = False,
     ) -> None:
-        """Realtime tick (channel ``tick.{board}.json``)."""
+        """Realtime tick (channel ``tick.{board}.json``). ``typed=True`` → ``StreamTrade``."""
         await self._require_ws().subscribe_trades(
             symbols,
-            on_trade=on_trade,
+            on_trade=_maybe_typed_ws_cb(on_trade, "trade", typed=typed),
             encoding=encoding or self.ws_encoding,
             board_id=board_id,
         )
@@ -2246,11 +2476,13 @@ class DNSEClientV2:
         on_quote: Optional[Callable] = None,
         board_id: Optional[str] = "G1",
         encoding: Optional[str] = None,
+        *,
+        typed: bool = False,
     ) -> None:
-        """Realtime BBO (``top_price``)."""
+        """Realtime BBO (``top_price``). ``typed=True`` → ``StreamQuote``."""
         await self._require_ws().subscribe_quotes(
             symbols,
-            on_quote=on_quote,
+            on_quote=_maybe_typed_ws_cb(on_quote, "quote", typed=typed),
             encoding=encoding or self.ws_encoding,
             board_id=board_id,
         )
@@ -2261,12 +2493,14 @@ class DNSEClientV2:
         resolution: Optional[str] = "1",
         on_ohlc: Optional[Callable] = None,
         encoding: Optional[str] = None,
+        *,
+        typed: bool = False,
     ) -> None:
-        """Realtime OHLC đang chạy. ``resolution``: ``1|3|5|15|30|1H|1D|1W``."""
+        """Realtime OHLC đang chạy. ``typed=True`` → ``StreamOhlc``."""
         await self._require_ws().subscribe_ohlc(
             symbols,
             resolution=resolution,
-            on_ohlc=on_ohlc,
+            on_ohlc=_maybe_typed_ws_cb(on_ohlc, "ohlc", typed=typed),
             encoding=encoding or self.ws_encoding,
         )
 
@@ -2276,12 +2510,14 @@ class DNSEClientV2:
         resolution: Optional[str] = "1",
         on_ohlc: Optional[Callable] = None,
         encoding: Optional[str] = None,
+        *,
+        typed: bool = False,
     ) -> None:
-        """Realtime nến đã đóng."""
+        """Realtime nến đã đóng. ``typed=True`` → ``StreamOhlc``."""
         await self._require_ws().subscribe_ohlc_closed(
             symbols,
             resolution=resolution,
-            on_ohlc=on_ohlc,
+            on_ohlc=_maybe_typed_ws_cb(on_ohlc, "ohlc_closed", typed=typed),
             encoding=encoding or self.ws_encoding,
         )
 
@@ -2306,11 +2542,15 @@ class DNSEClientV2:
         on_expected_price: Optional[Callable] = None,
         board_id: Optional[str] = "G1",
         encoding: Optional[str] = None,
+        *,
+        typed: bool = False,
     ) -> None:
-        """Giá dự kiến ATO/ATC."""
+        """Giá dự kiến ATO/ATC. ``typed=True`` → ``StreamExpectedPrice``."""
         await self._require_ws().subscribe_expected_price(
             symbols,
-            on_expected_price=on_expected_price,
+            on_expected_price=_maybe_typed_ws_cb(
+                on_expected_price, "expected_price", typed=typed
+            ),
             encoding=encoding or self.ws_encoding,
             board_id=board_id,
         )
@@ -2362,12 +2602,14 @@ class DNSEClientV2:
         board_id: str = "G1",
         on_session: Optional[Callable] = None,
         encoding: Optional[str] = None,
+        *,
+        typed: bool = False,
     ) -> None:
-        """Realtime trạng thái phiên giao dịch."""
+        """Realtime trạng thái phiên giao dịch. ``typed=True`` → ``StreamSession``."""
         await self._require_ws().subscribe_session(
             product_group_id=product_group_id,
             board_id=board_id,
-            on_session=on_session,
+            on_session=_maybe_typed_ws_cb(on_session, "session", typed=typed),
             encoding=encoding or self.ws_encoding,
         )
 
@@ -2379,11 +2621,13 @@ class DNSEClientV2:
         market_type: str = "STOCK",
         on_order_event: Optional[Callable] = None,
         encoding: Optional[str] = None,
+        *,
+        typed: bool = False,
     ) -> None:
-        """Realtime sự kiện lệnh của chính tài khoản (``order.{market}.{encoding}``)."""
+        """Realtime sự kiện lệnh. ``typed=True`` → ``StreamOrder``."""
         await self._require_ws().subscribe_order_event(
             market_type=market_type,
-            on_order_event=on_order_event,
+            on_order_event=_maybe_typed_ws_cb(on_order_event, "order_event", typed=typed),
             encoding=encoding or self.ws_encoding,
         )
 
@@ -2392,11 +2636,15 @@ class DNSEClientV2:
         market_type: str = "STOCK",
         on_position_event: Optional[Callable] = None,
         encoding: Optional[str] = None,
+        *,
+        typed: bool = False,
     ) -> None:
-        """Realtime sự kiện vị thế của chính tài khoản."""
+        """Realtime sự kiện vị thế. ``typed=True`` → ``StreamPosition``."""
         await self._require_ws().subscribe_position_event(
             market_type=market_type,
-            on_position_event=on_position_event,
+            on_position_event=_maybe_typed_ws_cb(
+                on_position_event, "position_event", typed=typed
+            ),
             encoding=encoding or self.ws_encoding,
         )
 
@@ -2446,17 +2694,29 @@ class DNSEClientV2:
             encoding=encoding or self.ws_encoding,
         )
 
-    async def subscribe_orders(self, on_order: Optional[Callable] = None) -> None:
-        """Subscribe channel legacy ``orders``."""
-        await self._require_ws().subscribe_orders(on_order=on_order)
+    async def subscribe_orders(
+        self, on_order: Optional[Callable] = None, *, typed: bool = False
+    ) -> None:
+        """Subscribe channel legacy ``orders``. ``typed=True`` → ``StreamOrder``."""
+        await self._require_ws().subscribe_orders(
+            on_order=_maybe_typed_ws_cb(on_order, "order", typed=typed)
+        )
 
-    async def subscribe_positions(self, on_position: Optional[Callable] = None) -> None:
-        """Subscribe channel legacy ``positions``."""
-        await self._require_ws().subscribe_positions(on_position=on_position)
+    async def subscribe_positions(
+        self, on_position: Optional[Callable] = None, *, typed: bool = False
+    ) -> None:
+        """Subscribe channel legacy ``positions``. ``typed=True`` → ``StreamPosition``."""
+        await self._require_ws().subscribe_positions(
+            on_position=_maybe_typed_ws_cb(on_position, "position", typed=typed)
+        )
 
-    async def subscribe_account(self, on_account: Optional[Callable] = None) -> None:
-        """Subscribe cập nhật tài khoản realtime (channel ``account``)."""
-        await self._require_ws().subscribe_account(on_account=on_account)
+    async def subscribe_account(
+        self, on_account: Optional[Callable] = None, *, typed: bool = False
+    ) -> None:
+        """Subscribe cập nhật tài khoản realtime. ``typed=True`` → ``StreamAccountUpdate``."""
+        await self._require_ws().subscribe_account(
+            on_account=_maybe_typed_ws_cb(on_account, "account", typed=typed)
+        )
 
     async def __aenter__(self) -> "DNSEClientV2":
         await self.ws_connect()

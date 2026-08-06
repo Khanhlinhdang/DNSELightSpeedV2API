@@ -1,0 +1,22 @@
+2026-08-07 00:48:55,439 [INFO] smc_full_example: SMC full example mode=verify
+2026-08-07 00:48:55,459 [INFO] smc_full_example: Strategy module: dnse_auto_bot.strategies.smc_lq_ob (registry name smc_lq_ob)
+2026-08-07 00:48:55,682 [INFO] dnse_auto_bot.sdk.trading: resolve {'symbol': 'VN30F1M', 'contract': '41I1G8000', 'trading': 'VN30F1M'}
+2026-08-07 00:49:00,556 [INFO] dnse_auto_bot.sdk.trading: resolve {'symbol': 'VN30F1M', 'contract': '41I1G8000', 'trading': 'VN30F1M'}
+2026-08-07 00:49:00,636 [INFO] dnse_auto_bot.sdk.trading: resolve {'symbol': 'VN30F2M', 'contract': '41I1G9000', 'trading': 'VN30F2M'}
+2026-08-07 00:49:00,710 [INFO] dnse_auto_bot.sdk.trading: resolve {'symbol': 'VN30F1Q', 'contract': '41I1GC000', 'trading': 'VN30F1Q'}
+2026-08-07 00:49:00,752 [INFO] dnse_auto_bot.sdk.trading: resolve {'symbol': 'VN30F2Q', 'contract': '41I1H3000', 'trading': 'VN30F2Q'}
+2026-08-07 00:49:00,802 [INFO] dnse_auto_bot.sdk.trading: resolve {'symbol': 'V100F1M', 'contract': '41I2G8000', 'trading': 'V100F1M'}
+2026-08-07 00:49:00,842 [INFO] dnse_auto_bot.sdk.trading: resolve {'symbol': 'V100F2M', 'contract': '41I2G9000', 'trading': 'V100F2M'}
+2026-08-07 00:49:00,882 [INFO] dnse_auto_bot.sdk.trading: resolve {'symbol': 'V100F1Q', 'contract': '41I2GC000', 'trading': 'V100F1Q'}
+2026-08-07 00:49:00,932 [INFO] dnse_auto_bot.sdk.trading: resolve {'symbol': 'V100F2Q', 'contract': '41I2H3000', 'trading': 'V100F2Q'}
+2026-08-07 00:49:01,049 [INFO] dnse_auto_bot.runtime_helpers: reconcile {'startup': True, 'n_positions': 0, 'n_orders': 0, 'oms': {'n_intents': 0, 'open': 0, 'fills': 0, 'rejects': 0, 'timeouts': 0}}
+2026-08-07 00:49:01,050 [INFO] dnse_auto_bot.runtime_helpers: setup_ok {'remain_secure': 0}
+2026-08-07 00:49:01,050 [INFO] dnse_auto_bot.runtime_helpers: loop_start {'loop': 0}
+2026-08-07 00:49:01,634 [INFO] dnse_auto_bot.runtime_helpers: kill_block {'symbol': 'VN30F1M', 'reason': 'max_drawdown_pct=100.00'}
+2026-08-07 00:49:01,635 [WARNING] dnse_auto_bot.engine.alerts: kill_block {'symbol': 'VN30F1M', 'reason': 'max_drawdown_pct=100.00'}
+2026-08-07 00:49:01,636 [INFO] dnse_auto_bot.runtime_helpers: loop_end {'loop': 0}
+2026-08-07 00:49:31,638 [INFO] dnse_auto_bot.runtime_helpers: loop_start {'loop': 1}
+2026-08-07 00:49:32,189 [INFO] dnse_auto_bot.runtime_helpers: kill_block {'symbol': 'VN30F1M', 'reason': 'entries_paused:max_drawdown_pct=100.00'}
+2026-08-07 00:49:32,190 [WARNING] dnse_auto_bot.engine.alerts: kill_block {'symbol': 'VN30F1M', 'reason': 'entries_paused:max_drawdown_pct=100.00'}
+2026-08-07 00:49:32,191 [INFO] dnse_auto_bot.runtime_helpers: loop_end {'loop': 1}
+2026-08-07 00:49:32,193 [INFO] dnse_auto_bot.runtime_helpers: results_written {'path': 'C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\smc_full_bot_results.json'}

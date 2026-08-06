@@ -1,0 +1,99 @@
+{
+  "rest": {
+    "get_accounts": {
+      "status": "OK:200",
+      "detail": "{'name': 'Phạm Công Chế', 'custodyCode': '064C5CHE91', 'investorId': '1000602800', 'accounts': [{'id': '0003863448', 'de"
+    },
+    "get_balances": {
+      "status": "OK:200",
+      "detail": "{'stock': {'totalCash': 7170, 'availableCash': 7167, 'depositInterest': 3, 'totalDebt': 0, 'depositFeeAmount': 0, 'secur"
+    },
+    "get_working_dates": {
+      "status": "OK:200",
+      "detail": "{'workingDates': ['2026-08-06', '2026-08-07', '2026-08-10', '2026-08-11', '2026-08-12', '2026-08-13', '2026-08-14', '202"
+    },
+    "get_lastest_session": {
+      "status": "OK:200",
+      "detail": "{'tradingSessions': [{'marketId': 'DVX', 'boardId': 'G1', 'tscProdGrpId': 'FIO', 'tradingSessionId': '99', 'eventId': 'A"
+    },
+    "get_instruments": {
+      "status": "OK:200",
+      "detail": "{'data': [], 'total': 0, 'page': 1, 'pageSize': 5}"
+    },
+    "get_security_definition": {
+      "status": "OK:200",
+      "detail": "[]"
+    },
+    "get_latest_quote": {
+      "status": "OK:200",
+      "detail": "{'quotes': []}"
+    },
+    "get_latest_trade": {
+      "status": "OK:200",
+      "detail": "{'trades': []}"
+    },
+    "get_ohlc": {
+      "status": "OK:200",
+      "detail": "{'t': [1785808800, 1785809100, 1785809400, 1785809700, 1785810000, 1785810300, 1785810600, 1785810900, 1785811200, 17858"
+    },
+    "get_quotes": {
+      "status": "OK:200",
+      "detail": "{'quotes': [], 'nextPageToken': None}"
+    },
+    "get_trades": {
+      "status": "OK:200",
+      "detail": "{'trades': [], 'nextPageToken': None}"
+    },
+    "get_foreign_trading": {
+      "status": "OK:200",
+      "detail": "{'foreigners': [], 'nextPageToken': None}"
+    },
+    "get_expected_price": {
+      "status": "OK:200",
+      "detail": "{'expectedPrices': [], 'nextPageToken': None}"
+    },
+    "get_orders": {
+      "status": "OK:200",
+      "detail": "{'orders': [], 'totalRecords': 0, 'pageIndex': 0, 'pageSize': 20, 'totalPages': 0}"
+    },
+    "get_positions": {
+      "status": "OK:200",
+      "detail": "{'positions': [], 'pageIndex': 0, 'pageSize': 50, 'pageNumber': 0, 'total': 0}"
+    },
+    "get_list_care_by": {
+      "status": "HTTP:400",
+      "detail": "{'id': 'A3cwK', 'code': 'BROKER-API-004', 'message': 'Invalid request', 'description': 'Not found broker', 'path': '/v3/accounts/care-by'}"
+    },
+    "raw_get_position_pnl_configs_dry": {
+      "status": "DRY_OK",
+      "detail": null
+    },
+    "alias_get_pnl_configs_position_dry": {
+      "status": "DRY_OK",
+      "detail": null
+    }
+  },
+  "ws": {
+    "connect": {
+      "status": "OK",
+      "detail": "healthy=True connected=True"
+    },
+    "subscribe_ohlc": {
+      "status": "OK",
+      "detail": null
+    },
+    "subscribe_expected_price": {
+      "status": "OK",
+      "detail": null
+    },
+    "after_wait": {
+      "status": "OK",
+      "detail": "healthy=True last_msg=1786019601.2315784"
+    },
+    "disconnect": {
+      "status": "OK",
+      "detail": null
+    }
+  },
+  "errors": []
+}

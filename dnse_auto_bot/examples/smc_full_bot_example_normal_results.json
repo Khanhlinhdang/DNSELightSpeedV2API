@@ -1,6 +1,6 @@
 {
-  "ts": "2026-08-05 09:28:14",
-  "mode": "live",
+  "ts": "2026-08-07 00:49:33",
+  "mode": "verify",
   "budget_vnd": 500000,
   "lot": 100,
   "markets_for_afford": [
@@ -12,7 +12,7 @@
     {
       "name": "get_balances",
       "ok": true,
-      "detail": "availableCash=500000 remainSecure(deriv)=0"
+      "detail": "availableCash=7167 remainSecure(deriv)=0"
     },
     {
       "name": "load_instruments_cache",
@@ -27,25 +27,25 @@
     {
       "name": "pick_test_symbol",
       "ok": true,
-      "detail": "DRH lot_cost=150000 tradable=True affordable_now=True"
+      "detail": "PTL lot_cost=168000 tradable=True affordable_now=True"
     },
     {
       "name": "get_order_limits",
       "ok": true,
       "detail": {
-        "symbol": "DRH",
+        "symbol": "PTL",
         "board_id": "G1",
         "market_id": "STO",
-        "basic_price_display": 1.61,
-        "ceiling_display": 1.72,
-        "floor_display": 1.5,
-        "basic_price_vnd": 1610,
-        "ceiling_vnd": 1720,
-        "floor_vnd": 1500,
+        "basic_price_display": 1.78,
+        "ceiling_display": 1.9,
+        "floor_display": 1.66,
+        "basic_price_vnd": 1780,
+        "ceiling_vnd": 1900,
+        "floor_vnd": 1660,
         "tick_size_vnd": 10,
         "lot_size": 100,
-        "security_status": "NO_HALT",
-        "admin_status": "RES",
+        "security_status": "UNSPECIFIED",
+        "admin_status": "WOV",
         "trading_method_status": "NRM",
         "trading_sanction_status": "NRM"
       }
@@ -59,39 +59,39 @@
           {
             "marketId": "STO",
             "boardId": "G1",
-            "isin": "VN000000DRH7",
-            "symbol": "DRH",
+            "isin": "VN000000PTL9",
+            "symbol": "PTL",
             "bid": [
               {
-                "price": 1.63,
-                "quantity": 130
+                "price": 1.78,
+                "quantity": 190
               },
               {
-                "price": 1.62,
-                "quantity": 770
+                "price": 1.77,
+                "quantity": 60
               },
               {
-                "price": 1.61,
-                "quantity": 1020
+                "price": 1.76,
+                "quantity": 620
               }
             ],
             "offer": [
               {
-                "price": 1.64,
-                "quantity": 330
+                "price": 1.82,
+                "quantity": 4490
               },
               {
-                "price": 1.65,
-                "quantity": 60
+                "price": 1.84,
+                "quantity": 360
               },
               {
-                "price": 1.67,
-                "quantity": 10
+                "price": 1.85,
+                "quantity": 2620
               }
             ],
             "totalOfferQtty": 0,
             "totalBidQtty": 0,
-            "time": "2026-08-05 09:27:44.717"
+            "time": "2026-08-06 14:45:03.666"
           }
         ]
       }
@@ -105,18 +105,18 @@
           {
             "marketId": "STO",
             "boardId": "G1",
-            "isin": "VN000000DRH7",
-            "symbol": "DRH",
-            "matchPrice": 1.62,
+            "isin": "VN000000PTL9",
+            "symbol": "PTL",
+            "matchPrice": 1.78,
             "matchQtty": 10,
-            "side": "UNSPECIFIED",
-            "avgPrice": 1.62,
-            "totalVolumeTraded": 70,
-            "grossTradeAmount": 0.001134,
-            "highestPrice": 1.62,
-            "lowestPrice": 1.62,
-            "openPrice": 1.62,
-            "time": "2026-08-05 09:15:00.780"
+            "side": "SELL",
+            "avgPrice": 1.788,
+            "totalVolumeTraded": 4940,
+            "grossTradeAmount": 0.08832,
+            "highestPrice": 1.82,
+            "lowestPrice": 1.78,
+            "openPrice": 1.82,
+            "time": "2026-08-06 14:45:03.666"
           }
         ]
       }
@@ -124,7 +124,7 @@
     {
       "name": "get_ohlc",
       "ok": true,
-      "detail": "HTTP 200 bars=48"
+      "detail": "HTTP 200 bars=52"
     },
     {
       "name": "get_trading_session",
@@ -135,9 +135,9 @@
             "marketId": "STX",
             "boardId": "G1",
             "tscProdGrpId": "STX",
-            "tradingSessionId": "40",
-            "eventId": "BB1",
-            "time": "2026-08-05 09:00:00.911"
+            "tradingSessionId": "99",
+            "eventId": "AB2",
+            "time": "2026-08-06 15:00:00.143"
           }
         ]
       }
@@ -145,25 +145,25 @@
     {
       "name": "session_watch_probe",
       "ok": true,
-      "detail": "open=True phase=open reason=api_session_open:40",
+      "detail": "open=False phase=closed reason=api_session_closed:99",
       "session": {
-        "is_open": true,
-        "phase": "open",
-        "reason": "api_session_open:40",
-        "session_id": "40",
-        "event_id": "BB1",
-        "next_poll_seconds": 60.0,
-        "source": "api+clock",
+        "is_open": false,
+        "phase": "closed",
+        "reason": "api_session_closed:99",
+        "session_id": "99",
+        "event_id": "AB2",
+        "next_poll_seconds": 180.0,
+        "source": "api",
         "details": {
-          "vn_now": "2026-08-05T09:28:15.199043+07:00",
+          "vn_now": "2026-08-07T00:49:33.554212+07:00",
           "clock": {
-            "phase": "open",
-            "reason": "clock_in_window:09:00-11:30"
+            "phase": "closed",
+            "reason": "clock_outside:00:49:33"
           },
           "product_group": "STX",
           "api": {
-            "session_id": "40",
-            "event_id": "BB1",
+            "session_id": "99",
+            "event_id": "AB2",
             "error": null,
             "http_status": 200,
             "skipped": null
@@ -176,28 +176,30 @@
     {
       "name": "get_orders",
       "ok": true,
-      "detail": "HTTP 200 n=2"
+      "detail": "HTTP 200 n=0"
     },
     {
       "name": "get_positions",
       "ok": true,
-      "detail": "HTTP 200 n=0"
+      "detail": "HTTP 200 n=1"
     },
     {
       "name": "build_stock_order",
       "ok": true,
       "detail": {
         "accountNo": "0003863448",
-        "symbol": "DRH",
+        "symbol": "PTL",
         "side": "NB",
         "orderType": "LO",
-        "price": 1500,
+        "price": 1660,
         "quantity": 100,
         "loanPackageId": 1036
       },
       "warnings": [
-        "admin_status=RES",
-        "estimated_notional_vnd=150000"
+        "admin_status=WOV",
+        "quantity 100 > qmaxBuy 4 (risk QMAX_EXCEED)",
+        "qmaxBuy 4 < lot 100 (cannot place minimum lot; effectiveLotMax=0)",
+        "estimated_notional_vnd=166000"
       ]
     },
     {
@@ -209,108 +211,9 @@
       }
     },
     {
-      "name": "refresh_ppse",
+      "name": "skip_live_order",
       "ok": true,
-      "detail": "qmaxBuy=333 qmaxSell=0 lp=1036",
-      "body": {
-        "qmaxBuy": 333,
-        "qmaxSell": 0,
-        "price": 1500,
-        "pp0Buy": 500000
-      }
-    },
-    {
-      "name": "obtain_trading_token",
-      "ok": true,
-      "detail": "email OTP OK"
-    },
-    {
-      "name": "place_stock_order",
-      "ok": true,
-      "detail": "HTTP 200 order_id=91711",
-      "body": {
-        "id": 91711,
-        "symbol": "DRH",
-        "side": "NB",
-        "orderType": "LO",
-        "orderStatus": "Pending",
-        "price": 1500,
-        "averagePrice": 0,
-        "quantity": 100,
-        "fillQuantity": 0,
-        "canceledQuantity": 0,
-        "leaveQuantity": 100,
-        "accountNo": "0003863448",
-        "marketType": "STOCK",
-        "orderCategory": "NORMAL",
-        "transDate": "2026-08-05",
-        "createdDate": "2026-08-05T02:28:22.458717416Z",
-        "modifiedDate": "2026-08-05T02:28:22.458718198Z"
-      },
-      "payload": {
-        "accountNo": "0003863448",
-        "symbol": "DRH",
-        "side": "NB",
-        "orderType": "LO",
-        "price": 1500,
-        "quantity": 100,
-        "loanPackageId": 1036
-      }
-    },
-    {
-      "name": "get_order_detail",
-      "ok": true,
-      "detail": {
-        "id": 91711,
-        "side": "NB",
-        "accountNo": "0003863448",
-        "symbol": "DRH",
-        "price": 1500,
-        "quantity": 100,
-        "orderType": "LO",
-        "loanPackageId": 1036,
-        "orderCategory": "NORMAL",
-        "orderStatus": "New",
-        "fillQuantity": 0,
-        "lastQuantity": 0,
-        "lastPrice": 0,
-        "averagePrice": 0,
-        "transDate": "2026-08-05",
-        "taxRate": 0,
-        "exchangeFeeRate": 0.00027,
-        "feeRate": 0.00027,
-        "leaveQuantity": 100,
-        "canceledQuantity": 0,
-        "error": "",
-        "marketType": "STOCK",
-        "priceSecure": 1500,
-        "createdDate": "2026-08-05T02:28:22.458717416Z",
-        "modifiedDate": "2026-08-05T02:28:22.485088896Z",
-        "metadata": "{\"orderSession\":\"PCA\",\"ip\":\"27.67.87.16\",\"maker\":\"1000602800\",\"isForeigner\":false,\"isRestricted\":true,\"reqId\":\"9cc5c\",\"probType\":\"CUSTOMER_8000\",\"eventNo\":2.0}"
-      }
-    },
-    {
-      "name": "modify_stock_order",
-      "ok": false,
-      "detail": "HTTP 400",
-      "body": {
-        "status": 400,
-        "code": "CAN_NOT_CANCEL_OR_REPLACE_ORDER_ON_THIS_PCA_SESSION",
-        "message": "Cannot cancel or replace order on this pca session"
-      }
-    },
-    {
-      "name": "cancel_stock_order",
-      "ok": false,
-      "detail": "Cannot cancel or replace order on this pca session | method=cancel_stock_order | status=400 | code=CAN_NOT_CANCEL_OR_REPLACE_ORDER_ON_THIS_PCA_SESSION"
-    },
-    {
-      "name": "close_position_STOCK_unsupported",
-      "ok": true,
-      "detail": "HTTP 400",
-      "body": {
-        "code": "UNSUPPORTED_MARKET_TYPE"
-      }
+      "detail": "no OTP / place (verify or SKIP_LIVE_ORDER)"
     }
   ],
   "notes": [
@@ -320,17 +223,17 @@
     "Exchange pnl-configs TP/SL is DERIVATIVE-only."
   ],
   "balances": {
-    "available_cash": 500000,
+    "available_cash": 7167,
     "remain_secure_derivative": 0,
     "stock": {
-      "totalCash": 500000,
-      "availableCash": 500000,
-      "depositInterest": 0,
+      "totalCash": 7170,
+      "availableCash": 7167,
+      "depositInterest": 3,
       "totalDebt": 0,
       "depositFeeAmount": 0,
       "secureAmount": 0,
       "orderSecured": 0,
-      "withdrawableCash": 500000,
+      "withdrawableCash": 7167,
       "cashDividendReceiving": 0
     },
     "derivative": {
@@ -404,7 +307,7 @@
         "qmax_buy": 297,
         "qmax_sell": 0,
         "affordable_if_budget": true,
-        "affordable_now": true,
+        "affordable_now": false,
         "error": null,
         "limits": {
           "symbol": "PTL",
@@ -702,95 +605,63 @@
     "cached": true
   },
   "test_symbol": {
-    "symbol": "DRH",
-    "name": "CTCP DRH Holdings",
+    "symbol": "PTL",
+    "name": "CTCP Victory Capital",
     "market_id": "STO",
-    "listed_date": "2010-07-26",
-    "floor_vnd": 1500,
-    "ceiling_vnd": 1720,
-    "basic_vnd": 1610,
-    "lot_cost_vnd": 150000,
+    "listed_date": "2010-09-22",
+    "floor_vnd": 1680,
+    "ceiling_vnd": 1920,
+    "basic_vnd": 1800,
+    "lot_cost_vnd": 168000,
     "tradable": true,
-    "qmax_buy": 333,
+    "qmax_buy": 297,
     "qmax_sell": 0,
     "affordable_if_budget": true,
-    "affordable_now": true,
+    "affordable_now": false,
     "error": null,
     "limits": {
-      "symbol": "DRH",
+      "symbol": "PTL",
       "board_id": "G1",
       "market_id": "STO",
-      "basic_price_display": 1.61,
-      "ceiling_display": 1.72,
-      "floor_display": 1.5,
-      "basic_price_vnd": 1610,
-      "ceiling_vnd": 1720,
-      "floor_vnd": 1500,
+      "basic_price_display": 1.8,
+      "ceiling_display": 1.92,
+      "floor_display": 1.68,
+      "basic_price_vnd": 1800,
+      "ceiling_vnd": 1920,
+      "floor_vnd": 1680,
       "tick_size_vnd": 10,
       "lot_size": 100,
       "security_status": "UNSPECIFIED",
-      "admin_status": "RES",
+      "admin_status": "WOV",
       "trading_method_status": "NRM",
       "trading_sanction_status": "NRM"
     },
     "loan_package_id": 1036
   },
   "session_watch": {
-    "is_open": true,
-    "phase": "open",
-    "reason": "api_session_open:40",
-    "session_id": "40",
-    "event_id": "BB1",
-    "next_poll_seconds": 60.0,
-    "source": "api+clock",
+    "is_open": false,
+    "phase": "closed",
+    "reason": "api_session_closed:99",
+    "session_id": "99",
+    "event_id": "AB2",
+    "next_poll_seconds": 180.0,
+    "source": "api",
     "details": {
-      "vn_now": "2026-08-05T09:28:15.199043+07:00",
+      "vn_now": "2026-08-07T00:49:33.554212+07:00",
       "clock": {
-        "phase": "open",
-        "reason": "clock_in_window:09:00-11:30"
+        "phase": "closed",
+        "reason": "clock_outside:00:49:33"
       },
       "product_group": "STX",
       "api": {
-        "session_id": "40",
-        "event_id": "BB1",
+        "session_id": "99",
+        "event_id": "AB2",
         "error": null,
         "http_status": 200,
         "skipped": null
       },
       "http_status": 200,
       "backoff": 0.0
-    }
-  },
-  "trading_token_obtained": true,
-  "place": {
-    "status": 200,
-    "body": {
-      "id": 91711,
-      "symbol": "DRH",
-      "side": "NB",
-      "orderType": "LO",
-      "orderStatus": "Pending",
-      "price": 1500,
-      "averagePrice": 0,
-      "quantity": 100,
-      "fillQuantity": 0,
-      "canceledQuantity": 0,
-      "leaveQuantity": 100,
-      "accountNo": "0003863448",
-      "marketType": "STOCK",
-      "orderCategory": "NORMAL",
-      "transDate": "2026-08-05",
-      "createdDate": "2026-08-05T02:28:22.458717416Z",
-      "modifiedDate": "2026-08-05T02:28:22.458718198Z"
-    },
-    "payload": {
-      "accountNo": "0003863448",
-      "symbol": "DRH",
-      "side": "NB",
-      "orderType": "LO",
-      "price": 1500,
-      "quantity": 100,
-      "loanPackageId": 1036
     }
   },
   "all_ok": true

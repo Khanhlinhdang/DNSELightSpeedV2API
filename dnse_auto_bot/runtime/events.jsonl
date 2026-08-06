@@ -34,3 +34,9 @@
 {"ts": 1785841798.9494836, "ts_iso": "2026-08-04T18:09:58", "event": "loop_start", "loop": 0}
 {"ts": 1785841800.3666072, "ts_iso": "2026-08-04T18:10:00", "event": "loop_end", "loop": 0}
 {"ts": 1785841800.3728461, "ts_iso": "2026-08-04T18:10:00", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\derivative_auto_trade_results.json"}
+{"ts": 1786038533.504245, "ts_iso": "2026-08-07T00:48:53", "event": "reconcile", "startup": true, "n_positions": 0, "n_orders": 0, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0}}
+{"ts": 1786038533.5060952, "ts_iso": "2026-08-07T00:48:53", "event": "setup_ok", "remain_secure": 0}
+{"ts": 1786038533.506899, "ts_iso": "2026-08-07T00:48:53", "event": "loop_start", "loop": 0}
+{"ts": 1786038534.0866976, "ts_iso": "2026-08-07T00:48:54", "event": "kill_block", "symbol": "VN30F1M", "reason": "max_drawdown_pct=100.00"}
+{"ts": 1786038534.0881376, "ts_iso": "2026-08-07T00:48:54", "event": "loop_end", "loop": 0}
+{"ts": 1786038534.0902631, "ts_iso": "2026-08-07T00:48:54", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\derivative_auto_trade_results.json"}

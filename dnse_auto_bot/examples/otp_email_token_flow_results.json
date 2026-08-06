@@ -1,0 +1,53 @@
+{
+  "flow": "send_email_otp→IMAP→create_trading_token",
+  "checks": [
+    {
+      "name": "email_otp_token_flow",
+      "ok": true,
+      "elapsed_sec": 5.44
+    },
+    {
+      "name": "trading_token_accepted_by_api",
+      "ok": true,
+      "status": 400,
+      "code": "RESOURCE_NOT_FOUND",
+      "note": "close fake id: 404 ok, INVALID_TRADING_TOKEN = fail"
+    },
+    {
+      "name": "set_tp_sl_token_probe",
+      "ok": true,
+      "status": 404,
+      "code": "RESOURCE_NOT_FOUND",
+      "skipped_verify_reason": "no_open_deal"
+    },
+    {
+      "name": "set_tp_sl_verified",
+      "ok": false,
+      "skipped": true,
+      "reason": "no_open_deal_qmax_or_margin",
+      "qmax_buy": 0
+    }
+  ],
+  "ok": true,
+  "token_meta": {
+    "has_token": true,
+    "token_len": 36,
+    "elapsed_sec": 5.44,
+    "refresh_count": 1,
+    "snapshot": {
+      "has_token": true,
+      "fresh": true,
+      "age_seconds": 1.4066696166992188e-05,
+      "refresh_count": 1,
+      "last_error": "",
+      "flow": "email_otp"
+    }
+  },
+  "account": {
+    "remain_secure": 0,
+    "last_price": 1896.0,
+    "qmax_buy": 0,
+    "qmax_sell": 0,
+    "n_positions": 0
+  }
+}
