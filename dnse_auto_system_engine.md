@@ -85,45 +85,54 @@ Ladder: **backtest → paper/verify → smoke → live qty=1 → forever**.
 
 ---
 
-## 4. Đánh giá tính năng (sau nâng cấp)
+## 4. Đánh giá tính năng (sau nâng cấp kết nối U1–U10)
 
 | Nhóm | Mức | Ghi chú |
 |------|-----|---------|
-| Orchestrator (facade + mixins) | mạnh | Tách eval/exec/loops; API giữ nguyên |
-| Config + registry | mạnh | JSON + env; strategy pluggable |
+| Orchestrator (facade + mixins) | mạnh | Tách eval/exec/loops; `_runtime_lock` quanh OMS/bracket/reconcile |
+| Config + registry | mạnh | JSON + env; unknown keys warn / `strict_config` / `BOT_STRICT_CONFIG` |
 | Token OTP + backoff | mạnh | Ít spam OTP; alert critical sau N fail |
-| Session + gates | mạnh | Fail-closed live/smoke khi tradable lỗi |
-| Portfolio + position risk | mạnh | Bracket key theo trading/contract |
-| Affordability / arm-when-funded | mạnh | Skip `underfunded` rõ; optional size theo qmax |
-| Reconcile circuit breaker | mạnh | Pause place khi API outage liên tiếp |
-| OMS | mạnh hơn | `oms_active.json`, `client_order_id`, partial→chase→cancel |
-| Paper + backtest | mixed→khá | Portfolio + rate-gate; vẫn ≠ exchange TP/SL |
-| Alerts | mạnh hơn | Queue + worker thread (không block eval) |
-| State persist | mạnh hơn | `state_version` + migrate v0→v1 |
-| Observability | mạnh | health có `trading_paused`, circuit, token, affordability |
+| Session + gates | mạnh | Fail-closed live/smoke; `paper.session_ok` sync SessionWatcher |
+| Portfolio + position risk | mạnh | `risk_api.validate_risk_overrides`; bracket key trading/contract |
+| Affordability | mạnh | Eval + live cùng `evaluate_affordability`; reason `underfunded` thống nhất |
+| Reconcile circuit | mạnh | Half-open: cooldown hết → cho place/probe; sticky pause sync breaker |
+| OMS | mạnh | `oms_active.json` + **resume_with_exchange_orders** lúc startup |
+| Pipeline | mạnh hơn | Queue full → sync fallback cùng `_execute_intent_sync` |
+| Paper + backtest | khá | Opt-in afford/session hooks; vẫn ≠ exchange TP/SL / OTP |
+| Alerts / correlation | mạnh | Queue worker + `correlation_id` trên intent/events/OMS/alerts |
+| Observability | mạnh | health: pause, circuit, token, affordability |
 
 ---
 
 ## 5. Đã khắc phục / còn chủ đích
 
-### Đã làm trong đợt nâng cấp
+### Đã làm (safety + connectivity)
 
-- Fail-closed tradable (live/smoke); circuit breaker reconcile
-- Affordability preflight + `arm_when_funded` / `dynamic_size_to_qmax`
+- Fail-closed tradable; circuit breaker + half-open pause sync
+- Affordability preflight thống nhất eval/live + `arm_when_funded` / `dynamic_size_to_qmax`
 - Token refresh exponential backoff
-- OMS active persist + partial policy rõ + client_order_id audit
-- Tách monolith `bot.py` → mixins
-- `run_backtest_portfolio` + rate-limit giả lập
-- Alert non-blocking; state migration; bracket key; live defaults (`ohlc_ws_buffer`, gates)
+- OMS active persist + **startup resume/adopt** + orphan cancel có kiểm soát (`oms_resume_on_startup`)
+- Tách monolith → mixins + RLock critical sections
+- Pipeline queue fallback; paper tôn trọng session
+- Backtest hooks: `require_affordable`, `ppse_by_symbol`, `session_open_fn`
+- `risk_api` + config unknown-key warn/strict; `correlation_id`
 
-### Còn lại (không làm / chấp nhận)
+### Config / env mới (connectivity)
+
+| Key / env | Mặc định | Ý nghĩa |
+|-----------|----------|---------|
+| `oms_resume_on_startup` / `BOT_OMS_RESUME` | `true` | Startup map OMS ↔ exchange orders |
+| `strict_config` / `BOT_STRICT_CONFIG` | `false` | Unknown config/risk keys → ValueError |
+| `reconcile_cancel_orphans` | `false` | Hủy open order không khớp OMS khi resume |
+
+### Còn lại (chấp nhận)
 
 | Mục | Lý do |
 |-----|--------|
-| IMAP vẫn SPOF một phần | DNSE chỉ OTP email; backoff giảm hại, không thay kênh |
-| Backtest ≠ nested exchange TP/SL | Document gap; research dùng paper path |
-| Prometheus HTTP / remote-kill API / hot-reload strategy | Ngoài phạm vi; file kill + textfile đủ ops cơ bản |
-| StockAutoBot | Engine = phái sinh; document rõ |
+| IMAP vẫn SPOF một phần | DNSE chỉ OTP email; backoff giảm hại |
+| Backtest ≠ nested exchange TP/SL | Document gap; opt-in hooks gần paper live hơn |
+| Prometheus HTTP / hot-reload strategy | Ngoài phạm vi |
+| StockAutoBot | Engine = phái sinh |
 
 ---
 
@@ -132,27 +141,24 @@ Ladder: **backtest → paper/verify → smoke → live qty=1 → forever**.
 | Chỉ số | Trước | Sau |
 |--------|-------|-----|
 | `bot.py` | ~1600 LOC monolith | ~450 LOC facade + 3 mixins |
-| Tradable exception | fail-open | live/smoke fail-closed |
-| Reconcile outage | soft-fail im lặng | circuit → `trading_paused` + alert |
-| Underfunded | reject/mơ hồ | event `underfunded` / arm |
-| OTP fail spam | refresh mỗi vòng | backoff + critical alert |
-| OMS restart | mất open intents | `oms_active.json` reload |
-| Alerts | blocking urllib | worker queue |
-| state.json | không version | `state_version` + migrate |
+| Afford dual-path | `underfunded` vs `insufficient_margin` | Cùng `evaluate_affordability` |
+| OMS restart | reload file, không adopt sàn | `resume_with_exchange_orders` |
+| Circuit cooldown | sticky `_trading_paused` câm place | Sync half-open |
+| Paper ngoài giờ | force `session_ok=True` | Theo SessionWatcher |
+| Queue đầy | `queue_error` skip | Sync fallback + metric |
+| Config typo | im lặng | warn / strict |
 
-**Residual risk:** thiếu ký quỹ vẫn không place được (đúng thiết kế); IMAP down dài → không refresh token đến khi backoff hết; backtest không chứng minh live fill/TP-SL sàn.
+**Residual risk:** thiếu ký quỹ vẫn không place (đúng thiết kế); IMAP down dài → backoff token; backtest không chứng minh live fill/TP-SL sàn.
 
 ---
 
 ## 7. Test xác nhận
 
-Unit (chạy local):
-
 ```text
 python -m unittest discover -s dnse_auto_bot/tests -p "test_*.py" -q
 ```
 
-Suite mới / mở rộng: `test_circuit_breaker`, `test_affordability`, `test_token_backoff`, `test_oms_persist`, `test_alert_bus_async`, `test_state_migrate`, backtest portfolio trong `test_live_ready_modules`.
+Connectivity suites: `test_affordability_live_path`, `test_oms_resume`, `test_runtime_lock`, `test_circuit_breaker` (half-open), `test_execution_pipeline`, `test_paper_session`, `test_backtest_hooks`, `test_risk_api`, `test_correlation_id`, config warn trong `test_engine_core`.
 
 Live opt-in: `test_live_dnse_integration.py` (cần credentials).
 
@@ -163,6 +169,7 @@ Live opt-in: `test_live_dnse_integration.py` (cần credentials).
 | Mục đích | Path |
 |----------|------|
 | Facade | `dnse_auto_bot/engine/bot.py` |
+| Risk overrides API | `dnse_auto_bot/engine/risk_api.py` |
 | Example SMC | `dnse_auto_bot/examples/smc_full_bot_example.py` |
 | Config live/paper | `configs/smc_live.json`, `smc_paper.json`, `live_conservative.json` |
 | Strategy contract | `dnse_auto_bot/strategy.py` |

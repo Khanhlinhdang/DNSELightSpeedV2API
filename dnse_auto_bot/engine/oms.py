@@ -216,6 +216,128 @@ class OrderManagementSystem:
             loaded += 1
         return loaded
 
+    @staticmethod
+    def _order_open(status: str) -> bool:
+        return str(status or "") in {"Pending", "New", "PartiallyFilled", "PendingNew"}
+
+    @staticmethod
+    def _order_filled(status: str) -> bool:
+        return str(status or "") in {"Filled", "FullyFilled"}
+
+    @staticmethod
+    def _order_cancelled(status: str) -> bool:
+        return str(status or "") in {"Cancelled", "Canceled", "Rejected", "Expired"}
+
+    def resume_with_exchange_orders(
+        self,
+        orders: Optional[List[Dict[str, Any]]],
+        *,
+        cancel_orphans: bool = False,
+        cancel_fn: Optional[CancelFn] = None,
+    ) -> Dict[str, Any]:
+        """
+        Map non-terminal OMS intents to exchange orders after restart.
+
+        - Open order with matching order_id / clientOrderId → sync status/qty
+        - Filled on exchange → Filled
+        - Cancelled/rejected on exchange → Cancelled/Rejected
+        - Missing on exchange → Cancelled + error=stale_missing
+        - Untracked open exchange orders → optional cancel via cancel_fn
+        """
+        orders = list(orders or [])
+        by_id: Dict[str, Dict[str, Any]] = {}
+        by_client: Dict[str, Dict[str, Any]] = {}
+        for o in orders:
+            oid = o.get("id") or o.get("orderId")
+            if oid is not None:
+                by_id[str(oid)] = o
+            cid = o.get("clientOrderId") or o.get("client_order_id")
+            if cid is not None:
+                by_client[str(cid)] = o
+
+        adopted: List[str] = []
+        terminalized: List[Dict[str, Any]] = []
+        matched_oids: set = set()
+
+        for intent in list(self.open_intents()):
+            matched: Optional[Dict[str, Any]] = None
+            if intent.order_id and str(intent.order_id) in by_id:
+                matched = by_id[str(intent.order_id)]
+            elif intent.client_order_id in by_client:
+                matched = by_client[intent.client_order_id]
+                oid = matched.get("id") or matched.get("orderId")
+                if oid is not None:
+                    intent.order_id = str(oid)
+
+            if matched is None:
+                intent.status = OmsStatus.CANCELLED.value
+                intent.error = "stale_missing"
+                terminalized.append({"id": intent.id, "reason": "stale_missing"})
+                self._persist(intent)
+                continue
+
+            oid = matched.get("id") or matched.get("orderId")
+            if oid is not None:
+                matched_oids.add(str(oid))
+            st = str(matched.get("orderStatus") or matched.get("status") or "")
+            intent.filled_qty = _extract_filled_qty(matched, intent.filled_qty)
+
+            if self._order_filled(st):
+                intent.status = OmsStatus.FILLED.value
+                if intent.filled_qty <= 0:
+                    intent.filled_qty = int(intent.quantity)
+                self.fills += 1
+                terminalized.append({"id": intent.id, "reason": "filled"})
+                self._persist(intent)
+            elif self._order_cancelled(st):
+                if st in {"Rejected", "Expired"}:
+                    intent.status = OmsStatus.REJECTED.value
+                    self.rejects += 1
+                else:
+                    intent.status = OmsStatus.CANCELLED.value
+                intent.error = st or intent.error
+                terminalized.append({"id": intent.id, "reason": st or "cancelled"})
+                self._persist(intent)
+            elif self._order_open(st):
+                if st == "PartiallyFilled":
+                    intent.status = OmsStatus.PARTIAL.value
+                else:
+                    intent.status = OmsStatus.ACK.value
+                adopted.append(intent.id)
+                self._persist(intent)
+            else:
+                # Unknown status — keep ACK but record
+                intent.status = OmsStatus.ACK.value
+                intent.error = f"unknown_status:{st}"
+                adopted.append(intent.id)
+                self._persist(intent)
+
+        untracked: List[Any] = []
+        cancelled_orphans: List[Any] = []
+        for o in orders:
+            st = str(o.get("orderStatus") or o.get("status") or "")
+            if not self._order_open(st):
+                continue
+            oid = o.get("id") or o.get("orderId")
+            if oid is None or str(oid) in matched_oids:
+                continue
+            untracked.append(oid)
+            if cancel_orphans and cancel_fn is not None:
+                try:
+                    cancel_fn(oid)
+                    cancelled_orphans.append(oid)
+                except Exception:
+                    pass
+
+        self.save_active()
+        return {
+            "adopted": adopted,
+            "terminalized": terminalized,
+            "untracked_orders": untracked,
+            "cancelled_orphans": cancelled_orphans,
+            "open_after": len(self.open_intents()),
+        }
+
     def _rate_limit(self) -> Optional[str]:
         now = time.time()
         elapsed = now - self._last_place_ts

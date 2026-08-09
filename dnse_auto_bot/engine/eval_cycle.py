@@ -298,6 +298,7 @@ class EvalCycleMixin:
                 remain_secure=remain,
                 require_affordable=bool(self.portfolio_cfg.require_affordable),
                 dynamic_size_to_qmax=bool(self.config.dynamic_size_to_qmax),
+                min_remain_secure=int(getattr(self.portfolio_cfg, "min_remain_secure", 0) or 0),
             )
             self.affordability.remember(aff)
             out["affordability"] = aff.to_dict()
@@ -327,6 +328,14 @@ class EvalCycleMixin:
             elif aff.effective_qty > 0:
                 qty = int(aff.effective_qty)
 
+        intent_meta: Dict[str, Any] = {
+            "snap": snap,
+            "kill_ok": kill.ok,
+            "max_loss_points": spec.max_loss_points,
+        }
+        if out.get("affordability"):
+            intent_meta["affordability"] = out["affordability"]
+
         intent = OrderIntent(
             symbol=symbol,
             signal=signal,
@@ -335,11 +344,7 @@ class EvalCycleMixin:
             bar_time=bar_time,
             resolution=spec.resolution,
             mode=cfg.mode,
-            meta={
-                "snap": snap,
-                "kill_ok": kill.ok,
-                "max_loss_points": spec.max_loss_points,
-            },
+            meta=intent_meta,
         )
         out["execution"] = self._dispatch_intent(intent)
 

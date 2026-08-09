@@ -1,4 +1,10 @@
-from .affordability import AffordabilitySnapshot, AffordabilityTracker, evaluate_affordability
+from .affordability import (
+    AffordabilitySnapshot,
+    AffordabilityTracker,
+    evaluate_affordability,
+    evaluate_affordability_from_ppse_payload,
+    refresh_affordability_from_trader,
+)
 from .backtest import BacktestResult, PortfolioBacktestResult, run_backtest, run_backtest_portfolio
 from .bot import DerivativeAutoBot
 from .circuit_breaker import CircuitBreaker
@@ -10,6 +16,7 @@ from .paper_broker import PaperBroker
 from .position_risk import PositionBracket, PositionRiskEngine
 from .registry import available, create, register, register_class
 from .ohlc_buffer import OhlcBarSeries, OhlcBufferStore, estimate_max_bars
+from .risk_api import build_portfolio_risk, validate_risk_overrides
 from .session_watch import SessionStatus, SessionWatchConfig, SessionWatcher, resolve_windows
 
 __all__ = [
@@ -46,6 +53,10 @@ __all__ = [
     "estimate_max_bars",
     "CircuitBreaker",
     "evaluate_affordability",
+    "evaluate_affordability_from_ppse_payload",
+    "refresh_affordability_from_trader",
     "AffordabilityTracker",
     "AffordabilitySnapshot",
+    "validate_risk_overrides",
+    "build_portfolio_risk",
 ]

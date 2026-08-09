@@ -3,16 +3,19 @@
 
 Parity notes (intentional gaps vs live forever):
   - Uses PaperBroker path (same as paper mode), not DNSE OMS / exchange TP-SL.
-  - Does not simulate OTP, websocket, session calendar, or nested pnl-configs.
+  - Does not simulate OTP, websocket, or nested pnl-configs.
   - Optional ``min_place_interval_sec`` / ``max_places_per_hour`` approximate OMS
     rate limits for research only.
+  - Opt-in ``require_affordable`` / ``ppse_by_symbol`` / ``session_open_fn`` approximate
+    live affordability and session gates (still PaperBroker fills).
 """
 from __future__ import annotations
 
 from collections import Counter
 from dataclasses import asdict, dataclass, field
-from typing import Any, Dict, List, Mapping, Optional, Sequence
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
 
+from dnse_auto_bot.engine.affordability import evaluate_affordability
 from dnse_auto_bot.engine.paper_broker import PaperBroker
 from dnse_auto_bot.engine.position_risk import PositionRiskConfig, PositionRiskEngine
 from dnse_auto_bot.strategy import Strategy, StrategyContext, TradeSignal
@@ -35,6 +38,8 @@ class BacktestResult:
     reason_counts: Dict[str, int] = field(default_factory=dict)
     entry_signals: List[Dict[str, Any]] = field(default_factory=list)
     rate_limit_skips: int = 0
+    afford_skips: int = 0
+    session_skips: int = 0
     extras: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
@@ -117,6 +122,11 @@ def run_backtest(
     max_places_per_hour: int = 0,
     broker: Optional[PaperBroker] = None,
     place_gate: Optional[_PlaceGate] = None,
+    require_affordable: bool = False,
+    ppse_by_symbol: Optional[Mapping[str, Any]] = None,
+    dynamic_size_to_qmax: bool = False,
+    respect_session: bool = False,
+    session_open_fn: Optional[Callable[[float], bool]] = None,
 ) -> BacktestResult:
     closes = [float(x) for x in (ohlc.get("c") or [])]
     times = list(ohlc.get("t") or [])
@@ -130,11 +140,21 @@ def run_backtest(
     exposure_bars = 0
     reason_counts: Counter = Counter()
     entry_signals: List[Dict[str, Any]] = []
+    afford_skips = 0
+    session_skips = 0
+    ppse_map = dict(ppse_by_symbol or {})
 
     for i in range(len(closes)):
         if closed_bar_only and i == 0:
             continue
         bar_t = float(times[i]) if i < len(times) else float(i)
+        if respect_session and session_open_fn is not None and not session_open_fn(bar_t):
+            session_skips += 1
+            reason_counts["session_closed"] += 1
+            equity.append(broker.realized_pnl)
+            if broker.positions:
+                exposure_bars += 1
+            continue
         if symbol in risk.brackets:
             exit_sig = risk.check(symbol, last_price=closes[i], now=bar_t)
             if exit_sig:
@@ -193,6 +213,27 @@ def run_backtest(
                     }
                 )
         if isinstance(signal, TradeSignal) and not signal.is_flat and last_action_bar != i:
+            qty = int(quantity)
+            if signal.is_entry and require_affordable:
+                side = signal.side or "NB"
+                ppse = ppse_map.get(symbol) or ppse_map.get("*") or {}
+                aff = evaluate_affordability(
+                    symbol=symbol,
+                    side=side,
+                    want_qty=qty,
+                    ppse=ppse,
+                    require_affordable=True,
+                    dynamic_size_to_qmax=dynamic_size_to_qmax,
+                )
+                if not aff.affordable:
+                    afford_skips += 1
+                    reason_counts["underfunded"] += 1
+                    equity.append(broker.realized_pnl)
+                    if broker.positions:
+                        exposure_bars += 1
+                    continue
+                if aff.effective_qty > 0:
+                    qty = int(aff.effective_qty)
             if signal.is_entry and not gate.allow(bar_t):
                 reason_counts["rate_limited"] += 1
             else:
@@ -201,7 +242,7 @@ def run_backtest(
                     symbol=symbol,
                     signal=signal,
                     price=closes[i],
-                    quantity=quantity,
+                    quantity=qty,
                 )
                 if not result.get("skipped"):
                     signals += 1
@@ -210,7 +251,7 @@ def run_backtest(
                         risk.register_from_signal(
                             symbol=symbol,
                             side=signal.side,
-                            quantity=quantity,
+                            quantity=qty,
                             entry_price=closes[i],
                             signal=signal,
                         )
@@ -242,6 +283,8 @@ def run_backtest(
         reason_counts=dict(reason_counts.most_common()),
         entry_signals=entry_signals,
         rate_limit_skips=gate.skips,
+        afford_skips=afford_skips,
+        session_skips=session_skips,
     )
 
 

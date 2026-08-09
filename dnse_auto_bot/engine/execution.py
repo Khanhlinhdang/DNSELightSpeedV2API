@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+import uuid
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Dict, Optional
 
@@ -26,6 +27,12 @@ class OrderIntent:
     mode: str = "live"
     meta: Dict[str, Any] = field(default_factory=dict)
     created_at: float = field(default_factory=time.time)
+    correlation_id: str = field(default_factory=lambda: str(uuid.uuid4())[:12])
+
+    def __post_init__(self) -> None:
+        if not self.correlation_id:
+            self.correlation_id = str(uuid.uuid4())[:12]
+        self.meta.setdefault("correlation_id", self.correlation_id)
 
     @property
     def key(self) -> str:
@@ -42,7 +49,9 @@ class ExecutionPipeline:
     """
     Decouple market-data/strategy loop from order placement.
 
-    Strategy loop calls ``submit(intent)``; workers drain the queue.
+    Strategy loop calls ``submit(intent)`` / ``submit_nowait``; workers drain
+    the queue via the same ``execute`` coroutine used by sync fallback.
+    ``run_forever`` and ``run()`` therefore share ``_execute_intent_sync``.
     """
 
     def __init__(
@@ -62,6 +71,7 @@ class ExecutionPipeline:
         self.submitted = 0
         self.completed = 0
         self.errors = 0
+        self.fallbacks = 0
 
     async def start(self) -> None:
         self._stop.clear()
@@ -86,6 +96,15 @@ class ExecutionPipeline:
         self.submitted += 1
         self._queue.put_nowait(intent)
 
+    def try_submit(self, intent: OrderIntent) -> bool:
+        """Return True if queued; False if queue full (caller should sync-fallback)."""
+        try:
+            self.submit_nowait(intent)
+            return True
+        except asyncio.QueueFull:
+            self.fallbacks += 1
+            return False
+
     async def _worker(self, idx: int) -> None:
         while not self._stop.is_set():
             item = await self._queue.get()
@@ -109,6 +128,7 @@ class ExecutionPipeline:
             "submitted": self.submitted,
             "completed": self.completed,
             "errors": self.errors,
+            "fallbacks": self.fallbacks,
             "queued": self._queue.qsize(),
             "workers": self._workers,
         }

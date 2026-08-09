@@ -70,6 +70,27 @@ class TestConfig(unittest.TestCase):
             self.assertEqual(cfg.mode, "smoke")
             self.assertEqual(cfg.strategy.name, "hold")
 
+    def test_unknown_keys_warn(self):
+        import logging
+
+        with self.assertLogs("dnse_auto_bot.engine.config", level="WARNING") as cm:
+            cfg = EngineConfig.from_dict(
+                {"mode": "paper", "symbols": ["VN30F1M"], "typo_poll_secnds": 5}
+            )
+        self.assertEqual(cfg.mode, "paper")
+        self.assertTrue(any("typo_poll_secnds" in x for x in cm.output))
+
+    def test_strict_config_raises(self):
+        with self.assertRaises(ValueError):
+            EngineConfig.from_dict(
+                {
+                    "mode": "paper",
+                    "symbols": ["VN30F1M"],
+                    "strict_config": True,
+                    "not_a_real_key": 1,
+                }
+            )
+
 
 class TestRegistry(unittest.TestCase):
     def setUp(self):

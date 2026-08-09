@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
+
+logger = logging.getLogger(__name__)
 
 PKG_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG_PATH = PKG_ROOT / "configs" / "default.json"
@@ -92,6 +95,7 @@ class EngineConfig:
     chase_ticks: int = 0
     min_place_interval_sec: float = 0.35
     reconcile_cancel_orphans: bool = False
+    oms_resume_on_startup: bool = True
     flatten_on_kill: bool = True
     event_driven_bars: bool = False
     min_strategy_bars: int = 0
@@ -116,6 +120,7 @@ class EngineConfig:
     arm_when_funded: bool = True
     dynamic_size_to_qmax: bool = False
     affordability_check_sec: float = 15.0
+    strict_config: bool = False
     extras: Dict[str, Any] = field(default_factory=dict)
 
     def effective_gate_fail_closed(self) -> bool:
@@ -174,6 +179,17 @@ class EngineConfig:
             for s in symbols:
                 s.resolution = str(top_resolution)
         known = {f.name for f in cls.__dataclass_fields__.values()}  # type: ignore[attr-defined]
+        # Keys already popped above are not "unknown"
+        reserved = {"symbols", "resolution", "symbol", "strategy"}
+        unknown = [k for k in data.keys() if k not in known and k not in reserved]
+        if unknown:
+            msg = f"EngineConfig unknown keys ignored: {unknown}"
+            strict = bool(data.get("strict_config")) or (
+                str(os.getenv("BOT_STRICT_CONFIG", "")).strip().lower() in {"1", "true", "yes"}
+            )
+            if strict:
+                raise ValueError(msg)
+            logger.warning(msg)
         kwargs = {k: v for k, v in data.items() if k in known}
         return cls(symbols=symbols, strategy=strategy, **kwargs)
 
@@ -256,6 +272,10 @@ def apply_env_overrides(cfg: EngineConfig) -> EngineConfig:
         cfg.chase_ticks = int(os.getenv("BOT_CHASE_TICKS", "0"))
     if os.getenv("RECONCILE_CANCEL_ORPHANS", "").strip().lower() in {"1", "true", "yes"}:
         cfg.reconcile_cancel_orphans = True
+    if os.getenv("BOT_OMS_RESUME", "").strip().lower() in {"1", "true", "yes"}:
+        cfg.oms_resume_on_startup = True
+    if os.getenv("BOT_OMS_RESUME", "").strip().lower() in {"0", "false", "no"}:
+        cfg.oms_resume_on_startup = False
     if os.getenv("BOT_EVENT_DRIVEN_BARS", "").strip().lower() in {"1", "true", "yes"}:
         cfg.event_driven_bars = True
     if os.getenv("BOT_USE_EXCHANGE_TP_SL", "").strip().lower() in {"1", "true", "yes"}:
@@ -296,6 +316,10 @@ def apply_env_overrides(cfg: EngineConfig) -> EngineConfig:
         cfg.dynamic_size_to_qmax = True
     if os.getenv("BOT_DYNAMIC_SIZE_TO_QMAX", "").strip().lower() in {"0", "false", "no"}:
         cfg.dynamic_size_to_qmax = False
+    if os.getenv("BOT_STRICT_CONFIG", "").strip().lower() in {"1", "true", "yes"}:
+        cfg.strict_config = True
+    if os.getenv("BOT_STRICT_CONFIG", "").strip().lower() in {"0", "false", "no"}:
+        cfg.strict_config = False
     if os.getenv("ALERTS_ENABLED", "").strip().lower() in {"0", "false", "no"}:
         cfg.alerts["enabled"] = False
     if os.getenv("ALERTS_MIN_LEVEL"):

@@ -1,6 +1,6 @@
 {
-  "ts": 1786047100.6059318,
-  "ts_iso": "2026-08-07T03:11:40",
+  "ts": 1786296290.539605,
+  "ts_iso": "2026-08-10T00:24:50",
   "mode": "paper",
   "symbols": [
     "VN30F1M"
@@ -17,7 +17,7 @@
   "last_bar_time": null,
   "bar_times": {},
   "metrics": {
-    "started_at": 1786047098.6649623,
+    "started_at": 1786296289.3899179,
     "loops": 1,
     "signals": 0,
     "places": 0,
@@ -28,11 +28,12 @@
     "token_refreshes": 0,
     "gate_blocks": 0,
     "oms_timeouts": 0,
+    "exec_queue_fallback": 0,
     "open_exposure": 0.0,
     "last_latency_ms": 0.0,
     "place_latencies_ms": [],
     "last_event": "",
-    "uptime_seconds": 1.9407854080200195,
+    "uptime_seconds": 1.1495285034179688,
     "avg_place_latency_ms": 0.0,
     "reject_rate": 0.0
   },

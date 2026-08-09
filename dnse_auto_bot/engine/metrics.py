@@ -21,6 +21,7 @@ class LiveMetrics:
     token_refreshes: int = 0
     gate_blocks: int = 0
     oms_timeouts: int = 0
+    exec_queue_fallback: int = 0
     open_exposure: float = 0.0
     last_latency_ms: float = 0.0
     place_latencies_ms: List[float] = field(default_factory=list)

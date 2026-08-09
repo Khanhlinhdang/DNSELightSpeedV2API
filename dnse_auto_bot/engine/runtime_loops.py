@@ -90,6 +90,10 @@ class RuntimeLoopsMixin:
         prev_open = self._market_open
         self._session_status = status
         self._market_open = bool(status.is_open) if self.config.wait_for_session else True
+        if self.config.wait_for_session:
+            self.paper.session_ok = bool(self._market_open)
+        else:
+            self.paper.session_ok = True
         self.report["session_wait"] = {
             "enabled": bool(self.config.wait_for_session),
             **status.to_dict(),
@@ -184,12 +188,61 @@ class RuntimeLoopsMixin:
 
     def reconcile_exchange(self, *, startup: bool = False) -> Dict[str, Any]:
         out: Dict[str, Any] = {"startup": startup}
+        # Half-open: cooldown elapsed → clear sticky pause so this probe can run / place.
+        if hasattr(self, "_sync_trading_pause"):
+            self._sync_trading_pause()
+        else:
+            self._trading_paused = bool(self.reconcile_breaker.trading_paused)
         try:
             positions = self.trader.get_positions(raise_on_error=False)
             orders = self.trader.get_orders(raise_on_error=False)
             out["n_positions"] = len(positions)
             out["n_orders"] = len(orders)
             out["oms"] = self.oms.stats()
+            with self._runtime_lock:
+                out.update(self._reconcile_mutate(positions, orders, startup=startup))
+            self.events.emit("reconcile", **out)
+            newly_open = False
+            if out.get("error"):
+                newly_open = self.reconcile_breaker.record_failure(str(out["error"]))
+            else:
+                self.reconcile_breaker.record_success()
+                self._trading_paused = False
+            if newly_open or self.reconcile_breaker.trading_paused:
+                self._trading_paused = True
+                if newly_open:
+                    self.alerts.emit(
+                        "reconcile_circuit_open",
+                        level="critical",
+                        **self.reconcile_breaker.snapshot(),
+                    )
+                    self.events.emit("circuit_open", **self.reconcile_breaker.snapshot())
+        except Exception as exc:
+            out["error"] = str(exc)
+            self.events.emit("reconcile_error", error=str(exc))
+            newly_open = self.reconcile_breaker.record_failure(str(exc))
+            self._trading_paused = True
+            if newly_open:
+                self.alerts.emit(
+                    "reconcile_circuit_open",
+                    level="critical",
+                    **self.reconcile_breaker.snapshot(),
+                )
+                self.events.emit("circuit_open", **self.reconcile_breaker.snapshot())
+        out["circuit"] = self.reconcile_breaker.snapshot()
+        out["trading_paused"] = self._trading_paused
+        return out
+
+    def _reconcile_mutate(
+        self,
+        positions: Any,
+        orders: Any,
+        *,
+        startup: bool = False,
+    ) -> Dict[str, Any]:
+        """Bracket / OMS / orphan mutations under ``_runtime_lock``."""
+        out: Dict[str, Any] = {}
+        try:
             # Sync brackets for live positions missing local bracket
             for p in positions:
                 sym = str(p.get("symbol") or "")
@@ -260,49 +313,30 @@ class RuntimeLoopsMixin:
                 if retries:
                     out["exchange_tp_sl_retries"] = retries
                     self._persist_risk_state()
-            if startup and self.config.reconcile_cancel_orphans and self.config.mode in {"live", "smoke"}:
-                cancelled = []
-                for o in orders:
-                    st = str(o.get("orderStatus") or "")
-                    if st in {"Pending", "New", "PartiallyFilled", "PendingNew"}:
-                        oid = o.get("id") or o.get("orderId")
-                        if oid:
-                            try:
-                                self.trader.cancel(oid)
-                                cancelled.append(oid)
-                            except Exception:
-                                pass
-                out["cancelled_orphans"] = cancelled
-            self.events.emit("reconcile", **out)
-            newly_open = False
-            if out.get("error"):
-                newly_open = self.reconcile_breaker.record_failure(str(out["error"]))
-            else:
-                self.reconcile_breaker.record_success()
-                self._trading_paused = False
-            if newly_open or self.reconcile_breaker.trading_paused:
-                self._trading_paused = True
-                if newly_open:
-                    self.alerts.emit(
-                        "reconcile_circuit_open",
-                        level="critical",
-                        **self.reconcile_breaker.snapshot(),
+            if startup and self.config.mode in {"live", "smoke"}:
+                if self.config.oms_resume_on_startup:
+                    resume = self.oms.resume_with_exchange_orders(
+                        orders,
+                        cancel_orphans=bool(self.config.reconcile_cancel_orphans),
+                        cancel_fn=self.trader.cancel if self.config.reconcile_cancel_orphans else None,
                     )
-                    self.events.emit("circuit_open", **self.reconcile_breaker.snapshot())
+                    out["oms_resume"] = resume
+                    out["cancelled_orphans"] = list(resume.get("cancelled_orphans") or [])
+                elif self.config.reconcile_cancel_orphans:
+                    cancelled = []
+                    for o in orders:
+                        st = str(o.get("orderStatus") or "")
+                        if st in {"Pending", "New", "PartiallyFilled", "PendingNew"}:
+                            oid = o.get("id") or o.get("orderId")
+                            if oid:
+                                try:
+                                    self.trader.cancel(oid)
+                                    cancelled.append(oid)
+                                except Exception:
+                                    pass
+                    out["cancelled_orphans"] = cancelled
         except Exception as exc:
             out["error"] = str(exc)
-            self.events.emit("reconcile_error", error=str(exc))
-            newly_open = self.reconcile_breaker.record_failure(str(exc))
-            self._trading_paused = True
-            if newly_open:
-                self.alerts.emit(
-                    "reconcile_circuit_open",
-                    level="critical",
-                    **self.reconcile_breaker.snapshot(),
-                )
-                self.events.emit("circuit_open", **self.reconcile_breaker.snapshot())
-        out["circuit"] = self.reconcile_breaker.snapshot()
-        out["trading_paused"] = self._trading_paused
         return out
 
     async def _eval_loop(self) -> None:

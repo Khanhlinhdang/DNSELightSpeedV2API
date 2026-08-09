@@ -1,21 +1,41 @@
 {
   "state_version": 1,
-  "day_key": "2026-08-06",
+  "day_key": "2026-08-09",
   "day_start_secure": 0.0,
-  "peak_secure": 500000.0,
-  "entries_paused": true,
-  "pause_reason": "max_drawdown_pct=100.00",
-  "last_bar_time": 1,
+  "peak_secure": 0.0,
+  "entries_paused": false,
+  "pause_reason": "",
+  "last_bar_time": 3,
   "executed_keys": [],
   "reconnect_count": 0,
-  "last_heartbeat": 1786047085.5400112,
+  "last_heartbeat": 1786296290.9622009,
   "position_risk": {
-    "brackets": {},
+    "brackets": {
+      "VN30F1M": {
+        "symbol": "VN30F1M",
+        "side": "LONG",
+        "quantity": 1,
+        "entry_price": 1800.0,
+        "stop_loss": null,
+        "take_profit": null,
+        "trailing_stop_points": 0.0,
+        "trail_peak": 1800.0,
+        "opened_at": 1786296290.9621832,
+        "max_hold_seconds": 0.0,
+        "max_loss_points": 0.0,
+        "exchange_tp_sl": false,
+        "meta": {
+          "alias_symbol": "VN30F1M",
+          "contract": null,
+          "trading": null
+        }
+      }
+    },
     "realized_pnl_points": 0.0,
     "realized_pnl_vnd": 0.0
   },
-  "places_today": 0,
-  "notional_today": 0.0,
-  "day_places_key": "",
+  "places_today": 5,
+  "notional_today": 900000000.0,
+  "day_places_key": "2026-08-10",
   "extras": {}
 }

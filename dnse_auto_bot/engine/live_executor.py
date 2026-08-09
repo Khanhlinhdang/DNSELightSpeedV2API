@@ -16,15 +16,22 @@ logger = logging.getLogger(__name__)
 
 class LiveExecutorMixin:
 
+    def _sync_trading_pause(self) -> None:
+        """Align sticky pause with circuit hard-open (cooldown elapsed → allow probe)."""
+        self._trading_paused = bool(self.reconcile_breaker.trading_paused)
+
     def _dispatch_intent(self, intent: OrderIntent) -> Dict[str, Any]:
-        if self._trading_paused or self.reconcile_breaker.trading_paused:
+        self._sync_trading_pause()
+        if self.reconcile_breaker.trading_paused:
             return {"skipped": True, "reason": "circuit_open"}
         if self._pipeline is not None:
-            try:
-                self._pipeline.submit_nowait(intent)
+            if self._pipeline.try_submit(intent):
                 return {"queued": True}
-            except Exception as exc:
-                return {"skipped": True, "reason": f"queue_error:{exc}"}
+            if hasattr(self.metrics, "exec_queue_fallback"):
+                self.metrics.exec_queue_fallback += 1
+            result = self._execute_intent_sync(intent)
+            self._on_exec_result(intent, result)
+            return {**result, "queue_fallback": True}
         return self._execute_intent_sync(intent)
 
     def _execute_intent_sync(self, intent: OrderIntent) -> Dict[str, Any]:
@@ -44,11 +51,18 @@ class LiveExecutorMixin:
             "exec_result",
             symbol=intent.symbol,
             action=intent.signal.action,
+            correlation_id=intent.correlation_id,
             result={k: result.get(k) for k in ("skipped", "reason", "error", "mode", "oms_status")},
         )
         if result.get("error"):
             self.metrics.mark_error(str(result["error"]))
-            self.alerts.emit("exec_error", level="error", symbol=intent.symbol, error=result["error"])
+            self.alerts.emit(
+                "exec_error",
+                level="error",
+                symbol=intent.symbol,
+                error=result["error"],
+                correlation_id=intent.correlation_id,
+            )
 
     def _signal_key(self, symbol: str, resolution: str, signal: TradeSignal, bar_time: Optional[int]) -> str:
         return f"{symbol}|{resolution}|{bar_time}|{signal.action}|{signal.side}"
@@ -87,7 +101,6 @@ class LiveExecutorMixin:
             price = quote.get("ask") or quote.get("bid")
         if price is None:
             return {"mode": "paper", "skipped": True, "reason": "no_price"}
-        self.paper.session_ok = True
         qty = intent.quantity or self.portfolio_cfg.default_quantity
         result = self.paper.execute(
             symbol=intent.symbol,
@@ -209,10 +222,32 @@ class LiveExecutorMixin:
         if budget_block:
             return {**result, "skipped": True, "reason": budget_block}
 
-        afford = self.trader.can_afford(signal.side, qty, symbol, price)
-        result["afford"] = afford
-        if self.portfolio_cfg.require_affordable and not afford["ok"]:
-            return {**result, "skipped": True, "reason": "insufficient_margin"}
+        from dnse_auto_bot.engine.affordability import refresh_affordability_from_trader
+
+        aff = refresh_affordability_from_trader(
+            self.trader,
+            symbol=symbol,
+            side=signal.side,
+            want_qty=int(qty),
+            price=float(price) if price is not None else None,
+            require_affordable=bool(self.portfolio_cfg.require_affordable),
+            dynamic_size_to_qmax=bool(self.config.dynamic_size_to_qmax),
+            min_remain_secure=int(getattr(self.portfolio_cfg, "min_remain_secure", 0) or 0),
+        )
+        self.affordability.remember(aff)
+        result["affordability"] = aff.to_dict()
+        result["afford"] = {
+            "ok": aff.affordable,
+            "qmax": aff.qmax,
+            "quantity": aff.want_qty,
+            "remain_secure": aff.remain_secure,
+            "reason": aff.reason,
+            "effective_qty": aff.effective_qty,
+        }
+        if not aff.affordable:
+            return {**result, "skipped": True, "reason": "underfunded"}
+        if aff.effective_qty > 0:
+            qty = int(aff.effective_qty)
 
         self.tokens.ensure()
         oms_intent = self.oms.create(
@@ -224,7 +259,11 @@ class LiveExecutorMixin:
             reason=signal.reason,
             chase_ticks=self.config.chase_ticks,
             timeout_sec=self.config.order_timeout_sec,
-            meta={"order_type": signal.order_type or "LO"},
+            meta={
+                "order_type": signal.order_type or "LO",
+                "affordability": aff.to_dict(),
+                "correlation_id": intent.correlation_id,
+            },
         )
         t0 = time.time()
 
@@ -240,69 +279,77 @@ class LiveExecutorMixin:
         def _modify(oid, price=None, quantity=None):
             return self.trader.modify(oid, price=price, quantity=quantity)
 
-        try:
-            oms_result = self.oms.execute_live(
-                oms_intent,
-                place=_place,
-                wait=_wait,
-                cancel=_cancel,
-                modify=_modify if self.config.chase_ticks else None,
-            )
-        except DNSEAPIError as exc:
-            if self.tokens.handle_api_error(exc):
-                self.tokens.refresh()
-                self.metrics.token_refreshes += 1
+        with self._runtime_lock:
+            try:
                 oms_result = self.oms.execute_live(
-                    oms_intent, place=_place, wait=_wait, cancel=_cancel, modify=_modify
+                    oms_intent,
+                    place=_place,
+                    wait=_wait,
+                    cancel=_cancel,
+                    modify=_modify if self.config.chase_ticks else None,
                 )
-            else:
-                oms_result = {"error": str(exc), "intent": oms_intent.to_dict()}
+            except DNSEAPIError as exc:
+                if self.tokens.handle_api_error(exc):
+                    self.tokens.refresh()
+                    self.metrics.token_refreshes += 1
+                    oms_result = self.oms.execute_live(
+                        oms_intent, place=_place, wait=_wait, cancel=_cancel, modify=_modify
+                    )
+                else:
+                    oms_result = {"error": str(exc), "intent": oms_intent.to_dict()}
 
-        latency = (time.time() - t0) * 1000
-        status = oms_result.get("oms_status") or oms_intent.status
-        rejected = status in {"Rejected", "Timeout", "Cancelled"}
-        self.metrics.mark_place(latency, rejected=rejected)
-        if status == "Timeout":
-            self.metrics.oms_timeouts += 1
-        result.update(oms_result)
-        self._record_place_budget(float(price), int(qty))
-        self.journal.write(
-            event="place",
-            mode="live",
-            symbol=symbol,
-            contract=self.trader.contract_of(symbol),
-            side=signal.side,
-            action=signal.action,
-            qty=qty,
-            price=price,
-            order_id=oms_intent.order_id,
-            order_status=status,
-            error=oms_intent.error,
-            reason=signal.reason,
-        )
-        if status == "Filled" or (oms_intent.order_id and status == "Ack"):
-            # Register bracket on successful submit/fill
-            self.position_risk.register_from_signal(
+            latency = (time.time() - t0) * 1000
+            status = oms_result.get("oms_status") or oms_intent.status
+            rejected = status in {"Rejected", "Timeout", "Cancelled"}
+            self.metrics.mark_place(latency, rejected=rejected)
+            if status == "Timeout":
+                self.metrics.oms_timeouts += 1
+            result.update(oms_result)
+            self._record_place_budget(float(price), int(qty))
+            self.journal.write(
+                event="place",
+                mode="live",
                 symbol=symbol,
+                contract=self.trader.contract_of(symbol),
                 side=signal.side,
-                quantity=int(qty),
-                entry_price=float(price),
-                signal=signal,
+                action=signal.action,
+                qty=qty,
+                price=price,
+                order_id=oms_intent.order_id,
+                order_status=status,
+                error=oms_intent.error,
+                reason=signal.reason,
+                correlation_id=intent.correlation_id,
             )
-            exchange_info = self._maybe_set_exchange_tp_sl(
-                symbol=symbol,
-                signal=signal,
-                entry_price=float(price),
-                side=str(signal.side or ""),
-            )
-            if exchange_info:
-                result["exchange_tp_sl"] = exchange_info
-            if bar_time is not None:
-                self.state_store.remember_execution(key)
-            self._persist_risk_state()
-        if rejected:
-            self.alerts.emit("order_rejected", level="warning", symbol=symbol, status=status)
-        result["balances_after"] = self.trader.get_balances()
+            if status == "Filled" or (oms_intent.order_id and status == "Ack"):
+                # Register bracket on successful submit/fill
+                self.position_risk.register_from_signal(
+                    symbol=symbol,
+                    side=signal.side,
+                    quantity=int(qty),
+                    entry_price=float(price),
+                    signal=signal,
+                )
+                exchange_info = self._maybe_set_exchange_tp_sl(
+                    symbol=symbol,
+                    signal=signal,
+                    entry_price=float(price),
+                    side=str(signal.side or ""),
+                )
+                if exchange_info:
+                    result["exchange_tp_sl"] = exchange_info
+                if bar_time is not None:
+                    self.state_store.remember_execution(key)
+                self._persist_risk_state()
+            if rejected:
+                self.alerts.emit(
+                    "order_rejected",
+                    level="warning",
+                    symbol=symbol,
+                    status=status,
+                    correlation_id=intent.correlation_id,
+                )
+            result["balances_after"] = self.trader.get_balances()
         return result
 
     def _maybe_set_exchange_tp_sl(

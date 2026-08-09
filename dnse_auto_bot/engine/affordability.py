@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    pass  # trader is duck-typed
 
 
 @dataclass
@@ -50,17 +53,20 @@ def evaluate_affordability(
     remain_secure: int = 0,
     require_affordable: bool = True,
     dynamic_size_to_qmax: bool = False,
+    min_remain_secure: int = 0,
 ) -> AffordabilitySnapshot:
     """
     Decide whether an entry of ``want_qty`` is affordable given PPSE qmax.
 
     When ``dynamic_size_to_qmax`` is True, clamp qty to qmax (min 0).
     When ``require_affordable`` and effective qty < want (or 0), mark not affordable.
+    When ``min_remain_secure`` > 0 and remain is below it, mark underfunded.
     """
     want = max(0, int(want_qty or 0))
     qmax = qmax_for_side(ppse, side)
     remain = int(remain_secure or 0)
     now = time.time()
+    min_remain = max(0, int(min_remain_secure or 0))
 
     if want <= 0:
         return AffordabilitySnapshot(
@@ -93,6 +99,19 @@ def evaluate_affordability(
             checked_at=now,
         )
 
+    if min_remain > 0 and remain < min_remain:
+        return AffordabilitySnapshot(
+            symbol=symbol,
+            side=side,
+            want_qty=want,
+            qmax=qmax,
+            remain_secure=remain,
+            affordable=False,
+            effective_qty=0,
+            reason="underfunded",
+            checked_at=now,
+        )
+
     if effective <= 0 or (not dynamic_size_to_qmax and qmax < want):
         return AffordabilitySnapshot(
             symbol=symbol,
@@ -116,6 +135,65 @@ def evaluate_affordability(
         effective_qty=effective,
         reason="ok" if effective == want else "sized_to_qmax",
         checked_at=now,
+    )
+
+
+def evaluate_affordability_from_ppse_payload(
+    *,
+    symbol: str,
+    side: str,
+    want_qty: int,
+    ppse: Optional[Dict[str, Any]],
+    balances: Optional[Dict[str, Any]] = None,
+    remain_secure: Optional[int] = None,
+    require_affordable: bool = True,
+    dynamic_size_to_qmax: bool = False,
+    min_remain_secure: int = 0,
+) -> AffordabilitySnapshot:
+    """
+    Map trader/SDK PPSE + balance payloads onto ``evaluate_affordability``.
+
+    Accepts both snake_case and camelCase PPSE keys.
+    """
+    bal = balances or {}
+    remain = remain_secure
+    if remain is None:
+        remain = int(bal.get("remain_secure") or bal.get("remainSecure") or 0)
+    return evaluate_affordability(
+        symbol=symbol,
+        side=side,
+        want_qty=want_qty,
+        ppse=ppse,
+        remain_secure=int(remain or 0),
+        require_affordable=require_affordable,
+        dynamic_size_to_qmax=dynamic_size_to_qmax,
+        min_remain_secure=min_remain_secure,
+    )
+
+
+def refresh_affordability_from_trader(
+    trader: Any,
+    *,
+    symbol: str,
+    side: str,
+    want_qty: int,
+    price: Optional[float] = None,
+    require_affordable: bool = True,
+    dynamic_size_to_qmax: bool = False,
+    min_remain_secure: int = 0,
+) -> AffordabilitySnapshot:
+    """Fresh PPSE + balances from trader, then evaluate with shared reason codes."""
+    ppse = trader.get_ppse(symbol, price=price) if hasattr(trader, "get_ppse") else {}
+    bal = trader.get_balances() if hasattr(trader, "get_balances") else {}
+    return evaluate_affordability_from_ppse_payload(
+        symbol=symbol,
+        side=side,
+        want_qty=want_qty,
+        ppse=ppse,
+        balances=bal,
+        require_affordable=require_affordable,
+        dynamic_size_to_qmax=dynamic_size_to_qmax,
+        min_remain_secure=min_remain_secure,
     )
 
 

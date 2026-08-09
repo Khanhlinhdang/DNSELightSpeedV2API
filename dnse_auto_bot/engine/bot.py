@@ -13,6 +13,7 @@ import logging
 import os
 import signal
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
@@ -89,11 +90,19 @@ class DerivativeAutoBot(EvalCycleMixin, LiveExecutorMixin, RuntimeLoopsMixin):
         overrides = dict(self.config.risk_overrides or {})
         if self.config.closed_bar_only is not None:
             overrides["closed_bar_only"] = self.config.closed_bar_only
+        self._unknown_risk_keys: List[str] = []
         if portfolio_risk is not None:
             self.portfolio_cfg = portfolio_risk
         else:
+            from dnse_auto_bot.engine.risk_api import validate_risk_overrides
+
+            clean, unknown = validate_risk_overrides(
+                overrides,
+                strict=bool(getattr(self.config, "strict_config", False)),
+            )
+            self._unknown_risk_keys = list(unknown)
             self.portfolio_cfg = PortfolioRiskConfig.from_profile(
-                self.config.risk_profile, **overrides
+                self.config.risk_profile, **clean
             )
         self.portfolio = PortfolioRiskManager(self.portfolio_cfg)
 
@@ -184,6 +193,7 @@ class DerivativeAutoBot(EvalCycleMixin, LiveExecutorMixin, RuntimeLoopsMixin):
             cooldown_sec=float(self.config.reconcile_pause_sec),
         )
         self._trading_paused = False
+        self._runtime_lock = threading.RLock()
         self.affordability = AffordabilityTracker(
             min_interval_sec=float(self.config.affordability_check_sec)
         )
@@ -192,6 +202,7 @@ class DerivativeAutoBot(EvalCycleMixin, LiveExecutorMixin, RuntimeLoopsMixin):
             "config": self.config.to_dict(),
             "strategy": getattr(self.strategy, "name", type(self.strategy).__name__),
             "portfolio_risk": self.portfolio_cfg.to_dict(),
+            "unknown_risk_keys": list(self._unknown_risk_keys),
             "loops": [],
             "session_wait": {"enabled": bool(self.config.wait_for_session)},
             "ohlc_ws_buffer": bool(self.config.ohlc_ws_buffer),
