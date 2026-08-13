@@ -4,9 +4,11 @@ Tài liệu này hướng dẫn **hiểu hệ thống** `dnse_auto_bot` và **t�
 
 | Tài liệu liên quan | Vai trò |
 |--------------------|---------|
-| [dnse_auto_system_engine.md](dnse_auto_system_engine.md) | Engine sau nâng cấp: module, mode, an toàn, đánh giá |
+| [dnse_auto_system_engine.md](dnse_auto_system_engine.md) | Engine sau P0–P3: RiskGateway, restore, SWITCH, Telegram, OHLC persist |
+| [dnse_auto_bot/strategies/README.md](dnse_auto_bot/strategies/README.md) | **Viết strategy mới** — contract, backtest, paper, live |
 | [dnse_auto_bot_tutorial.md](dnse_auto_bot_tutorial.md) | Hướng dẫn dùng nhanh / tham số |
 | [README.vi.md](README.vi.md) | SDK + biến môi trường |
+| [deploy/HEALTHCHECK.md](deploy/HEALTHCHECK.md) | `watch_health` TTL / Docker |
 | [dnse-documents-api.md](dnse-documents-api.md) | API đã verify live |
 | [.env.example](.env.example) | Template secrets |
 
@@ -34,8 +36,8 @@ Tài liệu này hướng dẫn **hiểu hệ thống** `dnse_auto_bot` và **t�
 `dnse_auto_bot` là lớp **auto-trade phái sinh DNSE** (VN30 futures: `VN30F1M`, …) trong repo này. Mục tiêu:
 
 1. **SDK ổn định** — gọi OpenAPI REST + WebSocket qua `DNSEClientV2` / `DerivativeTrading` (resolve `VN30F1M` → contract sàn, PPSE, order, position, TP/SL sàn). Transport chính thức: `dnse_sdk.dnse`.
-2. **Engine bot** — strategy pluggable, market gates (fail-closed live), portfolio/position risk, affordability, OMS (persist), paper/backtest, reconcile circuit breaker, remote kill, metrics/health.
-3. **Vận hành dài hạn** — email OTP → trading token (backoff khi IMAP lỗi), chờ phiên (T7/CN/ngày nghỉ), exchange TP/SL, alerts Telegram/Discord (non-blocking).
+2. **Engine bot** — strategy pluggable (cùng `evaluate` cho backtest và live), RiskGateway, restore session, OMS persist, paper/backtest, circuit breaker, remote kill, SWITCH, metrics/health.
+3. **Vận hành dài hạn** — email OTP → trading token (backoff khi IMAP lỗi), chờ phiên (T7/CN/ngày nghỉ), exchange TP/SL, Telegram outbound + inbound (`/status /kill /pause /switch`), OHLC persist, `watch_health`.
 
 **Không phải:** nền tảng đa sàn / copy nguyên bot CCXT. Tập trung **DNSE index futures + tiêu chuẩn `TradeSignal`**.
 
@@ -65,16 +67,19 @@ dnse_auto_bot/
     config.py, registry.py, market_gates.py, oms.py, paper_broker.py, backtest.py
     token_manager.py, position_risk.py, session_watch.py, alerts.py, metrics.py
     circuit_breaker.py, affordability.py, ohlc_buffer.py, execution.py
+    risk_gateway.py, strategy_switch.py
   strategy.py          # Contract: Strategy / StrategyContext / TradeSignal
   strategies/          # Builtin ema/hold; mỗi chiến thuật mới = 1 folder
+    README.md          # Hướng dẫn viết strategy (backtest + live)
     smc/               # Canonical SMC package (strategy.py + joshua.py)
     smc_lq_ob.py       # Shim tương thích import cũ
     _template/         # Skeleton copy khi tạo strategy mới
+  ops/                 # watch_health — TTL health.json
   risk.py              # PortfolioRiskConfig + PortfolioRiskManager
   configs/             # default | paper | live_conservative | smc_*
   examples/            # smc_full_bot_example.py, …
   runtime/             # health.json, events.jsonl, journal.csv, state.json,
-                       # oms_intents.jsonl, oms_active.json, KILL, lock
+                       # oms_intents.jsonl, oms_active.json, ohlc/, KILL, SWITCH, lock
 ```
 
 API public giữ nguyên: `DerivativeAutoBot`, `load_config`, `run_backtest` / `run_backtest_portfolio`, `TradeSignal` / `Strategy`. **Không cần sửa `bot.py`** nếu chỉ đổi strategy.
@@ -90,6 +95,8 @@ API public giữ nguyên: `DerivativeAutoBot`, `load_config`, `run_backtest` / `
 | **TokenManager** | `token_manager.py` | OTP → IMAP → token; **exponential backoff** khi fail |
 | **SessionWatcher** | `session_watch.py` | Lịch FIO + working dates; chờ T7/CN/ngày nghỉ |
 | **MarketGates** | `market_gates.py` | allowlist, session, tradable, tuổi quote |
+| **RiskGateway** | `risk_gateway.py` | Một cổng: remote_kill → circuit → session → gates → kill → pretrade → afford → OMS rate |
+| **StrategySwitcher** | `strategy_switch.py` | Đổi strategy chỉ khi flat (`SWITCH` / Telegram `/switch`) |
 | **Affordability** | `affordability.py` | Preflight qmax; `underfunded` + `arm_when_funded` |
 | **CircuitBreaker** | `circuit_breaker.py` | Reconcile fail N lần → `trading_paused` |
 | **PortfolioRisk** | `risk.py` | Sizing, affordable, kill daily/drawdown, flatten opposite |
@@ -99,8 +106,8 @@ API public giữ nguyên: `DerivativeAutoBot`, `load_config`, `run_backtest` / `
 | **PaperBroker** | `paper_broker.py` | Fill giả trong `mode=paper` |
 | **Backtest** | `backtest.py` | `run_backtest` + `run_backtest_portfolio` (gần paper; ≠ exchange TP/SL) |
 | **DerivativeTrading** | `sdk/trading.py` | Place/modify/cancel/close + `set_tp_sl_position` |
-| **AlertBus** | `alerts.py` | Log + TG/Discord; **worker thread** (không block eval) |
-| **State / Health** | `runtime_helpers.py`, `metrics.py` | `state_version` migrate; health có circuit/token/affordability |
+| **AlertBus** | `alerts.py` | Log + TG/Discord; inbound `/status /kill /pause /switch`; quiet hours |
+| **State / Health** | `runtime_helpers.py`, `metrics.py` | Atomic `state.json`; health `config_hash` / `session_ready`; log rotate + redact |
 
 ### 2.3 Sơ đồ tương tác
 
@@ -114,18 +121,18 @@ API public giữ nguyên: `DerivativeAutoBot`, `load_config`, `run_backtest` / `
 │  run() | run_forever()                                                            │
 │                                                                                   │
 │  TokenManager ──► email OTP (+ backoff) ──► trading_token                         │
+│  restore_session ► OMS resume + OHLC persist; eval freeze đến session_ready       │
 │  SessionWatch ──► chờ phiên / resume                                              │
-│  MarketGates  ──► fail-closed live nếu tradable lỗi                               │
-│  Affordability──► underfunded → skip (arm_when_funded)                            │
-│  CircuitBreaker─► reconcile outage → trading_paused                               │
-│  Strategy     ──► TradeSignal                                                     │
+│  RiskGateway  ──► remote_kill → circuit → session → gates → kill → pretrade       │
+│                   → afford → OMS rate                                             │
+│  Strategy     ──► TradeSignal (try/except per-symbol → hold)                      │
 │  PortfolioRisk──► qty / kill                                                      │
 │  OMS+Pipeline ──► OrderIntent (oms_active.json)                                   │
 │       ├─ paper → PaperBroker                                                      │
 │       └─ live  → DerivativeTrading → DNSE OpenAPI                                 │
 │                    └─ set_tp_sl_position (nested pnl-configs + GET)                │
 │  PositionRisk ──► CLOSE (trail/time; hard SL/TP nếu tắt exchange)                 │
-│  Reconcile / Alerts (async) / Metrics / health.json / state.json (versioned)      │
+│  SWITCH / Telegram / Alerts / Metrics / health.json / state.json / ohlc/*.json    │
 └───────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -153,10 +160,10 @@ API public giữ nguyên: `DerivativeAutoBot`, `load_config`, `run_backtest` / `
 | Task | Việc |
 |------|------|
 | `session_watch` | Poll phiên; ngoài giờ ngủ; mở lại → resume WS |
-| `eval_loop` | Khi `market_open` và **không** `trading_paused`: eval → strategy → execute |
+| `eval_loop` | Khi `market_open`, `session_ready`, và **không** `trading_paused`: eval → strategy → execute |
 | `reconcile_loop` | Đồng bộ positions/orders; retry TP/SL; lỗi liên tiếp → **circuit breaker** |
 | `token_loop` | Refresh OTP khi sắp hết hạn; **bỏ qua nếu đang backoff** |
-| `heartbeat_loop` | Ghi `health.json` (kèm circuit/token/affordability), remote `KILL` |
+| `heartbeat_loop` | Ghi `health.json` (`config_hash`, `session_ready`); đọc `KILL` / `SWITCH`; poll Telegram |
 | `ws_watchdog` | Giữ WS; tạm dừng ngoài phiên |
 
 Task crash được **restart** (không kill cả bot) để chạy tháng/năm.
@@ -165,11 +172,15 @@ Task crash được **restart** (không kill cả bot) để chạy tháng/năm.
 
 | Cơ chế | Hành vi |
 |--------|---------|
+| `restore_session` | Trước place: nạp OMS + `state.json` + OHLC persist; eval freeze `session_not_ready` |
+| `RiskGateway` | Một thứ tự chặn cho eval và live place (reason code thống nhất) |
 | `gate_fail_closed` | Live/smoke: `is_tradable` exception → coi **không** tradable (chặn place). Paper: fail-open mặc định. |
 | `arm_when_funded` | `qmax < qty` → event `underfunded`, skip place, **tiếp tục loop** chờ đủ quỹ |
 | `dynamic_size_to_qmax` | (tuỳ chọn) clamp qty = min(want, qmax) |
 | Circuit breaker | Reconcile fail N lần (`reconcile_fail_threshold`, mặc định 5) → `trading_paused`; dispatch skip `circuit_open` |
-| Remote kill | File `runtime/.../KILL` hoặc `BOT_KILL=1`; `flatten_on_kill` đóng vị thế |
+| Remote kill | File `runtime/.../KILL`, `BOT_KILL=1`, hoặc Telegram `/kill`; `flatten_on_kill` đóng vị thế |
+| Strategy switch | `runtime/SWITCH` hoặc `/switch name` — **chỉ apply khi flat**; không thì queued |
+| Graceful stop | Drain pipeline → persist → `bot_stopped` → release `bot.lock` |
 
 ---
 
@@ -194,7 +205,9 @@ is_tradable(symbol)             → exception: live/smoke fail-closed
 _get_ohlc_for_eval(resolution, lookback)
   │  ohlc_ws_buffer=false: REST get_ohlc mỗi vòng (paper thường vậy)
   │  ohlc_ws_buffer=true (smc_live / live_conservative): buffer WS + REST reconcile
-  → {t,o,h,l,c,v} (+ source=ohlc_buffer khi dùng buffer)
+  │  ohlc_persist=true: ghi runtime/ohlc/{SYMBOL}_{tf}.json; restore load stale rồi REST
+  │     REST seed lỗi → fallback source=ohlc_persist
+  → {t,o,h,l,c,v} (+ source=ohlc_buffer | ohlc_persist)
         │
         ▼
 StrategyContext(
@@ -212,11 +225,15 @@ StrategyContext(
 - `min_strategy_bars` / strategy `min_bars` → warmup.
 - Entry live: affordability preflight trên PPSE; thiếu quỹ → `underfunded` (không spam reject sàn).
 
-WS (khi bật): quote / trade / OHLC; `event_driven_bars` wake eval khi `ohlc_closed`. Env: `BOT_OHLC_WS_BUFFER`, `BOT_OHLC_REST_RECONCILE_SEC`, `BOT_GATE_FAIL_CLOSED`.
+WS (khi bật): quote / trade / OHLC; `event_driven_bars` wake eval khi `ohlc_closed`. Env: `BOT_OHLC_WS_BUFFER`, `BOT_OHLC_REST_RECONCILE_SEC`, `BOT_OHLC_PERSIST`, `BOT_GATE_FAIL_CLOSED`.
 
 ---
 
 ## 5. Flow Strategy → tín hiệu
+
+> **Hướng dẫn đầy đủ (copy-folder, backtest, paper, live, SWITCH):** [`dnse_auto_bot/strategies/README.md`](dnse_auto_bot/strategies/README.md).
+
+Cùng một `evaluate(ctx) → TradeSignal` cho **backtest** (`run_backtest`) và **live** (`DerivativeAutoBot`). Engine không đổi thuật toán theo mode.
 
 ### 5.1 Contract bắt buộc
 
@@ -307,7 +324,7 @@ Trong `strategies/my_ema/__init__.py`:
 from . import strategy  # noqa: F401  — đăng ký registry
 ```
 
-Copy từ `strategies/_template/` nếu muốn checklist sẵn.
+Copy từ `strategies/_template/` nếu muốn checklist sẵn. Chi tiết từng bước + ví dụ `run_backtest`: [`strategies/README.md`](dnse_auto_bot/strategies/README.md).
 
 Import package (hoặc để `discover_builtin` quét `strategies/<tên>/`) rồi trong config:
 
@@ -345,6 +362,32 @@ OHLC
 
 Chi tiết thuật toán: docstring đầu file `smc_full_bot_example.py`.
 
+### 5.5 Cùng strategy cho backtest và live
+
+`evaluate` **không** biết mình đang backtest hay live. Engine bọc khác nhau:
+
+| | Backtest `run_backtest` | Paper / live `DerivativeAutoBot` |
+|--|------------------------|----------------------------------|
+| Gọi | Mỗi nến, cắt OHLC 0..i | Mỗi vòng eval (nến đóng nếu `closed_bar_only`) |
+| Fill | PaperBroker | PaperBroker / OMS + DNSE |
+| OTP / WS / nested TP-SL sàn | không | live/smoke: có |
+| RiskGateway đầy đủ | không (opt-in afford/session) | có |
+
+```python
+from dnse_auto_bot.engine.backtest import run_backtest
+from dnse_auto_bot.engine.registry import create
+
+result = run_backtest(
+    create("my_ema", {"fast": 9, "slow": 21}),
+    symbol="VN30F1M",
+    contract="41I1G8000",
+    ohlc=ohlc,  # keys t/o/h/l/c/v
+    closed_bar_only=True,
+)
+```
+
+Ladder: backtest → paper → smoke → live qty=1 → forever. Chi tiết: [`strategies/README.md`](dnse_auto_bot/strategies/README.md).
+
 ---
 
 ## 6. Flow thực thi lệnh khi có tín hiệu
@@ -352,26 +395,20 @@ Chi tiết thuật toán: docstring đầu file `smc_full_bot_example.py`.
 ### 6.1 Pipeline trong một vòng eval
 
 ```text
-_remote_kill? / trading_paused (circuit)?
-    │
+session_ready? / _remote_kill? / trading_paused (circuit)?
+    │  freeze eval nếu chưa restore_session
     ▼
-snapshot + OHLC → MarketGates (fail-closed live)
-    │ fail → HOLD (gate_block)
-    ▼
-PortfolioRisk.check_kill (daily loss / drawdown / …)
-    │ fail → pause / flatten
+snapshot + OHLC → RiskGateway.evaluate_entry
+    (remote_kill → circuit → session → gates → kill → pretrade → afford → OMS rate)
+    │ fail → HOLD (reason code thống nhất)
     ▼
 PositionRisk.check (key = trading/contract; trail / time / SL-TP local)
     │ hit → CLOSE intent
     ▼
-Strategy.evaluate(ctx) → TradeSignal
+Strategy.evaluate(ctx) → TradeSignal   (exception → hold, loop sống)
     │ HOLD → skip
     ▼
-PortfolioRisk sizing → Affordability preflight (live/smoke)
-    │ underfunded + arm_when_funded → skip, chờ quỹ
-    ▼
-OrderIntent → OMS (max_places_per_hour, timeout, chase, client_order_id)
-    │  (nếu circuit_open → skip)
+PortfolioRisk sizing → OrderIntent → OMS
     ├─ paper → PaperBroker.fill
     ├─ smoke → place far LO → cancel / flatten
     └─ live  → DerivativeTrading.place / close
@@ -455,6 +492,8 @@ Health: `token.in_backoff`, `token.backoff_remaining_sec`, `token.last_error`.
   "enabled": true,
   "min_level": "warning",
   "cooldown_seconds": 120,
+  "quiet_hours": "22:00-06:00",
+  "commands": true,
   "telegram": { "bot_token": "...", "chat_id": "..." },
   "discord_webhook": "https://discord.com/api/webhooks/..."
 }
@@ -470,9 +509,22 @@ TELEGRAM_CHAT_ID=123456789
 DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
 ```
 
-Sự kiện điển hình: `bot_started`, `session_wait_start`, `session_resumed`, `kill_block`, `underfunded`, `reconcile_circuit_open`, `token_refresh_failed`, `token_refresh_error`, `task_crashed`, …
+Sự kiện điển hình: `bot_started`, `session_wait_start`, `session_resumed`, `kill_block`, `underfunded`, `reconcile_circuit_open`, `token_refresh_failed`, `token_refresh_error`, `task_crashed`, `strategy_switch_queued`, …
 
-Cooldownupe theo `(level, event, symbol, reason)` trong `cooldown_seconds`.
+Cooldown theo `(level, event, symbol, reason)` trong `cooldown_seconds`.
+
+**Quiet hours** (`alerts.quiet_hours`, vd. `22:00-06:00`): chặn Telegram **info**; vẫn gửi **critical** (kill, token fail, circuit).
+
+**Lệnh inbound** (chỉ `chat_id` đã cấu hình; `alerts.commands=true`):
+
+| Lệnh | Hành vi |
+|------|---------|
+| `/status` | JSON: mode, strategy, `session_ready`, pause, OMS open |
+| `/kill` | Tạo `runtime/KILL`, pause, request stop |
+| `/pause` | Pause entries (không flatten trừ khi đã bật flatten-on-kill riêng) |
+| `/switch <name>` | Đổi strategy khi **flat**; không thì queued |
+
+Đổi strategy bằng file (heartbeat đọc rồi xóa): `runtime/SWITCH` chứa `{"name": "hold", "params": {}}`.
 
 ---
 
@@ -516,14 +568,20 @@ cp .env.example .env
 | `BOT_EVENT_DRIVEN_BARS` | Eval khi nến đóng (WS) |
 | `BOT_OHLC_WS_BUFFER` | Seed REST + OHLC WS (live configs mặc định bật) |
 | `BOT_OHLC_REST_RECONCILE_SEC` | Chu kỳ REST reconcile khi buffer bật (mặc định 600) |
-| `ALERTS_*` / `TELEGRAM_*` / `DISCORD_*` | Cảnh báo (async worker) |
+| `BOT_OHLC_PERSIST` | `0` = tắt cache nến `runtime/ohlc/` (mặc định bật) |
+| `BOT_OMS_RESUME` | `0` = không resume OMS lúc startup (mặc định bật) |
+| `ALERTS_*` / `TELEGRAM_*` / `DISCORD_*` | Cảnh báo + lệnh `/status /kill /pause /switch` |
 | `BOT_KILL` | Remote kill |
 
 ### Bước 1 — Viết & đăng ký strategy
 
-Tạo **thư mục** `dnse_auto_bot/strategies/<ten_ban>/` (copy từ `_template/`),
-viết `strategy.py` với `@register("ten_ban")`, trả đúng `TradeSignal`.
-Package `__init__.py` phải `import` module strategy để đăng ký.
+Làm theo [`dnse_auto_bot/strategies/README.md`](dnse_auto_bot/strategies/README.md):
+
+1. Copy `strategies/_template/` → `strategies/<ten_ban>/` (tên **không** bắt đầu `_`).
+2. Viết `evaluate(ctx) → TradeSignal` (`BUY`/`SELL`/`HOLD`/`CLOSE*`); entry nên có SL/TP tuyệt đối.
+3. Uncomment `@register("ten_ban")`; `__init__.py` phải `from . import strategy`.
+4. **Backtest** cùng class: `run_backtest(create("ten_ban", {...}), ...)`.
+5. Config `"strategy": { "name": "ten_ban", "params": {} }` rồi paper → smoke → live.
 
 Kiểm tra nhanh:
 
@@ -672,13 +730,16 @@ python dnse_auto_bot/examples/check_derivative_affordability.py
 
 | File | Nội dung |
 |------|----------|
-| `runtime/.../health.json` | `market_open`, session, token (backoff), circuit, affordability, metrics |
-| `runtime/.../events.jsonl` | Sự kiện (`underfunded`, `circuit_open`, …) |
+| `runtime/.../health.json` | Heartbeat, `config_hash`, `session_ready`, circuit, token, affordability |
+| `runtime/.../events.jsonl` | Sự kiện; rotate ~20MB; redact secret |
 | `runtime/.../journal.csv` | Lệnh / fill |
-| `runtime/.../state.json` | Persist (`state_version`); position_risk brackets |
+| `runtime/.../state.json` | Persist atomic; position_risk brackets |
 | `runtime/.../oms_intents.jsonl` | Audit OMS |
-| `runtime/.../oms_active.json` | Intent chưa terminal (reload khi restart) |
-| `runtime/.../KILL` | Tạo file này để dừng / flatten |
+| `runtime/.../oms_active.json` | Intent chưa terminal (`restore_session`) |
+| `runtime/.../ohlc/{SYMBOL}_{tf}.json` | Cache nến (`ohlc_persist`) |
+| `runtime/.../KILL` | Remote kill / Telegram `/kill` |
+| `runtime/.../SWITCH` | Đổi strategy khi flat |
+| `runtime/.../bot.lock` | Một instance |
 
 Session wait: ngoài giờ / T7–CN / ngày nghỉ (không có trong `workingDates`) → bot **chờ**; phiên mở → `session_resumed` rồi eval lại.
 
@@ -694,9 +755,11 @@ Session wait: ngoài giờ / T7–CN / ngày nghỉ (không có trong `workingDa
 - [ ] `ohlc_ws_buffer=true` (live) hoặc hiểu REST poll nếu tắt
 - [ ] `remainSecure` đủ 1 lot (`qmaxBuy/Sell ≥ qty`) — hoặc chấp nhận bot chờ `underfunded`
 - [ ] Paper OK → smoke OTP OK → live 1 symbol nhỏ → forever
-- [ ] Telegram/Discord (tuỳ chọn) với `min_level=warning`
-- [ ] Biết cách tạo `KILL` / `BOT_KILL=1`; đọc `health.trading_paused` / circuit
+- [ ] Telegram/Discord (tuỳ chọn) với `min_level=warning`; biết `/status /kill /pause /switch` và `quiet_hours`
+- [ ] Biết cách tạo `KILL` / `BOT_KILL=1` / `SWITCH`; đọc `health.session_ready` / `trading_paused` / circuit
+- [ ] `ohlc_persist` (mặc định) — cache nến; REST vẫn reconcile
 - [ ] Hiểu PCA / phiên nghỉ: bot chờ, không spam API
+- [ ] Deploy: `python -m dnse_auto_bot.ops.watch_health` (TTL 3× heartbeat) — xem `deploy/HEALTHCHECK.md`
 
 ---
 
@@ -708,11 +771,15 @@ Session wait: ngoài giờ / T7–CN / ngày nghỉ (không có trong `workingDa
 | Strategy SMC (canonical) | `strategies/smc/` (`strategy.py`, `joshua.py`) |
 | Strategy SMC (shim cũ) | `strategies/smc_lq_ob.py` |
 | Template strategy mới | `strategies/_template/` |
+| **Viết strategy (backtest + live)** | [`strategies/README.md`](dnse_auto_bot/strategies/README.md) |
 | Contract tín hiệu | `strategy.py` |
 | Facade bot | `engine/bot.py` |
+| RiskGateway | `engine/risk_gateway.py` |
+| Strategy switch | `engine/strategy_switch.py` |
 | Eval / OHLC | `engine/eval_cycle.py` |
 | Place / TP-SL | `engine/live_executor.py` |
 | Forever loops | `engine/runtime_loops.py` |
+| Health TTL | `python -m dnse_auto_bot.ops.watch_health` |
 | Config + env | `engine/config.py`, `.env.example` |
 | Risk danh mục | `risk.py` |
 | Position brackets | `engine/position_risk.py` |
@@ -737,7 +804,9 @@ Session wait: ngoài giờ / T7–CN / ngày nghỉ (không có trong `workingDa
 6. **`BOT_MODE=paper` trong `.env`** ghi đè CLI — example SMC đã force `forever→live`; bot tự viết cần ghi đè rõ sau `load_config`.  
 7. **Tắt `wait_for_session`** trên forever → spam API ngoài giờ / cuối tuần.  
 8. **Sửa monolith cũ** — logic eval/exec/loops nằm ở mixins; chỉ đổi strategy + config là đủ.  
-9. **Backtest thắng ≠ live** — backtest không có OTP / exchange TP-SL / session; luôn paper → smoke trước live.
+9. **Backtest thắng ≠ live** — backtest không có OTP / exchange TP-SL / RiskGateway đầy đủ; luôn paper → smoke trước live.  
+10. **Folder `_foo`** — discover bỏ qua tên bắt đầu `_`.  
+11. **SWITCH lúc còn vị thế** — chỉ queue, không apply cho đến khi flat.
 
 ---
 

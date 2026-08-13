@@ -23,6 +23,9 @@ Alias: `"name": "smc"` (same factory).
 
 ## Run with the engine
 
+Same `evaluate()` as backtest. Authoring guide (copy-folder, backtest → paper → live):
+[`../README.md`](../README.md).
+
 Use existing examples (imports still work via shim `strategies/smc_lq_ob.py`):
 
 ```text

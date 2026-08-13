@@ -3,6 +3,9 @@
 Tài liệu tiếng Việt để **hiểu và dùng ngay** gói auto-trade phái sinh DNSE trong repo này.
 
 - Bản tổng quan SDK: [README.vi.md](README.vi.md) · [README.md](README.md)
+- Engine sau P0–P3: [dnse_auto_system_engine.md](dnse_auto_system_engine.md)
+- Tutorial đầy đủ: [tutorial_create_dnse_auto_bot_derivative.md](tutorial_create_dnse_auto_bot_derivative.md)
+- **Viết strategy mới (backtest + live):** [dnse_auto_bot/strategies/README.md](dnse_auto_bot/strategies/README.md)
 - API đã kiểm chứng live: [dnse-documents-api.md](dnse-documents-api.md)
 - Template môi trường: [.env.example](.env.example)
 
@@ -25,23 +28,27 @@ Tài liệu tiếng Việt để **hiểu và dùng ngay** gói auto-trade phái
 ```text
 dnse_auto_bot/
   sdk/           # DNSEClientV2, order_utils, DerivativeTrading
-  engine/        # config, registry, bot, OMS, gates, position risk, paper, backtest, token_manager
-  strategies/    # ema, ema_with_bracket, hold, smc_lq_ob, …
+  engine/        # config, registry, bot, RiskGateway, OMS, gates, paper, backtest, SWITCH
+  strategies/    # ema, hold, smc_lq_ob, … — xem strategies/README.md
   configs/       # default | paper | live_conservative | smc_paper | smc_live
+  ops/           # watch_health (TTL health.json)
   examples/      # CLI bot + OTP / TP-SL / affordability helpers
   tests/         # unit + live suite
+  runtime/       # state, OMS, journal, events, health, ohlc/, KILL, SWITCH, lock
 ```
 
 Luồng chính:
 
 ```text
 Config/env → DerivativeAutoBot
+  → restore_session (OMS + state + OHLC persist; freeze eval)
   → TokenManager (live/smoke: send_email_otp → IMAP → create_trading_token)
-  → MarketGates → Strategy → PortfolioRisk
+  → RiskGateway (kill / circuit / session / gates / afford / OMS rate)
+  → Strategy.evaluate → TradeSignal
   → OMS / PaperBroker → DNSE
   → sau fill (live): set_tp_sl_position (nested pnl-configs + GET verify)
   → PositionRisk (trail / time-stop; hard SL/TP khi tắt exchange TP/SL)
-  → Reconcile (soft-fail get_orders/positions; retry TP/SL)
+  → Reconcile + Telegram (/status /kill /pause /switch) + health.json
 ```
 
 ---
@@ -155,10 +162,12 @@ BOT_CONFIG=dnse_auto_bot/configs/live_conservative.json
 | `event_driven_bars` | Đánh giá sớm khi nhận nến đóng (WS) |
 | `flatten_on_kill` | Đóng vị thế khi kill |
 | `min_strategy_bars` | Warmup trước entry |
-| `alerts.*` | Telegram / Discord |
+| `ohlc_persist` | Cache nến `runtime/ohlc/` (mặc định `true`; `BOT_OHLC_PERSIST=0` tắt) |
+| `oms_resume_on_startup` | Resume OMS lúc start (`BOT_OMS_RESUME`) |
+| `alerts.*` | Telegram / Discord; `quiet_hours`; `commands` (`/status /kill /pause /switch`) |
 
 Env ghi đè: xem [README.vi.md — Biến môi trường](README.vi.md#biến-môi-trường).  
-Quan trọng mới: `BOT_USE_EXCHANGE_TP_SL=0|1`.
+Quan trọng: `BOT_USE_EXCHANGE_TP_SL=0|1`, `BOT_OHLC_PERSIST=0|1`.
 
 ---
 
@@ -319,7 +328,16 @@ Journal: `runtime/oms_intents.jsonl`.
 dnse_auto_bot/runtime/KILL
 ```
 
-hoặc `BOT_KILL=1` → pause entries và (nếu bật) flatten.
+hoặc `BOT_KILL=1`, hoặc Telegram `/kill` → pause entries và (nếu bật) flatten.
+
+### Đổi strategy khi đang chạy
+
+Chỉ apply khi **flat** (không vị thế / OMS open):
+
+- File `runtime/SWITCH`: `{"name": "hold", "params": {}}`
+- Telegram: `/switch hold`
+
+Còn vị thế → queued. Chi tiết: [strategies/README.md](dnse_auto_bot/strategies/README.md).
 
 ---
 
@@ -333,6 +351,11 @@ hoặc `BOT_KILL=1` → pause entries và (nếu bật) flatten.
 ---
 
 ## 11. Tạo và đăng ký strategy
+
+Hướng dẫn đầy đủ (contract, copy-folder, **backtest rồi paper rồi live**):  
+[dnse_auto_bot/strategies/README.md](dnse_auto_bot/strategies/README.md).
+
+Tóm tắt: copy `strategies/_template/` → `strategies/foo/`, viết `evaluate` → `TradeSignal` (`BUY`/`SELL`/`HOLD`/`CLOSE*`), `@register("foo")`, `__init__.py` import `strategy`. Cùng class cho `run_backtest` và `DerivativeAutoBot`.
 
 ```python
 from dnse_auto_bot.strategy import Strategy, StrategyContext, TradeSignal, ACTION_BUY
@@ -393,6 +416,8 @@ print(result.winrate, result.max_drawdown, result.realized_pnl_points)
 
 Live `evaluate` của SMC giới hạn `max_context_bars` (~1500) để giữ tốc độ trên lịch sử dài.
 
+Cùng `evaluate()` cho backtest và live — xem [strategies/README.md](dnse_auto_bot/strategies/README.md). Backtest **không** mô phỏng OTP / OMS / nested TP-SL sàn.
+
 ---
 
 ## 13. Live checklist
@@ -427,14 +452,17 @@ Trong `dnse_auto_bot/runtime/` (hoặc `runtime_dir`):
 
 | File | Nội dung |
 |------|----------|
-| `events.jsonl` | Sự kiện cấu trúc |
+| `events.jsonl` | Sự kiện; rotate ~20MB; redact secret |
 | `journal.csv` | Place/close/paper fills |
-| `state.json` | Pause, bar time, brackets, `exchange_tp_sl` flags |
-| `health.json` | Heartbeat + metrics |
+| `state.json` | Pause, bar time, brackets — atomic write |
+| `health.json` | Heartbeat, `config_hash`, `session_ready` |
 | `oms_intents.jsonl` | Audit OMS |
+| `oms_active.json` | Intent chưa terminal (`restore_session`) |
+| `ohlc/{SYMBOL}_{tf}.json` | Cache nến (`ohlc_persist`) |
 | `metrics.prom` | Prometheus textfile |
 | `bot.lock` | Single instance |
-| `KILL` | Remote kill |
+| `KILL` | Remote kill / Telegram `/kill` |
+| `SWITCH` | Đổi strategy khi flat |
 
 ---
 
@@ -487,7 +515,8 @@ Logic: Liquidity Sweep → Order Block retest → SL/TP cấu trúc → engine �
 ## 18. Đọc thêm trong code
 
 1. Live profile: `configs/live_conservative.json`, `configs/smc_live.json`
-2. Strategy mẫu: `strategies/__init__.py`, `strategies/smc_lq_ob.py`
-3. Engine: `engine/bot.py`, `engine/oms.py`, `engine/position_risk.py`, `engine/token_manager.py`
+2. Strategy mẫu: `strategies/README.md`, `strategies/_template/`, `strategies/smc/`
+3. Engine: `engine/bot.py`, `engine/risk_gateway.py`, `engine/oms.py`, `engine/strategy_switch.py`, `engine/token_manager.py`
 4. TP/SL: `sdk/client.py` (`set_tp_sl_position`, `build_pnl_config_body`), `sdk/trading.py`
-5. Live suite: `tests/run_live_suite.py`
+5. Health: `python -m dnse_auto_bot.ops.watch_health` · `deploy/HEALTHCHECK.md`
+6. Live suite: `tests/run_live_suite.py`

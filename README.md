@@ -1,6 +1,6 @@
 # DNSE OpenAPI Python SDK
 
-> English · [Tiếng Việt](README.vi.md) · [Tutorial dnse_auto_bot](dnse_auto_bot_tutorial.md)
+> English · [Tiếng Việt](README.vi.md) · [Tutorial dnse_auto_bot](dnse_auto_bot_tutorial.md) · [Write a strategy](dnse_auto_bot/strategies/README.md)
 
 Official Python SDK for integrating with DNSE OpenAPI — REST trading, market data, broker APIs, WebSocket realtime, and derivative auto-trading helpers.
 
@@ -57,8 +57,9 @@ dnse_auto_bot/
     resources.py              # client.accounts|orders|positions|market|registration
     models/                   # Pydantic REST + stream models (opt-in typed=True)
     errors.py / enums.py / sanitize.py
-  engine/                     # config, registry, bot, OMS, paper, backtest, session_watch, OHLC buffer
-  strategies/                 # @register factories (ema, ema_with_bracket, hold, smc_lq_ob, …)
+  engine/                     # config, registry, bot, RiskGateway, OMS, paper, backtest, SWITCH
+  strategies/                 # @register factories — see strategies/README.md
+  ops/                        # watch_health (stale health.json TTL)
   configs/                    # default, paper, live_conservative, smc_paper, smc_live
   tests/                      # Unit + live integration (needs .env keys)
   examples/                   # Bot CLIs, OTP, TP/SL, smoke/reverify, SMC
@@ -186,6 +187,8 @@ Live/smoke always use this when `obtain_token=true`. Do **not** rely on `SKIP_TO
 | `BOT_AGGRESSIVE_TICKS` | No | `0` | Tick offset when building aggressive LO price |
 | `BOT_PASSIVE` | No | `0` | `1` = use bid/ask passive price instead of aggressive |
 | `BOT_PAPER_SLIPPAGE_TICKS` | No | `0` | Simulated slippage (ticks) in paper mode |
+| `BOT_OHLC_PERSIST` | No | `1` | `0` = disable candle cache `runtime/ohlc/` |
+| `BOT_OMS_RESUME` | No | `1` | `0` = skip OMS resume on startup |
 
 ### Alerts
 
@@ -194,7 +197,7 @@ Live/smoke always use this when `obtain_token=true`. Do **not** rely on `SKIP_TO
 | `ALERTS_ENABLED` | No | `1` | `0` = log only, no Telegram/Discord posts |
 | `ALERTS_MIN_LEVEL` | No | `warning` | Minimum level: `debug` \| `info` \| `warning` \| `error` \| `critical` |
 | `TELEGRAM_BOT_TOKEN` | No | — | Telegram BotFather token |
-| `TELEGRAM_CHAT_ID` | No | — | Destination chat / channel id |
+| `TELEGRAM_CHAT_ID` | No | — | Destination chat / channel id (inbound `/status /kill /pause /switch` only from this id) |
 | `DISCORD_WEBHOOK_URL` | No | — | Discord incoming webhook URL |
 
 ### Example scripts & low-level SDK
@@ -634,14 +637,14 @@ python dnse_auto_bot/examples/smc_full_bot_example.py verify
 
 Env knobs: see [Environment variables](#environment-variables) (or `.env.example`).  
 Common: `BOT_MODE`, `DERIV_SYMBOL`, `BOT_STRATEGY`, `BOT_RISK_PROFILE`, `BOT_USE_EXCHANGE_TP_SL`, `BOT_ENABLE_WS`, `EMAIL_*`.  
-Tutorial: [dnse_auto_bot_tutorial.md](dnse_auto_bot_tutorial.md).
+Tutorial: [dnse_auto_bot_tutorial.md](dnse_auto_bot_tutorial.md) · Engine: [dnse_auto_system_engine.md](dnse_auto_system_engine.md) · **Write a strategy:** [dnse_auto_bot/strategies/README.md](dnse_auto_bot/strategies/README.md).
 
 ### Pluggable strategy + portfolio risk
 
 | Module | Role |
 |--------|------|
 | `dnse_auto_bot/strategy.py` | `Strategy` ABC, `TradeSignal` (BUY/SELL/HOLD/CLOSE* → NB/NS), `EmaStrategy`, `HoldStrategy` |
-| `dnse_auto_bot/strategies/` | Registry factories (`@register("ema")`, …) — swap via config |
+| `dnse_auto_bot/strategies/` | Registry factories (`@register("ema")`, …) — [authoring guide](dnse_auto_bot/strategies/README.md) |
 | `dnse_auto_bot/risk.py` | **Portfolio risk** presets + kill-switch / sizing — see [Portfolio risk](#portfolio-risk) |
 | `dnse_auto_bot/runtime_helpers.py` | Event JSONL, CSV journal, state store, health.json, instance lock |
 | `dnse_auto_bot/engine/bot.py` | Multi-symbol `DerivativeAutoBot` + execution pipeline |
@@ -673,7 +676,7 @@ cfg = load_config(overrides={
 DerivativeAutoBot(cfg).run()
 ```
 
-Paper / backtest parity:
+Paper / backtest parity (same `evaluate()` as live — [guide](dnse_auto_bot/strategies/README.md)):
 
 ```python
 from dnse_auto_bot import create_strategy, run_backtest
@@ -686,7 +689,7 @@ result = run_backtest(
 )
 ```
 
-Ops: Telegram/Discord alerts (`TELEGRAM_*` / `DISCORD_WEBHOOK_URL`), live metrics in `health.json`, trading-token refresh via `TokenManager` (**email OTP only**), exchange TP/SL via nested `pnl-configs` when `use_exchange_tp_sl=true`, soft-fail `get_orders`/`get_positions` in snapshot/reconcile.
+Ops: Telegram/Discord alerts (`TELEGRAM_*` / `DISCORD_WEBHOOK_URL`; inbound `/status /kill /pause /switch`), live metrics in `health.json`, trading-token refresh via `TokenManager` (**email OTP only**), exchange TP/SL via nested `pnl-configs` when `use_exchange_tp_sl=true`, `restore_session` + OHLC persist, soft-fail `get_orders`/`get_positions` in snapshot/reconcile. Switch strategy live via `runtime/SWITCH` when flat.
 
 **Margin note:** VN30 initial margin ≈ `price × 100_000 × initialRate` (~35–40M VND / lot). Product leverage ≈ `1/initialRate` (~5.4×); depositing cash raises `qmax`, not product leverage.
 
@@ -804,7 +807,7 @@ Implemented in `dnse_auto_bot.sdk.hardened_ws.HardenedTradingClient` (extends of
 - Symbols forced uppercase on subscribe
 - Bot watchdog restarts unhealthy sockets
 
-Runtime artifacts: `dnse_auto_bot/runtime/{events.jsonl,journal.csv,state.json,health.json,bot.lock}`.
+Runtime artifacts: `dnse_auto_bot/runtime/{events.jsonl,journal.csv,state.json,health.json,oms_active.json,ohlc/,KILL,SWITCH,bot.lock}`.
 
 ### Raw sample folders
 
@@ -959,6 +962,8 @@ client.get_accounts(dry_run=True)
 
 ## Full API docs
 
+- **[dnse_auto_bot/strategies/README.md](dnse_auto_bot/strategies/README.md)** — write a new strategy (same `evaluate` for backtest and live)
+- **[dnse_auto_system_engine.md](dnse_auto_system_engine.md)** — engine after P0–P3 (RiskGateway, restore, SWITCH, deploy)
 - **[dnse_api.md](dnse_api.md)** / **[dnse_api.vi.md](dnse_api.vi.md)** — DNSEClientV2 feature map + method catalog (current codebase)
 - **[dnse-documents-api.md](dnse-documents-api.md)** — live-verified request/response samples, error codes, stock/derivative flows
 

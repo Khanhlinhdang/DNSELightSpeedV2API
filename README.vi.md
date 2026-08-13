@@ -1,6 +1,6 @@
 # DNSE OpenAPI Python SDK
 
-> Bản tiếng Việt · [English README](README.md) · [Tutorial dnse_auto_bot](dnse_auto_bot_tutorial.md)
+> Bản tiếng Việt · [English README](README.md) · [Tutorial dnse_auto_bot](dnse_auto_bot_tutorial.md) · [Viết strategy mới](dnse_auto_bot/strategies/README.md)
 
 SDK Python chính thức để tích hợp DNSE OpenAPI — REST giao dịch, dữ liệu thị trường, API môi giới, WebSocket realtime, và các helper tự động giao dịch phái sinh.
 
@@ -57,8 +57,9 @@ dnse_auto_bot/
     resources.py              # client.accounts|orders|positions|market|registration
     models/                   # Model Pydantic REST + stream (typed=True tùy chọn)
     errors.py / enums.py / sanitize.py
-  engine/                     # config, registry, bot, OMS, paper, backtest, session_watch, OHLC buffer
-  strategies/                 # factory @register (ema, ema_with_bracket, hold, smc_lq_ob, …)
+  engine/                     # config, registry, bot, RiskGateway, OMS, paper, backtest, SWITCH
+  strategies/                 # factory @register — xem strategies/README.md
+  ops/                        # watch_health (TTL health.json)
   configs/                    # default, paper, live_conservative, smc_paper, smc_live
   tests/                      # Unit + live integration (cần key trong .env)
   examples/                   # CLI bot, OTP, TP/SL, smoke/reverify, SMC
@@ -186,6 +187,8 @@ Live/smoke luôn dùng khi `obtain_token=true`. **Không** dựa vào shortcut `
 | `BOT_AGGRESSIVE_TICKS` | Không | `0` | Offset tick khi dựng giá LO kiểu aggressive |
 | `BOT_PASSIVE` | Không | `0` | `1` = dùng giá bid/ask thụ động thay vì aggressive |
 | `BOT_PAPER_SLIPPAGE_TICKS` | Không | `0` | Slippage mô phỏng (tick) ở chế độ paper |
+| `BOT_OHLC_PERSIST` | Không | `1` | `0` = tắt cache nến `runtime/ohlc/` |
+| `BOT_OMS_RESUME` | Không | `1` | `0` = không resume OMS lúc startup |
 
 ### Cảnh báo (alerts)
 
@@ -194,7 +197,7 @@ Live/smoke luôn dùng khi `obtain_token=true`. **Không** dựa vào shortcut `
 | `ALERTS_ENABLED` | Không | `1` | `0` = chỉ ghi log, không gửi Telegram/Discord |
 | `ALERTS_MIN_LEVEL` | Không | `warning` | Mức tối thiểu: `debug` \| `info` \| `warning` \| `error` \| `critical` |
 | `TELEGRAM_BOT_TOKEN` | Không | — | Token BotFather Telegram |
-| `TELEGRAM_CHAT_ID` | Không | — | ID chat / kênh nhận tin |
+| `TELEGRAM_CHAT_ID` | Không | — | ID chat / kênh; lệnh inbound `/status /kill /pause /switch` chỉ từ id này |
 | `DISCORD_WEBHOOK_URL` | Không | — | URL webhook Discord |
 
 ### Script ví dụ & SDK tầng thấp
@@ -634,14 +637,14 @@ python dnse_auto_bot/examples/smc_full_bot_example.py verify
 
 Tham số env: xem [Biến môi trường](#biến-môi-trường) (hoặc `.env.example`).  
 Thường dùng: `BOT_MODE`, `DERIV_SYMBOL`, `BOT_STRATEGY`, `BOT_RISK_PROFILE`, `BOT_USE_EXCHANGE_TP_SL`, `BOT_ENABLE_WS`, `EMAIL_*`.  
-Tutorial: [dnse_auto_bot_tutorial.md](dnse_auto_bot_tutorial.md).
+Tutorial: [dnse_auto_bot_tutorial.md](dnse_auto_bot_tutorial.md) · Engine: [dnse_auto_system_engine.md](dnse_auto_system_engine.md) · **Viết strategy:** [dnse_auto_bot/strategies/README.md](dnse_auto_bot/strategies/README.md).
 
 ### Strategy pluggable + rủi ro danh mục
 
 | Module | Vai trò |
 |--------|---------|
 | `dnse_auto_bot/strategy.py` | `Strategy` ABC, `TradeSignal` (BUY/SELL/HOLD/CLOSE* → NB/NS), `EmaStrategy`, `HoldStrategy` |
-| `dnse_auto_bot/strategies/` | Factory registry (`@register("ema")`, …) — đổi strategy qua config |
+| `dnse_auto_bot/strategies/` | Factory registry (`@register("ema")`, …) — [hướng dẫn viết](dnse_auto_bot/strategies/README.md) |
 | `dnse_auto_bot/risk.py` | **Portfolio risk** preset + kill-switch / sizing — xem [Portfolio risk](#portfolio-risk) |
 | `dnse_auto_bot/runtime_helpers.py` | Event JSONL, journal CSV, state, health.json, instance lock |
 | `dnse_auto_bot/engine/bot.py` | `DerivativeAutoBot` đa mã + execution pipeline |
@@ -673,7 +676,7 @@ cfg = load_config(overrides={
 DerivativeAutoBot(cfg).run()
 ```
 
-Paper / backtest parity:
+Paper / backtest parity (cùng `evaluate()` với live — [hướng dẫn](dnse_auto_bot/strategies/README.md)):
 
 ```python
 from dnse_auto_bot import create_strategy, run_backtest
@@ -686,7 +689,7 @@ result = run_backtest(
 )
 ```
 
-Vận hành: cảnh báo Telegram/Discord (`TELEGRAM_*` / `DISCORD_WEBHOOK_URL`), metrics live trong `health.json`, refresh trading-token qua `TokenManager` (**chỉ email OTP**), exchange TP/SL qua nested `pnl-configs` khi `use_exchange_tp_sl=true`, soft-fail `get_orders`/`get_positions` trong snapshot/reconcile.
+Vận hành: cảnh báo Telegram/Discord (`TELEGRAM_*` / `DISCORD_WEBHOOK_URL`; lệnh `/status /kill /pause /switch`), metrics live trong `health.json`, refresh trading-token qua `TokenManager` (**chỉ email OTP**), exchange TP/SL qua nested `pnl-configs` khi `use_exchange_tp_sl=true`, `restore_session` + OHLC persist, soft-fail `get_orders`/`get_positions` trong snapshot/reconcile. Đổi strategy live qua `runtime/SWITCH` khi flat.
 
 **Ký quỹ:** initial margin VN30 ≈ `price × 100_000 × initialRate` (~35–40M VND / lot). Leverage sản phẩm ≈ `1/initialRate` (~5.4×); nạp tiền tăng `qmax`, không đổi leverage sản phẩm.
 
@@ -804,7 +807,7 @@ Tài liệu DNSE: mã **viết hoa**; WS tối đa **8 giờ**; server PING ~**3
 - Ép mã viết hoa khi subscribe
 - Watchdog bot khởi động lại socket không khỏe
 
-Artifact runtime: `dnse_auto_bot/runtime/{events.jsonl,journal.csv,state.json,health.json,bot.lock}`.
+Artifact runtime: `dnse_auto_bot/runtime/{events.jsonl,journal.csv,state.json,health.json,oms_active.json,ohlc/,KILL,SWITCH,bot.lock}`.
 
 ### Thư mục sample thô
 
@@ -959,6 +962,8 @@ client.get_accounts(dry_run=True)
 
 ## Tài liệu API đầy đủ
 
+- **[dnse_auto_bot/strategies/README.md](dnse_auto_bot/strategies/README.md)** — viết strategy mới (cùng `evaluate` cho backtest và live)
+- **[dnse_auto_system_engine.md](dnse_auto_system_engine.md)** — engine sau P0–P3 (RiskGateway, restore, SWITCH, deploy)
 - **[dnse_api.vi.md](dnse_api.vi.md)** / **[dnse_api.md](dnse_api.md)** — bản đồ tính năng + danh mục method DNSEClientV2 (codebase hiện tại)
 - **[dnse-documents-api.md](dnse-documents-api.md)** — mẫu request/response live, mã lỗi, luồng cổ phiếu/phái sinh
 

@@ -5,10 +5,15 @@ Skeleton strategy for newcomers.
 After copying this folder to ``strategies/<your_name>/``:
 
 1. Rename the class and set ``name``.
-2. Implement ``evaluate``.
+2. Implement ``evaluate`` — return ``TradeSignal`` (BUY/SELL/HOLD/CLOSE*).
+   Entry signals should set absolute ``stop_loss`` / ``take_profit``.
 3. Uncomment ``@register(...)`` and choose a unique registry name.
-4. Import the package from ``strategies/__init__.py`` (or rely on discover).
+4. Keep ``__init__.py`` importing this module (``from . import strategy``).
+   Discover skips folder names starting with ``_``.
 5. Point JSON config ``strategy.name`` at that registry name.
+
+The **same** ``evaluate()`` is used for ``run_backtest`` and live
+``DerivativeAutoBot``. Full walkthrough: ``dnse_auto_bot/strategies/README.md``.
 
 This template file does **not** call ``@register`` so discovering
 ``_template`` never pollutes the live registry.

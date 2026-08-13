@@ -12,13 +12,15 @@ Hướng dẫn ngắn về `dnse_auto_bot/engine`: phạm vi, cách dựng bot, 
 
 ```text
 load_config → DerivativeAutoBot
+  ├─ restore_session (OMS + state + OHLC persist) — freeze eval đến khi ready
   ├─ TokenManager (OTP email + backoff)
-  ├─ SessionWatcher / MarketGates / CircuitBreaker
+  ├─ SessionWatcher / MarketGates / CircuitBreaker / RiskGateway
   ├─ PortfolioRisk + PositionRisk (key theo trading/contract)
-  ├─ Strategy.evaluate → TradeSignal
+  ├─ Strategy.evaluate → TradeSignal  (isolate exception per-symbol)
   ├─ ExecutionPipeline + OMS (persist active intents)
   ├─ PaperBroker | DerivativeTrading
-  └─ health / journal / events / state (versioned)
+  ├─ StrategySwitcher (flat only: runtime/SWITCH hoặc Telegram /switch)
+  └─ health / journal / events / state / ohlc/*.json (versioned)
 ```
 
 **Module chính**
@@ -31,8 +33,10 @@ load_config → DerivativeAutoBot
 | Forever loops | `engine/runtime_loops.py` |
 | Config / registry | `engine/config.py`, `registry.py` |
 | OMS / paper / backtest | `oms.py`, `paper_broker.py`, `backtest.py` |
-| An toàn | `market_gates.py`, `circuit_breaker.py`, `affordability.py`, `token_manager.py` |
+| An toàn | `risk_gateway.py`, `market_gates.py`, `circuit_breaker.py`, `affordability.py`, `token_manager.py` |
+| Switch | `strategy_switch.py` — chỉ khi flat |
 | Strategy packages | `strategies/smc/`, `strategies/_template/`; shim `smc_lq_ob.py` |
+| Viết strategy (backtest + live) | [`dnse_auto_bot/strategies/README.md`](dnse_auto_bot/strategies/README.md) |
 
 Giữ nguyên API public: `DerivativeAutoBot`, `load_config`, `run_backtest` / `run_backtest_portfolio`, `TradeSignal` / `Strategy`.
 
@@ -40,6 +44,7 @@ Giữ nguyên API public: `DerivativeAutoBot`, `load_config`, `run_backtest` / `
 
 ```text
 strategies/
+  README.md         # hướng dẫn viết strategy mới (backtest → paper → live)
   __init__.py       # ema / hold builtins + import smc
   smc/              # canonical SMC (strategy.py + joshua.py + README)
   smc_lq_ob.py      # shim — examples cũ không gãy
@@ -47,6 +52,8 @@ strategies/
 ```
 
 Registry names không đổi: `smc_lq_ob`, `smc`, `ema`, …
+
+Cùng `evaluate()` cho backtest (`run_backtest`) và live (`DerivativeAutoBot`). Chi tiết: [`strategies/README.md`](dnse_auto_bot/strategies/README.md).
 
 ---
 
@@ -62,7 +69,7 @@ Registry names không đổi: `smc_lq_ob`, `smc`, `ema`, …
 
 **Strategy packaging:** mỗi chiến thuật = một folder dưới `strategies/` (ví dụ `strategies/smc/`). Builtin `ema`/`hold` vẫn trong `strategies/__init__.py`. Import cũ `strategies.smc_lq_ob` được giữ bằng shim.
 
-**Không cần** sửa `bot.py` / SDK nếu chỉ đổi chiến lược.
+**Không cần** sửa `bot.py` / SDK nếu chỉ đổi chiến lược. Hướng dẫn từng bước (contract, package, backtest, paper, live, SWITCH): [`dnse_auto_bot/strategies/README.md`](dnse_auto_bot/strategies/README.md).
 
 ```python
 from dnse_auto_bot import DerivativeAutoBot, load_config
@@ -91,6 +98,7 @@ Tham chiếu đầy đủ: `examples/smc_full_bot_example.py`.
 | `wait_for_session` | không | tắt OK | tuỳ | `true` forever |
 | `gate_fail_closed` | — | `false` | `true` | `true` |
 | `ohlc_ws_buffer` | — | tắt | tuỳ | `true` (live configs) |
+| `ohlc_persist` | — | `true` | `true` | `true` — cache `runtime/ohlc/` |
 
 **Luôn nên có trong JSON:** `symbols`, `strategy.name`, `risk_profile`, `runtime_dir`, `lookback_days`.
 
@@ -197,15 +205,36 @@ Live opt-in: `test_live_dnse_integration.py` (cần credentials).
 
 ---
 
-## 8. Tham chiếu nhanh
+## 8. File runtime (store)
+
+Mặc định `dnse_auto_bot/runtime/` (`runtime_dir` trong JSON):
+
+| File | Vai trò |
+|------|---------|
+| `state.json` | Pause, bar time, brackets — **atomic** (temp + `os.replace`) |
+| `oms_active.json` | Intent chưa terminal; `restore_session` resume/adopt |
+| `oms_intents.jsonl` | Audit OMS append-only |
+| `journal.csv` | Place / close / paper fills |
+| `events.jsonl` | Sự kiện; rotate ~20MB; redact `token`/`otp`/`password`/`secret` |
+| `health.json` | Heartbeat, `config_hash`, `session_ready`; TTL `watch_health` = 3× heartbeat |
+| `metrics.prom` | Prometheus textfile |
+| `ohlc/{SYMBOL}_{tf}.json` | Cache nến (`ohlc_persist`; REST vẫn reconcile) |
+| `bot.lock` | Một instance |
+| `KILL` | Remote kill (Telegram `/kill` cũng tạo file) |
+| `SWITCH` | JSON `{name, params}` — đổi strategy khi **flat** |
+
+---
+
+## 9. Tham chiếu nhanh
 
 | Mục đích | Path |
 |----------|------|
 | Facade | `dnse_auto_bot/engine/bot.py` |
 | RiskGateway | `dnse_auto_bot/engine/risk_gateway.py` |
 | Strategy switch | `dnse_auto_bot/engine/strategy_switch.py` |
+| Viết strategy mới | [`dnse_auto_bot/strategies/README.md`](dnse_auto_bot/strategies/README.md) |
 | Health TTL | `python -m dnse_auto_bot.ops.watch_health` |
-| Deploy | `deploy/Dockerfile`, `deploy/dnse-auto-bot.service` |
+| Deploy | `deploy/Dockerfile`, `deploy/dnse-auto-bot.service`, `deploy/HEALTHCHECK.md` |
 | Risk overrides API | `dnse_auto_bot/engine/risk_api.py` |
 | Example SMC | `dnse_auto_bot/examples/smc_full_bot_example.py` |
 | Config live/paper | `configs/smc_live.json`, `smc_paper.json`, `live_conservative.json` |
