@@ -8,7 +8,7 @@
   "last_bar_time": 3,
   "executed_keys": [],
   "reconnect_count": 0,
-  "last_heartbeat": 1786296290.9622009,
+  "last_heartbeat": 1786297424.7811265,
   "position_risk": {
     "brackets": {
       "VN30F1M": {
@@ -20,7 +20,7 @@
         "take_profit": null,
         "trailing_stop_points": 0.0,
         "trail_peak": 1800.0,
-        "opened_at": 1786296290.9621832,
+        "opened_at": 1786297424.7811074,
         "max_hold_seconds": 0.0,
         "max_loss_points": 0.0,
         "exchange_tp_sl": false,
@@ -34,8 +34,8 @@
     "realized_pnl_points": 0.0,
     "realized_pnl_vnd": 0.0
   },
-  "places_today": 5,
-  "notional_today": 900000000.0,
+  "places_today": 9,
+  "notional_today": 1620000000.0,
   "day_places_key": "2026-08-10",
   "extras": {}
 }

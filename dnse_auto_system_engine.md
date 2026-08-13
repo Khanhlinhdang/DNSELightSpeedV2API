@@ -32,8 +32,21 @@ load_config → DerivativeAutoBot
 | Config / registry | `engine/config.py`, `registry.py` |
 | OMS / paper / backtest | `oms.py`, `paper_broker.py`, `backtest.py` |
 | An toàn | `market_gates.py`, `circuit_breaker.py`, `affordability.py`, `token_manager.py` |
+| Strategy packages | `strategies/smc/`, `strategies/_template/`; shim `smc_lq_ob.py` |
 
 Giữ nguyên API public: `DerivativeAutoBot`, `load_config`, `run_backtest` / `run_backtest_portfolio`, `TradeSignal` / `Strategy`.
+
+### Strategy packaging
+
+```text
+strategies/
+  __init__.py       # ema / hold builtins + import smc
+  smc/              # canonical SMC (strategy.py + joshua.py + README)
+  smc_lq_ob.py      # shim — examples cũ không gãy
+  _template/        # skeleton (không auto-register)
+```
+
+Registry names không đổi: `smc_lq_ob`, `smc`, `ema`, …
 
 ---
 
@@ -41,11 +54,13 @@ Giữ nguyên API public: `DerivativeAutoBot`, `load_config`, `run_backtest` / `
 
 | Bước | Việc | Class / file |
 |------|------|----------------|
-| 1 | Viết tín hiệu | `class MyStrategy(Strategy)` trong `strategies/<tên>.py` |
-| 2 | Đăng ký | `@register("my_strategy")` + import trong `strategies/__init__.py` |
+| 1 | Viết tín hiệu | `strategies/<tên>/strategy.py` (`class MyStrategy(Strategy)`) — copy `_template/` |
+| 2 | Đăng ký | `@register("my_strategy")` + `strategies/<tên>/__init__.py` import strategy |
 | 3 | Config | `configs/my_paper.json`, `configs/my_live.json` |
 | 4 | Runner | `examples/my_bot_example.py` → `DerivativeAutoBot(load_config(...))` |
 | 5 | Secrets | `.env`: `api-key`, `secret-key`; live thêm `EMAIL_*` |
+
+**Strategy packaging:** mỗi chiến thuật = một folder dưới `strategies/` (ví dụ `strategies/smc/`). Builtin `ema`/`hold` vẫn trong `strategies/__init__.py`. Import cũ `strategies.smc_lq_ob` được giữ bằng shim.
 
 **Không cần** sửa `bot.py` / SDK nếu chỉ đổi chiến lược.
 

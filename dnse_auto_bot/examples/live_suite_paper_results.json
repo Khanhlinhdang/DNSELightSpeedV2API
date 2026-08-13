@@ -1,5 +1,5 @@
 {
-  "started_at": "2026-08-10 00:24:49",
+  "started_at": "2026-08-10 00:43:43",
   "config": {
     "version": 1,
     "mode": "paper",
@@ -120,7 +120,7 @@
   "loops": [
     {
       "loop": 0,
-      "ts": "2026-08-10 00:24:49",
+      "ts": "2026-08-10 00:43:43",
       "symbols": {
         "VN30F1M": {
           "symbol": "VN30F1M",
@@ -208,9 +208,9 @@
       "name": "HĐTL chỉ số VN30 1 tháng"
     }
   },
-  "finished_at": "2026-08-10 00:24:50",
+  "finished_at": "2026-08-10 00:43:44",
   "metrics": {
-    "started_at": 1786296289.3899179,
+    "started_at": 1786297423.2022858,
     "loops": 1,
     "signals": 0,
     "places": 0,
@@ -226,7 +226,7 @@
     "last_latency_ms": 0.0,
     "place_latencies_ms": [],
     "last_event": "",
-    "uptime_seconds": 1.150322437286377,
+    "uptime_seconds": 1.112558126449585,
     "avg_place_latency_ms": 0.0,
     "reject_rate": 0.0
   }

@@ -77,6 +77,10 @@ def discover_builtin() -> None:
         except Exception as exc:
             logger.warning("Failed registering builtin strategies: %s", exc)
     for mod in pkgutil.iter_modules(pkg.__path__, pkg.__name__ + "."):
+        short = mod.name.rsplit(".", 1)[-1]
+        # Skip private / template packages (e.g. _template, _smc_joshua shim).
+        if short.startswith("_"):
+            continue
         try:
             importlib.import_module(mod.name)
         except Exception as exc:

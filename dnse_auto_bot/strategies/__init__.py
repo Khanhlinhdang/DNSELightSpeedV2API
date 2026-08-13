@@ -16,6 +16,16 @@ from dnse_auto_bot.strategy import (
 )
 
 
+def register_smc_plugins() -> None:
+    """(Re)register SMC package factories — safe after ``registry.clear()``."""
+    try:
+        from dnse_auto_bot.strategies.smc.strategy import build_smc_alias, build_smc_lq_ob
+    except Exception:
+        return
+    register("smc_lq_ob", build_smc_lq_ob)
+    register("smc", build_smc_alias)
+
+
 def register_builtins() -> None:
     """Idempotent registration of shipped strategies."""
 
@@ -45,6 +55,8 @@ def register_builtins() -> None:
             max_hold_seconds=float(params.get("max_hold_seconds", 0)),
             min_bars=int(params.get("min_bars", 0)),
         )
+
+    register_smc_plugins()
 
 
 class EmaBracketStrategy(Strategy):
@@ -91,8 +103,8 @@ class EmaBracketStrategy(Strategy):
 
 register_builtins()
 
-# Ensure SMC module registers (discover also loads it)
+# Ensure SMC package is importable (discover also loads it)
 try:
-    from dnse_auto_bot.strategies import smc_lq_ob as _smc_lq_ob  # noqa: F401
+    from dnse_auto_bot.strategies import smc as _smc_pkg  # noqa: F401
 except Exception:
     pass

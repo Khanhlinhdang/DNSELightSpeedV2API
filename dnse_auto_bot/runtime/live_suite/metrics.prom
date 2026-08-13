@@ -16,4 +16,4 @@ dnse_bot_oms_timeouts 0
 # TYPE dnse_bot_open_exposure gauge
 dnse_bot_open_exposure 0.0
 # TYPE dnse_bot_uptime_seconds gauge
-dnse_bot_uptime_seconds 1.1527924537658691
+dnse_bot_uptime_seconds 1.1144886016845703

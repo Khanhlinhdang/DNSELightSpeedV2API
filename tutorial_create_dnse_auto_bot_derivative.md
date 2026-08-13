@@ -66,7 +66,10 @@ dnse_auto_bot/
     token_manager.py, position_risk.py, session_watch.py, alerts.py, metrics.py
     circuit_breaker.py, affordability.py, ohlc_buffer.py, execution.py
   strategy.py          # Contract: Strategy / StrategyContext / TradeSignal
-  strategies/          # ema, ema_with_bracket, hold, smc_lq_ob, …
+  strategies/          # Builtin ema/hold; mỗi chiến thuật mới = 1 folder
+    smc/               # Canonical SMC package (strategy.py + joshua.py)
+    smc_lq_ob.py       # Shim tương thích import cũ
+    _template/         # Skeleton copy khi tạo strategy mới
   risk.py              # PortfolioRiskConfig + PortfolioRiskManager
   configs/             # default | paper | live_conservative | smc_*
   examples/            # smc_full_bot_example.py, …
@@ -255,10 +258,13 @@ TradeSignal.hold("warmup")
 TradeSignal(ACTION_BUY, "my_entry", stop_loss=1900.0, take_profit=1920.0)
 ```
 
-### 5.2 Ví dụ tối thiểu (custom strategy)
+### 5.2 Ví dụ tối thiểu (custom strategy — một thư mục riêng)
+
+**Quy ước:** mỗi chiến thuật mới nằm trong `dnse_auto_bot/strategies/<tên>/`
+(xem `strategies/_template/` và `strategies/smc/`).
 
 ```python
-# dnse_auto_bot/strategies/my_ema.py
+# dnse_auto_bot/strategies/my_ema/strategy.py
 from dnse_auto_bot.engine.registry import register
 from dnse_auto_bot.strategy import (
     ACTION_BUY, ACTION_SELL, ACTION_HOLD,
@@ -288,23 +294,22 @@ class MyEmaStrategy(Strategy):
                 strength=1.0,
                 meta={"last_close": closes[-1]},
             )
-        if cross_down:
-            return TradeSignal(
-                ACTION_SELL,
-                reason="ema_cross_down",
-                stop_loss=closes[-1] + 5.0,
-                take_profit=closes[-1] - 10.0,
-                bias="bearish",
-            )
-        return TradeSignal(ACTION_HOLD, reason="no_cross")
-
+        return TradeSignal.hold("no_cross")
 
 @register("my_ema")
-def _factory(**params):
+def build_my_ema(**params):
     return MyEmaStrategy(**params)
 ```
 
-Import module (hoặc để `discover_builtin` quét `strategies/`) rồi trong config:
+Trong `strategies/my_ema/__init__.py`:
+
+```python
+from . import strategy  # noqa: F401  — đăng ký registry
+```
+
+Copy từ `strategies/_template/` nếu muốn checklist sẵn.
+
+Import package (hoặc để `discover_builtin` quét `strategies/<tên>/`) rồi trong config:
 
 ```json
 "strategy": { "name": "my_ema", "params": { "fast": 9, "slow": 21 } }
@@ -325,7 +330,7 @@ register_class("my_ema", MyEmaStrategy, fast=9, slow=21)
 strat = create("my_ema", {"fast": 8, "slow": 21})
 ```
 
-SMC mẫu: `@register("smc_lq_ob")` trong `strategies/smc_lq_ob.py`.
+SMC mẫu: `@register("smc_lq_ob")` trong `strategies/smc/strategy.py` (shim: `strategies/smc_lq_ob.py`).
 
 ### 5.4 Flow tín hiệu SMC (tham chiếu example)
 
@@ -516,7 +521,9 @@ cp .env.example .env
 
 ### Bước 1 — Viết & đăng ký strategy
 
-Tạo file trong `dnse_auto_bot/strategies/`, `@register("ten_ban")`, trả đúng `TradeSignal`.
+Tạo **thư mục** `dnse_auto_bot/strategies/<ten_ban>/` (copy từ `_template/`),
+viết `strategy.py` với `@register("ten_ban")`, trả đúng `TradeSignal`.
+Package `__init__.py` phải `import` module strategy để đăng ký.
 
 Kiểm tra nhanh:
 
@@ -698,7 +705,9 @@ Session wait: ngoài giờ / T7–CN / ngày nghỉ (không có trong `workingDa
 | Việc | Chỗ xem |
 |------|---------|
 | Example đầy đủ | `examples/smc_full_bot_example.py` |
-| Strategy SMC | `strategies/smc_lq_ob.py` |
+| Strategy SMC (canonical) | `strategies/smc/` (`strategy.py`, `joshua.py`) |
+| Strategy SMC (shim cũ) | `strategies/smc_lq_ob.py` |
+| Template strategy mới | `strategies/_template/` |
 | Contract tín hiệu | `strategy.py` |
 | Facade bot | `engine/bot.py` |
 | Eval / OHLC | `engine/eval_cycle.py` |

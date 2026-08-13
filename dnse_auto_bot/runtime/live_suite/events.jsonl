@@ -68,3 +68,15 @@
 {"ts": 1786296290.5381174, "ts_iso": "2026-08-10T00:24:50", "event": "kill_block", "symbol": "VN30F1M", "reason": "entries_paused:max_drawdown_pct=100.00"}
 {"ts": 1786296290.5393023, "ts_iso": "2026-08-10T00:24:50", "event": "loop_end", "loop": 0}
 {"ts": 1786296290.541253, "ts_iso": "2026-08-10T00:24:50", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\live_suite_paper_results.json"}
+{"ts": 1786297341.5343854, "ts_iso": "2026-08-10T00:42:21", "event": "reconcile", "startup": true, "n_positions": 0, "n_orders": 0, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0, "active_path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\runtime\\live_suite\\oms_active.json"}}
+{"ts": 1786297341.5348759, "ts_iso": "2026-08-10T00:42:21", "event": "setup_ok", "remain_secure": 0}
+{"ts": 1786297341.535052, "ts_iso": "2026-08-10T00:42:21", "event": "loop_start", "loop": 0}
+{"ts": 1786297342.4043272, "ts_iso": "2026-08-10T00:42:22", "event": "kill_block", "symbol": "VN30F1M", "reason": "entries_paused:max_drawdown_pct=100.00"}
+{"ts": 1786297342.4051235, "ts_iso": "2026-08-10T00:42:22", "event": "loop_end", "loop": 0}
+{"ts": 1786297342.4068084, "ts_iso": "2026-08-10T00:42:22", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\live_suite_paper_results.json"}
+{"ts": 1786297423.753362, "ts_iso": "2026-08-10T00:43:43", "event": "reconcile", "startup": true, "n_positions": 0, "n_orders": 0, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0, "active_path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\runtime\\live_suite\\oms_active.json"}}
+{"ts": 1786297423.7538774, "ts_iso": "2026-08-10T00:43:43", "event": "setup_ok", "remain_secure": 0}
+{"ts": 1786297423.7540534, "ts_iso": "2026-08-10T00:43:43", "event": "loop_start", "loop": 0}
+{"ts": 1786297424.3132021, "ts_iso": "2026-08-10T00:43:44", "event": "kill_block", "symbol": "VN30F1M", "reason": "entries_paused:max_drawdown_pct=100.00"}
+{"ts": 1786297424.313976, "ts_iso": "2026-08-10T00:43:44", "event": "loop_end", "loop": 0}
+{"ts": 1786297424.3156834, "ts_iso": "2026-08-10T00:43:44", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\live_suite_paper_results.json"}
