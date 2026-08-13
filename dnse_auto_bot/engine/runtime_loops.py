@@ -47,6 +47,7 @@ class RuntimeLoopsMixin:
             "heartbeat_loop": self._heartbeat_loop,
             "token_loop": self._token_refresh_loop,
             "ws_watchdog": self._ws_watchdog_loop,
+            "telegram_cmd": self._telegram_command_loop,
         }
         running = {t.get_name(): t for t in tasks}
         while not self._stop_flag:
@@ -231,6 +232,8 @@ class RuntimeLoopsMixin:
                 self.events.emit("circuit_open", **self.reconcile_breaker.snapshot())
         out["circuit"] = self.reconcile_breaker.snapshot()
         out["trading_paused"] = self._trading_paused
+        if not out.get("error") and not self.reconcile_breaker.trading_paused:
+            self._session_ready = True
         return out
 
     def _reconcile_mutate(
@@ -343,6 +346,10 @@ class RuntimeLoopsMixin:
         loop_idx = 0
         while not self._stop_flag:
             try:
+                if not getattr(self, "_session_ready", True):
+                    self.events.emit("eval_waiting_session", reason="session_not_ready")
+                    await asyncio.sleep(min(5.0, float(self.config.poll_seconds) or 5.0))
+                    continue
                 if self.config.wait_for_session and not self._market_open:
                     self.events.emit(
                         "eval_waiting_session",
@@ -411,9 +418,39 @@ class RuntimeLoopsMixin:
     async def _heartbeat_loop(self) -> None:
         while not self._stop_flag:
             self._apply_remote_kill()
+            try:
+                from dnse_auto_bot.engine.strategy_switch import maybe_apply_queued, process_switch_file
+
+                process_switch_file(self)
+                maybe_apply_queued(self)
+            except Exception as exc:
+                self.events.emit("switch_heartbeat_error", error=str(exc))
             self._write_health()
             self.metrics.write_prometheus(self.runtime / "metrics.prom")
+            try:
+                self.ohlc_store.save_all(force=False)
+            except Exception as exc:
+                self.events.emit("ohlc_persist_save_error", error=str(exc))
             await asyncio.sleep(self.config.heartbeat_seconds)
+
+    async def _telegram_command_loop(self) -> None:
+        while not self._stop_flag:
+            try:
+                if self.alerts.commands_enabled and self.alerts.telegram_token and self.alerts.telegram_chat:
+                    updates = self.alerts.poll_updates()
+                    for upd in updates:
+                        chat_id = upd.get("chat_id")
+                        text = upd.get("text") or ""
+                        reply = self.handle_telegram_command(text, chat_id)
+                        if reply:
+                            self.alerts.emit("telegram_cmd", level="info", reply=reply[:500])
+                            try:
+                                self.alerts._post_telegram(reply[:3500])
+                            except Exception:
+                                pass
+            except Exception as exc:
+                self.events.emit("telegram_cmd_error", error=str(exc))
+            await asyncio.sleep(5.0)
 
     async def _token_refresh_loop(self) -> None:
         while not self._stop_flag:

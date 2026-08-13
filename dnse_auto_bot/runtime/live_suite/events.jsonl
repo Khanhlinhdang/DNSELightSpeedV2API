@@ -80,3 +80,31 @@
 {"ts": 1786297424.3132021, "ts_iso": "2026-08-10T00:43:44", "event": "kill_block", "symbol": "VN30F1M", "reason": "entries_paused:max_drawdown_pct=100.00"}
 {"ts": 1786297424.313976, "ts_iso": "2026-08-10T00:43:44", "event": "loop_end", "loop": 0}
 {"ts": 1786297424.3156834, "ts_iso": "2026-08-10T00:43:44", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\live_suite_paper_results.json"}
+{"ts": 1786608308.6377442, "ts_iso": "2026-08-13T15:05:08", "event": "reconcile", "startup": true, "n_positions": 0, "n_orders": 0, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0, "active_path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\runtime\\live_suite\\oms_active.json"}}
+{"ts": 1786608308.6386833, "ts_iso": "2026-08-13T15:05:08", "event": "restore_session", "session_ready": true, "error": null, "circuit_open": false}
+{"ts": 1786608308.6461685, "ts_iso": "2026-08-13T15:05:08", "event": "setup_ok", "remain_secure": 0, "session_ready": true, "config_hash": "0f0bb3a6413459ac3ca65984d6f45b956349c0d3d4ee84f4895e77ad3d11b3ef", "restore": true}
+{"ts": 1786608308.6479645, "ts_iso": "2026-08-13T15:05:08", "event": "loop_start", "loop": 0}
+{"ts": 1786608312.3700404, "ts_iso": "2026-08-13T15:05:12", "event": "kill_block", "symbol": "VN30F1M", "reason": "entries_paused:max_drawdown_pct=100.00"}
+{"ts": 1786608312.3755896, "ts_iso": "2026-08-13T15:05:12", "event": "loop_end", "loop": 0}
+{"ts": 1786608312.3861258, "ts_iso": "2026-08-13T15:05:12", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\live_suite_paper_results.json"}
+{"ts": 1786608686.1715586, "ts_iso": "2026-08-13T15:11:26", "event": "reconcile", "startup": true, "n_positions": 0, "n_orders": 0, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0, "active_path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\runtime\\live_suite\\oms_active.json"}}
+{"ts": 1786608686.1724367, "ts_iso": "2026-08-13T15:11:26", "event": "restore_session", "session_ready": true, "error": null, "circuit_open": false}
+{"ts": 1786608686.179721, "ts_iso": "2026-08-13T15:11:26", "event": "setup_ok", "remain_secure": 0, "session_ready": true, "config_hash": "0f0bb3a6413459ac3ca65984d6f45b956349c0d3d4ee84f4895e77ad3d11b3ef", "restore": true}
+{"ts": 1786608686.1811671, "ts_iso": "2026-08-13T15:11:26", "event": "loop_start", "loop": 0}
+{"ts": 1786608687.9486582, "ts_iso": "2026-08-13T15:11:27", "event": "kill_block", "symbol": "VN30F1M", "reason": "entries_paused:max_drawdown_pct=100.00"}
+{"ts": 1786608687.9553175, "ts_iso": "2026-08-13T15:11:27", "event": "loop_end", "loop": 0}
+{"ts": 1786608687.9627728, "ts_iso": "2026-08-13T15:11:27", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\live_suite_paper_results.json"}
+{"ts": 1786613369.24462, "ts_iso": "2026-08-13T16:29:29", "event": "reconcile", "startup": true, "n_positions": 0, "n_orders": 0, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0, "active_path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\runtime\\live_suite\\oms_active.json"}}
+{"ts": 1786613369.2449586, "ts_iso": "2026-08-13T16:29:29", "event": "restore_session", "session_ready": true, "error": null, "circuit_open": false}
+{"ts": 1786613369.2467968, "ts_iso": "2026-08-13T16:29:29", "event": "setup_ok", "remain_secure": 0, "session_ready": true, "config_hash": "0f0bb3a6413459ac3ca65984d6f45b956349c0d3d4ee84f4895e77ad3d11b3ef", "restore": true}
+{"ts": 1786613369.2471561, "ts_iso": "2026-08-13T16:29:29", "event": "loop_start", "loop": 0}
+{"ts": 1786613376.827112, "ts_iso": "2026-08-13T16:29:36", "event": "kill_block", "symbol": "VN30F1M", "reason": "entries_paused:max_drawdown_pct=100.00"}
+{"ts": 1786613376.8287704, "ts_iso": "2026-08-13T16:29:36", "event": "loop_end", "loop": 0}
+{"ts": 1786613376.8303685, "ts_iso": "2026-08-13T16:29:36", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\live_suite_paper_results.json"}
+{"ts": 1786614426.6135516, "ts_iso": "2026-08-13T16:47:06", "event": "reconcile", "startup": true, "n_positions": 0, "n_orders": 0, "oms": {"n_intents": 0, "open": 0, "fills": 0, "rejects": 0, "timeouts": 0, "active_path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\runtime\\live_suite\\oms_active.json"}}
+{"ts": 1786614426.6138723, "ts_iso": "2026-08-13T16:47:06", "event": "restore_session", "session_ready": true, "error": null, "circuit_open": false}
+{"ts": 1786614426.615787, "ts_iso": "2026-08-13T16:47:06", "event": "setup_ok", "remain_secure": 0, "session_ready": true, "config_hash": "69fb10e6385cf473bac2353b2328f63cef5c4c2bfedcbf090cb6176a045d7638", "restore": true}
+{"ts": 1786614426.6160595, "ts_iso": "2026-08-13T16:47:06", "event": "loop_start", "loop": 0}
+{"ts": 1786614427.3658829, "ts_iso": "2026-08-13T16:47:07", "event": "kill_block", "symbol": "VN30F1M", "reason": "entries_paused:max_drawdown_pct=100.00"}
+{"ts": 1786614427.3674042, "ts_iso": "2026-08-13T16:47:07", "event": "loop_end", "loop": 0}
+{"ts": 1786614427.3694298, "ts_iso": "2026-08-13T16:47:07", "event": "results_written", "path": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\examples\\live_suite_paper_results.json"}

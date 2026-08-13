@@ -1,12 +1,12 @@
 {
-  "ts": 1786297424.3142083,
-  "ts_iso": "2026-08-10T00:43:44",
+  "ts": 1786614427.3679783,
+  "ts_iso": "2026-08-13T16:47:07",
   "mode": "paper",
   "symbols": [
     "VN30F1M"
   ],
   "symbol": "VN30F1M",
-  "strategy": "ema_crossover",
+  "strategy": "ema",
   "risk_profile": "balanced",
   "entries_paused": true,
   "pause_reason": "max_drawdown_pct=100.00",
@@ -17,7 +17,7 @@
   "last_bar_time": null,
   "bar_times": {},
   "metrics": {
-    "started_at": 1786297423.2022858,
+    "started_at": 1786614425.9615827,
     "loops": 1,
     "signals": 0,
     "places": 0,
@@ -33,7 +33,7 @@
     "last_latency_ms": 0.0,
     "place_latencies_ms": [],
     "last_event": "",
-    "uptime_seconds": 1.1117956638336182,
+    "uptime_seconds": 1.406081199645996,
     "avg_place_latency_ms": 0.0,
     "reject_rate": 0.0
   },
@@ -94,5 +94,25 @@
     "last_error": "",
     "trips": 0
   },
-  "affordability": {}
+  "affordability": {},
+  "session_ready": true,
+  "config_hash": "69fb10e6385cf473bac2353b2328f63cef5c4c2bfedcbf090cb6176a045d7638",
+  "restore": {
+    "reconcile": {
+      "startup": true,
+      "error": null,
+      "n_positions": 0,
+      "n_orders": 0,
+      "trading_paused": false
+    },
+    "session_ready": true,
+    "circuit_open": false,
+    "ohlc_loaded": 0
+  },
+  "heartbeat_seconds": 30.0,
+  "ohlc": {
+    "persist_dir": "C:\\Users\\ATK\\Desktop\\DNSELightSpeedV2API\\dnse_auto_bot\\runtime\\live_suite\\ohlc",
+    "n_series": 0,
+    "bars": {}
+  }
 }

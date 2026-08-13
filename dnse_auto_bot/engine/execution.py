@@ -80,10 +80,26 @@ class ExecutionPipeline:
             for i in range(self._workers)
         ]
 
+    async def drain(self, timeout: float = 5.0) -> Dict[str, Any]:
+        """Finish queued intents (or time out), then stop workers."""
+        queued = self._queue.qsize()
+        if not self._tasks:
+            return {"drained": True, "queued_at_start": queued}
+        drained = True
+        try:
+            await asyncio.wait_for(self._queue.join(), timeout=max(0.05, float(timeout)))
+        except asyncio.TimeoutError:
+            drained = False
+        await self.stop()
+        return {"drained": drained, "queued_at_start": queued}
+
     async def stop(self) -> None:
         self._stop.set()
         for _ in self._tasks:
-            await self._queue.put(None)  # type: ignore[arg-type]
+            try:
+                self._queue.put_nowait(None)  # type: ignore[arg-type]
+            except asyncio.QueueFull:
+                await self._queue.put(None)  # type: ignore[arg-type]
         if self._tasks:
             await asyncio.gather(*self._tasks, return_exceptions=True)
         self._tasks.clear()

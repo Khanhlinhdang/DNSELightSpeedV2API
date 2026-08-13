@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -136,6 +137,57 @@ class TestGetOhlcForEval(unittest.TestCase):
         bot.trader.get_ohlc.assert_called()
         self.assertEqual(out.get("source"), "ohlc_buffer")
         self.assertTrue(bot.ohlc_store.get("VN30F1M", "5").is_ready)
+
+
+class TestOhlcPersist(unittest.TestCase):
+    def test_roundtrip_save_load(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
+            store = OhlcBufferStore(default_lookback_days=5, persist_dir=Path(td), min_save_interval_sec=0)
+            ser = store.get_or_create("VN30F1M", "5")
+            ser.seed_from_rest(_rest_payload([100, 200, 300], [1.0, 2.0, 3.0]))
+            self.assertTrue(store.save_series(ser, force=True))
+            path = Path(td) / "VN30F1M_5.json"
+            self.assertTrue(path.exists())
+            store2 = OhlcBufferStore(default_lookback_days=5, persist_dir=Path(td))
+            loaded = store2.load_series("VN30F1M", "5")
+            self.assertIsNotNone(loaded)
+            self.assertEqual(loaded.t, [100, 200, 300])
+            self.assertEqual(loaded.c[-1], 3.0)
+            self.assertTrue(loaded.stale)
+
+    def test_rest_fail_uses_disk(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
+            cfg = EngineConfig.from_dict(
+                {
+                    "mode": "paper",
+                    "symbols": [{"symbol": "VN30F1M", "resolution": "5"}],
+                    "strategy": {"name": "hold", "params": {}},
+                    "ohlc_ws_buffer": True,
+                    "ohlc_persist": True,
+                    "ohlc_rest_reconcile_sec": 99999,
+                    "lookback_days": 5,
+                    "runtime_dir": td,
+                }
+            )
+            bot = object.__new__(DerivativeAutoBot)
+            bot.config = cfg
+            bot.ohlc_store = OhlcBufferStore(
+                default_lookback_days=5, persist_dir=Path(td) / "ohlc", min_save_interval_sec=0
+            )
+            bot.events = SimpleNamespace(emit=MagicMock())
+            bot.trader = MagicMock()
+            bot.trader.resolve.side_effect = Exception("no resolve")
+            ser = bot.ohlc_store.get_or_create("VN30F1M", "5")
+            ser.seed_from_rest(_rest_payload([100, 200], [1.0, 2.0]))
+            bot.ohlc_store.save_series(ser, force=True)
+            bot.ohlc_store = OhlcBufferStore(
+                default_lookback_days=5, persist_dir=Path(td) / "ohlc", min_save_interval_sec=0
+            )
+            bot.ohlc_store.load_series("VN30F1M", "5")
+            bot.trader.get_ohlc.side_effect = RuntimeError("rest down")
+            out = bot._get_ohlc_for_eval("VN30F1M", "5")
+            self.assertEqual(out.get("source"), "ohlc_persist")
+            self.assertEqual(out["t"], [100, 200])
 
 
 if __name__ == "__main__":

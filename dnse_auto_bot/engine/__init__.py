@@ -17,6 +17,7 @@ from .position_risk import PositionBracket, PositionRiskEngine
 from .registry import available, create, register, register_class
 from .ohlc_buffer import OhlcBarSeries, OhlcBufferStore, estimate_max_bars
 from .risk_api import build_portfolio_risk, validate_risk_overrides
+from .risk_gateway import GatewayDecision, evaluate_entry, evaluate_entry_for_bot
 from .session_watch import SessionStatus, SessionWatchConfig, SessionWatcher, resolve_windows
 
 __all__ = [
@@ -59,4 +60,6 @@ __all__ = [
     "AffordabilitySnapshot",
     "validate_risk_overrides",
     "build_portfolio_risk",
+    "GatewayDecision",
+    "evaluate_entry",
 ]

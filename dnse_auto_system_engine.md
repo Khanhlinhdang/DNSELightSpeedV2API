@@ -100,22 +100,24 @@ Ladder: **backtest → paper/verify → smoke → live qty=1 → forever**.
 
 ---
 
-## 4. Đánh giá tính năng (sau nâng cấp kết nối U1–U10)
+## 4. Đánh giá tính năng (sau P0–P3)
 
 | Nhóm | Mức | Ghi chú |
 |------|-----|---------|
 | Orchestrator (facade + mixins) | mạnh | Tách eval/exec/loops; `_runtime_lock` quanh OMS/bracket/reconcile |
-| Config + registry | mạnh | JSON + env; unknown keys warn / `strict_config` / `BOT_STRICT_CONFIG` |
+| Config + registry | mạnh | JSON + env; unknown keys warn / `strict_config`; `config_hash` |
 | Token OTP + backoff | mạnh | Ít spam OTP; alert critical sau N fail |
 | Session + gates | mạnh | Fail-closed live/smoke; `paper.session_ok` sync SessionWatcher |
-| Portfolio + position risk | mạnh | `risk_api.validate_risk_overrides`; bracket key trading/contract |
-| Affordability | mạnh | Eval + live cùng `evaluate_affordability`; reason `underfunded` thống nhất |
-| Reconcile circuit | mạnh | Half-open: cooldown hết → cho place/probe; sticky pause sync breaker |
-| OMS | mạnh | `oms_active.json` + **resume_with_exchange_orders** lúc startup |
-| Pipeline | mạnh hơn | Queue full → sync fallback cùng `_execute_intent_sync` |
-| Paper + backtest | khá | Opt-in afford/session hooks; vẫn ≠ exchange TP/SL / OTP |
-| Alerts / correlation | mạnh | Queue worker + `correlation_id` trên intent/events/OMS/alerts |
-| Observability | mạnh | health: pause, circuit, token, affordability |
+| RiskGateway | mạnh | Một cổng: remote_kill → circuit → session → gates → kill → pretrade → afford → OMS rate |
+| Restore / stop | mạnh | `restore_session` freeze eval; atomic `state.json`; pipeline drain + lock release |
+| Strategy switch | mạnh | Chỉ khi flat; file `SWITCH`; isolate exception per-symbol |
+| Affordability | mạnh | Eval + live cùng gateway; reason `underfunded` |
+| Reconcile circuit | mạnh | Half-open: cooldown hết → cho place/probe |
+| OMS | mạnh | `oms_active.json` + resume lúc startup |
+| Pipeline | mạnh | Queue fallback; drain khi stop |
+| Alerts / Telegram | mạnh | Outbound + inbound `/status /kill /pause /switch`; quiet hours |
+| Observability | mạnh | health: `session_ready`, `config_hash`, `restore`; log rotate/redact |
+| Deploy | đủ | `deploy/Dockerfile`, systemd, `watch_health` TTL |
 
 ---
 
@@ -124,6 +126,13 @@ Ladder: **backtest → paper/verify → smoke → live qty=1 → forever**.
 ### Đã làm (safety + connectivity)
 
 - Fail-closed tradable; circuit breaker + half-open pause sync
+- **RiskGateway** `evaluate_entry` — eval và live cùng thứ tự / reason code
+- **restore_session** trước place; eval freeze `session_not_ready`; atomic state save
+- Graceful stop: drain pipeline → persist → `bot_stopped` → release lock
+- StrategySwitcher (flat only) + file `runtime/SWITCH`; `evaluate` try/except per-symbol
+- Telegram inbound `/status /kill /pause /switch`; quiet hours chặn info, giữ critical
+- `watch_health` TTL (`3 * heartbeat_seconds`); EventLogger rotate 20MB + redact secrets
+- Deploy: `deploy/Dockerfile`, `deploy/dnse-auto-bot.service`, `deploy/HEALTHCHECK.md`
 - Affordability preflight thống nhất eval/live + `arm_when_funded` / `dynamic_size_to_qmax`
 - Token refresh exponential backoff
 - OMS active persist + **startup resume/adopt** + orphan cancel có kiểm soát (`oms_resume_on_startup`)
@@ -131,6 +140,7 @@ Ladder: **backtest → paper/verify → smoke → live qty=1 → forever**.
 - Pipeline queue fallback; paper tôn trọng session
 - Backtest hooks: `require_affordable`, `ppse_by_symbol`, `session_open_fn`
 - `risk_api` + config unknown-key warn/strict; `correlation_id`
+- **OHLC persist** `runtime/ohlc/{SYMBOL}_{tf}.json` — cache nến, REST reconcile sau load; fallback khi REST seed lỗi
 
 ### Config / env mới (connectivity)
 
@@ -139,6 +149,10 @@ Ladder: **backtest → paper/verify → smoke → live qty=1 → forever**.
 | `oms_resume_on_startup` / `BOT_OMS_RESUME` | `true` | Startup map OMS ↔ exchange orders |
 | `strict_config` / `BOT_STRICT_CONFIG` | `false` | Unknown config/risk keys → ValueError |
 | `reconcile_cancel_orphans` | `false` | Hủy open order không khớp OMS khi resume |
+| `alerts.quiet_hours` | `""` | Ví dụ `22:00-06:00` — chặn Telegram info |
+| `alerts.commands` | `true` | Poll `getUpdates` khi có token+chat_id |
+| `BOT_HEALTH` | `runtime/health.json` | Path cho `python -m dnse_auto_bot.ops.watch_health` |
+| `ohlc_persist` / `BOT_OHLC_PERSIST` | `true` | Lưu nến vào `runtime/ohlc/`; tắt nếu không cần cache |
 
 ### Còn lại (chấp nhận)
 
@@ -162,6 +176,10 @@ Ladder: **backtest → paper/verify → smoke → live qty=1 → forever**.
 | Paper ngoài giờ | force `session_ok=True` | Theo SessionWatcher |
 | Queue đầy | `queue_error` skip | Sync fallback + metric |
 | Config typo | im lặng | warn / strict |
+| Risk dual-path | eval ≠ live blockers | RiskGateway một thứ tự |
+| Restart | place trước khi OMS map | `restore_session` + freeze eval |
+| Đổi strategy | sửa JSON + restart | SWITCH / Telegram khi flat |
+| Health chết | không TTL | `watch_health` exit 2 |
 
 **Residual risk:** thiếu ký quỹ vẫn không place (đúng thiết kế); IMAP down dài → backoff token; backtest không chứng minh live fill/TP-SL sàn.
 
@@ -173,7 +191,7 @@ Ladder: **backtest → paper/verify → smoke → live qty=1 → forever**.
 python -m unittest discover -s dnse_auto_bot/tests -p "test_*.py" -q
 ```
 
-Connectivity suites: `test_affordability_live_path`, `test_oms_resume`, `test_runtime_lock`, `test_circuit_breaker` (half-open), `test_execution_pipeline`, `test_paper_session`, `test_backtest_hooks`, `test_risk_api`, `test_correlation_id`, config warn trong `test_engine_core`.
+Connectivity + upgrade suites: `test_risk_gateway`, `test_restore_session`, `test_strategy_switch`, `test_telegram_commands`, `test_watch_health_logs`, `test_system_session`, `test_affordability_live_path`, `test_oms_resume`, `test_runtime_lock`, `test_circuit_breaker`, `test_execution_pipeline`, `test_paper_session`, `test_backtest_hooks`, `test_risk_api`, `test_correlation_id`.
 
 Live opt-in: `test_live_dnse_integration.py` (cần credentials).
 
@@ -184,6 +202,10 @@ Live opt-in: `test_live_dnse_integration.py` (cần credentials).
 | Mục đích | Path |
 |----------|------|
 | Facade | `dnse_auto_bot/engine/bot.py` |
+| RiskGateway | `dnse_auto_bot/engine/risk_gateway.py` |
+| Strategy switch | `dnse_auto_bot/engine/strategy_switch.py` |
+| Health TTL | `python -m dnse_auto_bot.ops.watch_health` |
+| Deploy | `deploy/Dockerfile`, `deploy/dnse-auto-bot.service` |
 | Risk overrides API | `dnse_auto_bot/engine/risk_api.py` |
 | Example SMC | `dnse_auto_bot/examples/smc_full_bot_example.py` |
 | Config live/paper | `configs/smc_live.json`, `smc_paper.json`, `live_conservative.json` |

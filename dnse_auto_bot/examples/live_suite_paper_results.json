@@ -1,5 +1,5 @@
 {
-  "started_at": "2026-08-10 00:43:43",
+  "started_at": "2026-08-13 16:47:05",
   "config": {
     "version": 1,
     "mode": "paper",
@@ -78,6 +78,7 @@
     "session_poll_lunch_sec": 60.0,
     "ohlc_ws_buffer": false,
     "ohlc_rest_reconcile_sec": 600.0,
+    "ohlc_persist": true,
     "gate_fail_closed": null,
     "reconcile_fail_threshold": 5,
     "reconcile_pause_sec": 120.0,
@@ -120,7 +121,7 @@
   "loops": [
     {
       "loop": 0,
-      "ts": "2026-08-10 00:43:43",
+      "ts": "2026-08-13 16:47:06",
       "symbols": {
         "VN30F1M": {
           "symbol": "VN30F1M",
@@ -208,9 +209,9 @@
       "name": "HĐTL chỉ số VN30 1 tháng"
     }
   },
-  "finished_at": "2026-08-10 00:43:44",
+  "finished_at": "2026-08-13 16:47:07",
   "metrics": {
-    "started_at": 1786297423.2022858,
+    "started_at": 1786614425.9615827,
     "loops": 1,
     "signals": 0,
     "places": 0,
@@ -226,7 +227,7 @@
     "last_latency_ms": 0.0,
     "place_latencies_ms": [],
     "last_event": "",
-    "uptime_seconds": 1.112558126449585,
+    "uptime_seconds": 1.4070498943328857,
     "avg_place_latency_ms": 0.0,
     "reject_rate": 0.0
   }

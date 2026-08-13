@@ -338,16 +338,25 @@ class OrderManagementSystem:
             "open_after": len(self.open_intents()),
         }
 
+    def peek_rate_block(self) -> Optional[str]:
+        """Non-blocking hourly cap check (does not sleep for min interval)."""
+        if self.max_places_per_hour <= 0:
+            return None
+        now = time.time()
+        cutoff = now - 3600.0
+        stamps = [t for t in self._place_timestamps if t >= cutoff]
+        if len(stamps) >= self.max_places_per_hour:
+            return f"max_places_per_hour={self.max_places_per_hour}"
+        return None
+
     def _rate_limit(self) -> Optional[str]:
         now = time.time()
         elapsed = now - self._last_place_ts
         if elapsed < self.min_place_interval_sec:
             time.sleep(self.min_place_interval_sec - elapsed)
-        if self.max_places_per_hour > 0:
-            cutoff = now - 3600.0
-            self._place_timestamps = [t for t in self._place_timestamps if t >= cutoff]
-            if len(self._place_timestamps) >= self.max_places_per_hour:
-                return f"max_places_per_hour={self.max_places_per_hour}"
+        blocked = self.peek_rate_block()
+        if blocked:
+            return blocked
         return None
 
     def execute_live(

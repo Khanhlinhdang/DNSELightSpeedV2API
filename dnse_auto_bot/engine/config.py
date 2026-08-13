@@ -113,6 +113,7 @@ class EngineConfig:
     # Historic seed + WS incremental OHLC (opt-in; default REST every eval).
     ohlc_ws_buffer: bool = False
     ohlc_rest_reconcile_sec: float = 600.0
+    ohlc_persist: bool = True
     # Safety upgrades
     gate_fail_closed: Optional[bool] = None  # None → True for live/smoke, False for paper
     reconcile_fail_threshold: int = 5
@@ -156,6 +157,12 @@ class EngineConfig:
         d["symbol"] = self.symbol
         d["resolution"] = self.resolution
         return d
+
+    def config_hash(self) -> str:
+        import hashlib
+
+        raw = json.dumps(self.to_dict(), sort_keys=True, default=str, separators=(",", ":"))
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "EngineConfig":
@@ -298,6 +305,10 @@ def apply_env_overrides(cfg: EngineConfig) -> EngineConfig:
         cfg.ohlc_ws_buffer = True
     if os.getenv("BOT_OHLC_WS_BUFFER", "").strip().lower() in {"0", "false", "no"}:
         cfg.ohlc_ws_buffer = False
+    if os.getenv("BOT_OHLC_PERSIST", "").strip().lower() in {"1", "true", "yes"}:
+        cfg.ohlc_persist = True
+    if os.getenv("BOT_OHLC_PERSIST", "").strip().lower() in {"0", "false", "no"}:
+        cfg.ohlc_persist = False
     if os.getenv("BOT_OHLC_REST_RECONCILE_SEC"):
         cfg.ohlc_rest_reconcile_sec = float(os.getenv("BOT_OHLC_REST_RECONCILE_SEC", "600"))
     if os.getenv("BOT_GATE_FAIL_CLOSED", "").strip().lower() in {"1", "true", "yes"}:

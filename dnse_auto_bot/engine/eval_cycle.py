@@ -9,6 +9,7 @@ from dnse_auto_bot.engine.affordability import evaluate_affordability
 from dnse_auto_bot.engine.config import SymbolSpec
 from dnse_auto_bot.engine.execution import OrderIntent
 from dnse_auto_bot.engine.market_gates import evaluate_market_gates
+from dnse_auto_bot.engine.risk_gateway import evaluate_entry_for_bot
 from dnse_auto_bot.strategy import ACTION_BUY, StrategyContext, TradeSignal
 
 logger = logging.getLogger(__name__)
@@ -49,6 +50,7 @@ class EvalCycleMixin:
             lookback_days=int(self.config.lookback_days),
         )
         ser.seed_from_rest(ohlc)
+        self.ohlc_store.save_series(ser, force=True)
         return ser.to_dict()
 
     def _reconcile_ohlc_series(self, symbol: str, resolution: str) -> None:
@@ -72,16 +74,25 @@ class EvalCycleMixin:
         """
         OHLC for strategy eval.
 
-        - ohlc_ws_buffer off → REST every call (legacy).
+        - ohlc_ws_buffer off → REST every call (legacy); still persist last snapshot if enabled.
         - on + ready → buffer; periodic soft REST reconcile.
-        - on + not ready/stale → REST seed then buffer.
+        - on + not ready/stale → REST seed then buffer; disk cache if REST fails.
         """
         if not self.config.ohlc_ws_buffer:
-            return self.trader.get_ohlc(
+            ohlc = self.trader.get_ohlc(
                 symbol,
                 resolution=resolution,
                 lookback_days=int(self.config.lookback_days),
             )
+            if getattr(self.config, "ohlc_persist", True) and (ohlc.get("t") or []):
+                ser = self.ohlc_store.get_or_create(
+                    symbol,
+                    resolution,
+                    lookback_days=int(self.config.lookback_days),
+                )
+                ser.seed_from_rest(ohlc)
+                self.ohlc_store.save_series(ser, force=False)
+            return ohlc
         self._register_ohlc_aliases(symbol, resolution)
         ser = self.ohlc_store.get_or_create(
             symbol,
@@ -93,7 +104,16 @@ class EvalCycleMixin:
                 return self._seed_ohlc_series(symbol, resolution, force=True)
             except Exception as exc:
                 self.events.emit("ohlc_seed_error", symbol=symbol, error=str(exc))
-                # Fallback raw REST without marking ready
+                if ser.t:
+                    self.events.emit(
+                        "ohlc_persist_fallback",
+                        symbol=symbol,
+                        bars=len(ser.t),
+                        error=str(exc),
+                    )
+                    out = ser.to_dict()
+                    out["source"] = "ohlc_persist"
+                    return out
                 return self.trader.get_ohlc(
                     symbol,
                     resolution=resolution,
@@ -108,6 +128,10 @@ class EvalCycleMixin:
         self.events.emit("loop_start", loop=loop_idx)
         if self._apply_remote_kill():
             out["remote_kill"] = True
+            return out
+        if not getattr(self, "_session_ready", True):
+            out["session_ready"] = False
+            out["execution"] = {"skipped": True, "reason": "session_not_ready"}
             return out
         for spec in self.config.enabled_symbols():
             out["symbols"][spec.symbol] = self._evaluate_symbol(spec)
@@ -165,12 +189,6 @@ class EvalCycleMixin:
             cfg=self.gate_cfg,
         )
         out["gate"] = {"ok": gate.ok, "reason": gate.reason}
-        if not gate.ok:
-            self.metrics.mark_gate_block()
-            self.events.emit("gate_block", symbol=symbol, reason=gate.reason)
-            out["signal"] = TradeSignal.hold(gate.reason).to_dict()
-            out["execution"] = {"skipped": True, "reason": gate.reason}
-            return out
 
         marks = {}
         if snap.get("last_price") is not None:
@@ -187,6 +205,18 @@ class EvalCycleMixin:
             realized_pnl_vnd=self.position_risk.realized_pnl_vnd,
         )
         out["kill"] = {"ok": kill.ok, "reason": kill.reason}
+
+        early = evaluate_entry_for_bot(self, gate=gate)
+        if not early.ok:
+            if early.stage == "gates":
+                self.metrics.mark_gate_block()
+                self.events.emit("gate_block", symbol=symbol, reason=early.reason)
+            else:
+                self.events.emit("eval_skip", symbol=symbol, reason=early.reason, stage=early.stage)
+            out["signal"] = TradeSignal.hold(early.reason).to_dict()
+            out["execution"] = {"skipped": True, "reason": early.reason, "gateway": early.to_dict()}
+            return out
+
         if not kill.ok:
             self.events.emit("kill_block", symbol=symbol, reason=kill.reason)
             self.alerts.emit("kill_block", level="warning", symbol=symbol, reason=kill.reason)
@@ -254,9 +284,21 @@ class EvalCycleMixin:
         if min_bars and n_bars < min_bars:
             signal = TradeSignal.hold("warmup")
         else:
-            signal = strat.evaluate(ctx)
+            try:
+                signal = strat.evaluate(ctx)
+            except Exception as exc:
+                logger.warning("strategy evaluate failed for %s: %s", symbol, exc)
+                self.events.emit(
+                    "strategy_evaluate_error",
+                    symbol=symbol,
+                    error=str(exc),
+                )
+                self.metrics.mark_error(f"strategy_evaluate:{symbol}")
+                signal = TradeSignal.hold(f"strategy_error:{type(exc).__name__}")
         if not isinstance(signal, TradeSignal):
-            raise TypeError("Strategy.evaluate must return TradeSignal")
+            self.events.emit("strategy_bad_return", symbol=symbol, got=type(signal).__name__)
+            self.metrics.mark_error(f"strategy_bad_return:{symbol}")
+            signal = TradeSignal.hold("strategy_bad_return")
         self.metrics.mark_signal()
         out["ohlc_bars"] = n_bars
         out["ohlc_source"] = ohlc.get("source") or "rest"
@@ -288,45 +330,82 @@ class EvalCycleMixin:
             out["execution"] = {"skipped": True, "reason": "allocator_weight_zero"}
             return out
 
-        if signal.is_entry and self.config.mode != "paper":
+        if signal.is_entry:
             side = signal.side or ("NB" if signal.action == ACTION_BUY else "NS")
-            aff = evaluate_affordability(
-                symbol=symbol,
-                side=side or "NB",
-                want_qty=qty,
-                ppse=snap.get("ppse"),
-                remain_secure=remain,
-                require_affordable=bool(self.portfolio_cfg.require_affordable),
-                dynamic_size_to_qmax=bool(self.config.dynamic_size_to_qmax),
-                min_remain_secure=int(getattr(self.portfolio_cfg, "min_remain_secure", 0) or 0),
+            quote = snap.get("quote") or {}
+            pre = self.portfolio.check_pretrade(
+                quantity=qty,
+                last_price=snap.get("last_price"),
+                signal_price=signal.price,
+                bid=quote.get("bid"),
+                ask=quote.get("ask"),
+                has_symbol_position=bool(sym_positions or positions),
             )
-            self.affordability.remember(aff)
-            out["affordability"] = aff.to_dict()
-            if not aff.affordable:
-                self.events.emit(
-                    "underfunded",
+            skip_afford = self.config.mode == "paper"
+            aff = None
+            if not skip_afford:
+                aff = evaluate_affordability(
                     symbol=symbol,
-                    qmax=aff.qmax,
-                    want_qty=aff.want_qty,
-                    remain_secure=aff.remain_secure,
+                    side=side or "NB",
+                    want_qty=qty,
+                    ppse=snap.get("ppse"),
+                    remain_secure=remain,
+                    require_affordable=bool(self.portfolio_cfg.require_affordable),
+                    dynamic_size_to_qmax=bool(self.config.dynamic_size_to_qmax),
+                    min_remain_secure=int(getattr(self.portfolio_cfg, "min_remain_secure", 0) or 0),
                 )
-                if self.config.arm_when_funded:
-                    self.alerts.emit(
+                self.affordability.remember(aff)
+                out["affordability"] = aff.to_dict()
+            px = signal.price or snap.get("last_price") or 0.0
+            day_block = self._day_budget_ok(float(px or 0), int(qty)) if px else None
+            oms_block = self.oms.peek_rate_block() if hasattr(self.oms, "peek_rate_block") else None
+            gw = evaluate_entry_for_bot(
+                self,
+                gate=gate,
+                kill=kill,
+                pretrade=pre,
+                afford=aff,
+                skip_afford=skip_afford,
+                oms_rate_block=oms_block,
+                day_budget_block=day_block,
+                want_qty=qty,
+            )
+            if not gw.ok:
+                if gw.reason == "underfunded":
+                    self.events.emit(
                         "underfunded",
-                        level="warning",
                         symbol=symbol,
-                        qmax=aff.qmax,
-                        want_qty=aff.want_qty,
+                        qmax=(aff.qmax if aff else 0),
+                        want_qty=qty,
+                        remain_secure=remain,
                     )
+                    if self.config.arm_when_funded:
+                        self.alerts.emit(
+                            "underfunded",
+                            level="warning",
+                            symbol=symbol,
+                            qmax=(aff.qmax if aff else 0),
+                            want_qty=qty,
+                        )
+                        out["execution"] = {
+                            "skipped": True,
+                            "reason": "underfunded",
+                            "arm_when_funded": True,
+                            "affordability": aff.to_dict() if aff else {},
+                            "gateway": gw.to_dict(),
+                        }
+                        return out
+                    # arm_when_funded off: still dispatch; live path re-skips underfunded
+                else:
+                    self.events.emit("eval_skip", symbol=symbol, reason=gw.reason, stage=gw.stage)
                     out["execution"] = {
                         "skipped": True,
-                        "reason": "underfunded",
-                        "arm_when_funded": True,
-                        "affordability": aff.to_dict(),
+                        "reason": gw.reason,
+                        "gateway": gw.to_dict(),
                     }
                     return out
-            elif aff.effective_qty > 0:
-                qty = int(aff.effective_qty)
+            elif gw.quantity > 0:
+                qty = int(gw.quantity)
 
         intent_meta: Dict[str, Any] = {
             "snap": snap,

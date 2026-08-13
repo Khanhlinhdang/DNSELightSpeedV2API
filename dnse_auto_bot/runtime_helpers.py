@@ -18,18 +18,61 @@ logger = logging.getLogger(__name__)
 class EventLogger:
     """Structured JSONL event log + mirrored Python logging."""
 
-    def __init__(self, path: Path, *, also_log: bool = True):
+    REDACT_KEYS = ("token", "otp", "password", "secret")
+
+    def __init__(self, path: Path, *, also_log: bool = True, max_bytes: int = 20 * 1024 * 1024):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.also_log = also_log
+        self.max_bytes = int(max_bytes)
+        self._fh = self.path.open("a", encoding="utf-8")
+
+    @classmethod
+    def redact(cls, obj: Any) -> Any:
+        if isinstance(obj, dict):
+            out: Dict[str, Any] = {}
+            for k, v in obj.items():
+                kl = str(k).lower()
+                if any(s in kl for s in cls.REDACT_KEYS):
+                    out[k] = "***"
+                else:
+                    out[k] = cls.redact(v)
+            return out
+        if isinstance(obj, list):
+            return [cls.redact(x) for x in obj]
+        return obj
+
+    def _maybe_rotate(self) -> None:
+        if self.max_bytes <= 0:
+            return
+        try:
+            self._fh.flush()
+            size = self.path.stat().st_size
+        except OSError:
+            return
+        if size < self.max_bytes:
+            return
+        try:
+            self._fh.close()
+        except Exception:
+            pass
+        dest = self.path.with_name(self.path.name + ".1")
+        try:
+            if dest.exists():
+                dest.unlink()
+            self.path.replace(dest)
+        except OSError as exc:
+            logger.warning("event log rotate failed: %s", exc)
         self._fh = self.path.open("a", encoding="utf-8")
 
     def emit(self, event: str, **payload: Any) -> Dict[str, Any]:
-        row = {"ts": time.time(), "ts_iso": time.strftime("%Y-%m-%dT%H:%M:%S"), "event": event, **payload}
+        safe = self.redact(dict(payload))
+        row = {"ts": time.time(), "ts_iso": time.strftime("%Y-%m-%dT%H:%M:%S"), "event": event, **safe}
+        self._maybe_rotate()
         self._fh.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
         self._fh.flush()
         if self.also_log:
-            logger.info("%s %s", event, {k: v for k, v in payload.items() if k not in {"body", "raw"}})
+            logger.info("%s %s", event, {k: v for k, v in safe.items() if k not in {"body", "raw"}})
         return row
 
     def close(self) -> None:
@@ -147,10 +190,10 @@ class BotStateStore:
     def save(self) -> None:
         self.state.state_version = CURRENT_STATE_VERSION
         self.state.last_heartbeat = time.time()
-        self.path.write_text(
-            json.dumps(self.state.to_dict(), ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
+        payload = json.dumps(self.state.to_dict(), ensure_ascii=False, indent=2)
+        tmp = self.path.with_name(self.path.name + ".tmp")
+        tmp.write_text(payload, encoding="utf-8")
+        os.replace(tmp, self.path)
 
     def remember_execution(self, key: str, *, limit: int = 5000) -> None:
         if key in self.state.executed_keys:

@@ -1,0 +1,17 @@
+[Unit]
+Description=DNSE derivative auto-bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/dnse-auto-bot
+Environment=BOT_CONFIG=/opt/dnse-auto-bot/dnse_auto_bot/configs/default.json
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -m dnse_auto_bot forever
+Restart=on-failure
+RestartSec=5
+# Single instance is also enforced by runtime/bot.lock
+
+[Install]
+WantedBy=multi-user.target

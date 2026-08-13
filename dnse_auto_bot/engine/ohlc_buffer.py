@@ -6,9 +6,12 @@ Schema matches DerivativeTrading.get_ohlc(): {t,o,h,l,c,v,symbol,resolution,...}
 """
 from __future__ import annotations
 
+import json
 import logging
+import os
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
@@ -225,15 +228,51 @@ class OhlcBarSeries:
             "source": "ohlc_buffer",
         }
 
+    def to_persist_dict(self) -> Dict[str, Any]:
+        return {
+            **self.to_dict(),
+            "source": "ohlc_persist",
+            "max_bars": self.max_bars,
+            "seeded_at": self.seeded_at,
+            "last_rest_at": self.last_rest_at,
+            "saved_at": time.time(),
+        }
+
+    @classmethod
+    def from_persist_dict(cls, data: Dict[str, Any]) -> "OhlcBarSeries":
+        ser = cls(
+            symbol=str(data.get("symbol") or ""),
+            resolution=str(data.get("resolution") or "5"),
+            max_bars=int(data.get("max_bars") or 500),
+            contract=data.get("contract"),
+        )
+        ser.seed_from_rest(data)
+        ser.seeded_at = float(data.get("seeded_at") or ser.seeded_at or 0.0)
+        ser.last_rest_at = float(data.get("last_rest_at") or 0.0)
+        # Force REST reconcile on next eval — disk is a cache, not live truth.
+        ser.stale = True
+        return ser
+
 
 class OhlcBufferStore:
     """Multi-symbol/resolution store with WS symbol alias lookup."""
 
-    def __init__(self, default_lookback_days: int = 5):
+    def __init__(
+        self,
+        default_lookback_days: int = 5,
+        persist_dir: Optional[Path] = None,
+        *,
+        min_save_interval_sec: float = 15.0,
+    ):
         self.default_lookback_days = int(default_lookback_days)
+        self.persist_dir = Path(persist_dir) if persist_dir else None
+        self.min_save_interval_sec = float(min_save_interval_sec)
         self._series: Dict[Tuple[str, str], OhlcBarSeries] = {}
         # alias (upper) -> logical key (symbol_upper, resolution)
         self._aliases: Dict[str, Tuple[str, str]] = {}
+        self._last_save_at: Dict[Tuple[str, str], float] = {}
+        if self.persist_dir:
+            self.persist_dir.mkdir(parents=True, exist_ok=True)
 
     @staticmethod
     def _key(symbol: str, resolution: str) -> Tuple[str, str]:
@@ -330,4 +369,84 @@ class OhlcBufferStore:
             float(c or 0),
             float(v or 0),
         )
+        if closed:
+            self.save_series(ser, force=False)
         return ser
+
+    def persist_path(self, symbol: str, resolution: str) -> Optional[Path]:
+        if self.persist_dir is None:
+            return None
+        safe = f"{symbol}_{resolution}.json".replace("/", "_").replace("\\", "_")
+        return self.persist_dir / safe
+
+    def load_series(self, symbol: str, resolution: str) -> Optional[OhlcBarSeries]:
+        path = self.persist_path(symbol, resolution)
+        if path is None or not path.exists():
+            return None
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            logger.warning("ohlc persist load failed %s: %s", path, exc)
+            return None
+        if not (data.get("t") or []):
+            return None
+        ser = OhlcBarSeries.from_persist_dict(data)
+        k = self._key(symbol, resolution)
+        ser.symbol = k[0]
+        ser.resolution = k[1]
+        self._series[k] = ser
+        self.register_alias(k[0], k[0], k[1])
+        return ser
+
+    def save_series(self, ser: OhlcBarSeries, *, force: bool = False) -> bool:
+        if self.persist_dir is None or not ser.t:
+            return False
+        k = self._key(ser.symbol, ser.resolution)
+        now = time.time()
+        last = self._last_save_at.get(k, 0.0)
+        if not force and (now - last) < self.min_save_interval_sec:
+            return False
+        path = self.persist_path(ser.symbol, ser.resolution)
+        if path is None:
+            return False
+        tmp = path.with_name(path.name + ".tmp")
+        try:
+            tmp.write_text(
+                json.dumps(ser.to_persist_dict(), ensure_ascii=False),
+                encoding="utf-8",
+            )
+            os.replace(tmp, path)
+            self._last_save_at[k] = now
+            return True
+        except OSError as exc:
+            logger.warning("ohlc persist save failed %s: %s", path, exc)
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+            return False
+
+    def save_all(self, *, force: bool = True) -> int:
+        n = 0
+        for ser in self._series.values():
+            if self.save_series(ser, force=force):
+                n += 1
+        return n
+
+    def load_all(self, specs: List[Any]) -> int:
+        """Load persisted series for enabled symbol specs (symbol, resolution)."""
+        n = 0
+        for spec in specs or []:
+            symbol = getattr(spec, "symbol", None) or (spec[0] if isinstance(spec, (list, tuple)) else spec)
+            resolution = getattr(spec, "resolution", None) or (spec[1] if isinstance(spec, (list, tuple)) and len(spec) > 1 else "5")
+            ser = self.load_series(str(symbol), str(resolution))
+            if ser is not None:
+                n += 1
+        return n
+
+    def snapshot(self) -> Dict[str, Any]:
+        return {
+            "persist_dir": str(self.persist_dir) if self.persist_dir else None,
+            "n_series": len(self._series),
+            "bars": {f"{k[0]}_{k[1]}": len(s.t) for k, s in self._series.items()},
+        }

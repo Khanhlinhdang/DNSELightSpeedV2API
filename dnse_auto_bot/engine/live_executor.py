@@ -7,7 +7,10 @@ import logging
 import time
 from typing import Any, Dict, Optional
 
+from dnse_auto_bot.engine.affordability import refresh_affordability_from_trader
 from dnse_auto_bot.engine.execution import OrderIntent
+from dnse_auto_bot.engine.risk_gateway import evaluate_entry_for_bot
+from dnse_auto_bot.risk import RiskDecision
 from dnse_auto_bot.sdk.trading import DNSEAPIError, OrderValidationError
 from dnse_auto_bot.strategy import ACTION_BUY, ACTION_SELL, TradeSignal
 
@@ -22,8 +25,12 @@ class LiveExecutorMixin:
 
     def _dispatch_intent(self, intent: OrderIntent) -> Dict[str, Any]:
         self._sync_trading_pause()
+        if not getattr(self, "_session_ready", True):
+            return {"skipped": True, "reason": "session_not_ready"}
         if self.reconcile_breaker.trading_paused:
             return {"skipped": True, "reason": "circuit_open"}
+        if self._stop_flag:
+            return {"skipped": True, "reason": "stopping"}
         if self._pipeline is not None:
             if self._pipeline.try_submit(intent):
                 return {"queued": True}
@@ -205,8 +212,19 @@ class LiveExecutorMixin:
             has_symbol_position=bool(pos),
         )
         result["pretrade"] = {"ok": pre.ok, "reason": pre.reason, "quantity": qty}
+        kill_dec = None
+        if not intent.meta.get("kill_ok", True):
+            kill_dec = RiskDecision(False, "kill_block")
         if not pre.ok:
-            return {**result, "skipped": True, "reason": pre.reason}
+            gw = evaluate_entry_for_bot(
+                self,
+                kill=kill_dec,
+                pretrade=pre,
+                skip_afford=True,
+                want_qty=int(qty),
+            )
+            result["gateway"] = gw.to_dict()
+            return {**result, "skipped": True, "reason": gw.reason}
 
         price = signal.price
         if price is None:
@@ -218,11 +236,7 @@ class LiveExecutorMixin:
                 )
             )
         result["price"] = price
-        budget_block = self._day_budget_ok(float(price), int(qty))
-        if budget_block:
-            return {**result, "skipped": True, "reason": budget_block}
-
-        from dnse_auto_bot.engine.affordability import refresh_affordability_from_trader
+        budget_block = self._day_budget_ok(float(price), int(qty)) if price is not None else None
 
         aff = refresh_affordability_from_trader(
             self.trader,
@@ -244,10 +258,22 @@ class LiveExecutorMixin:
             "reason": aff.reason,
             "effective_qty": aff.effective_qty,
         }
-        if not aff.affordable:
-            return {**result, "skipped": True, "reason": "underfunded"}
-        if aff.effective_qty > 0:
-            qty = int(aff.effective_qty)
+        oms_block = self.oms.peek_rate_block() if hasattr(self.oms, "peek_rate_block") else None
+        gw = evaluate_entry_for_bot(
+            self,
+            kill=kill_dec,
+            pretrade=pre,
+            afford=aff,
+            skip_afford=False,
+            oms_rate_block=oms_block,
+            day_budget_block=budget_block,
+            want_qty=int(qty),
+        )
+        result["gateway"] = gw.to_dict()
+        if not gw.ok:
+            return {**result, "skipped": True, "reason": gw.reason}
+        if gw.quantity > 0:
+            qty = int(gw.quantity)
 
         self.tokens.ensure()
         oms_intent = self.oms.create(

@@ -181,7 +181,10 @@ class DerivativeAutoBot(EvalCycleMixin, LiveExecutorMixin, RuntimeLoopsMixin):
         )
         self._session_status: SessionStatus = self.session_watcher.last
         self._market_open = True
-        self.ohlc_store = OhlcBufferStore(default_lookback_days=int(self.config.lookback_days))
+        self.ohlc_store = OhlcBufferStore(
+            default_lookback_days=int(self.config.lookback_days),
+            persist_dir=(runtime / "ohlc") if bool(getattr(self.config, "ohlc_persist", True)) else None,
+        )
         self._pipeline: Optional[ExecutionPipeline] = None
         self._lock: Optional[InstanceLock] = None
         self._stop_flag = False
@@ -194,6 +197,11 @@ class DerivativeAutoBot(EvalCycleMixin, LiveExecutorMixin, RuntimeLoopsMixin):
         )
         self._trading_paused = False
         self._runtime_lock = threading.RLock()
+        self._session_ready = True
+        self._last_restore: Dict[str, Any] = {}
+        self._pending_switch: Optional[Dict[str, Any]] = None
+        self._strategy_name = str(self.config.strategy.name)
+        self._telegram_offset = 0
         self.affordability = AffordabilityTracker(
             min_interval_sec=float(self.config.affordability_check_sec)
         )
@@ -286,13 +294,23 @@ class DerivativeAutoBot(EvalCycleMixin, LiveExecutorMixin, RuntimeLoopsMixin):
             tasks.append(asyncio.create_task(self._reconcile_loop(), name="reconcile_loop"))
             tasks.append(asyncio.create_task(self._heartbeat_loop(), name="heartbeat_loop"))
             tasks.append(asyncio.create_task(self._token_refresh_loop(), name="token_loop"))
+            if self.alerts.commands_enabled and self.alerts.telegram_token and self.alerts.telegram_chat:
+                tasks.append(asyncio.create_task(self._telegram_command_loop(), name="telegram_cmd"))
             await self._wait_stop(tasks)
         finally:
+            self._stop_flag = True
+            if self._pipeline:
+                try:
+                    await self._pipeline.drain(timeout=5.0)
+                except Exception as exc:
+                    self.events.emit("pipeline_drain_error", error=str(exc))
+                    try:
+                        await self._pipeline.stop()
+                    except Exception:
+                        pass
             for t in tasks:
                 t.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
-            if self._pipeline:
-                await self._pipeline.stop()
             await self._ws_stop()
             self.report["finished_at"] = _now()
             self.report["metrics"] = self.metrics.snapshot()
@@ -300,7 +318,7 @@ class DerivativeAutoBot(EvalCycleMixin, LiveExecutorMixin, RuntimeLoopsMixin):
                 self._write_results()
             except Exception:
                 pass
-            self.alerts.emit("bot_stopped", level="info", **self.metrics.snapshot())
+            self.alerts.emit("bot_stopped", level="critical", **self.metrics.snapshot())
             self.events.emit("run_forever_stop")
             self._shutdown_sync()
         return self.report
@@ -308,6 +326,95 @@ class DerivativeAutoBot(EvalCycleMixin, LiveExecutorMixin, RuntimeLoopsMixin):
     def request_stop(self) -> None:
         self._stop_flag = True
         self.events.emit("stop_requested")
+
+    def restore_session(self) -> Dict[str, Any]:
+        """Load local state, resume OMS vs exchange, freeze eval until the book is mapped."""
+        out: Dict[str, Any] = {}
+        try:
+            rec = self.reconcile_exchange(startup=True)
+            out["reconcile"] = {
+                k: rec.get(k)
+                for k in (
+                    "startup",
+                    "error",
+                    "n_positions",
+                    "n_orders",
+                    "oms_resume",
+                    "cancelled_orphans",
+                    "trading_paused",
+                )
+                if k in rec or k == "error"
+            }
+            rec_error = bool(rec.get("error"))
+            circuit_open = bool(self.reconcile_breaker.trading_paused)
+            self._session_ready = (not rec_error) and (not circuit_open)
+            out["session_ready"] = self._session_ready
+            out["circuit_open"] = circuit_open
+            if rec_error:
+                out["error"] = rec.get("error")
+        except Exception as exc:
+            self._session_ready = False
+            out["error"] = str(exc)
+            out["session_ready"] = False
+        if getattr(self.config, "ohlc_persist", True):
+            try:
+                loaded = self.ohlc_store.load_all(self.config.enabled_symbols())
+                out["ohlc_loaded"] = loaded
+                if loaded:
+                    self.events.emit("ohlc_persist_loaded", n=loaded)
+            except Exception as exc:
+                out["ohlc_load_error"] = str(exc)
+        self._last_restore = dict(out)
+        self.events.emit(
+            "restore_session",
+            session_ready=self._session_ready,
+            error=out.get("error"),
+            circuit_open=out.get("circuit_open"),
+        )
+        return out
+
+    def switch_strategy(self, name: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        from dnse_auto_bot.engine.strategy_switch import switch_strategy as _switch
+
+        result = _switch(self, name, params)
+        self._write_health()
+        return result.to_dict()
+
+    def handle_telegram_command(self, text: str, chat_id: Any = None) -> str:
+        expected = str(self.alerts.telegram_chat or "")
+        if expected and chat_id is not None and str(chat_id) != expected:
+            return ""
+        parts = str(text or "").strip().split()
+        if not parts:
+            return ""
+        cmd = parts[0].lower().lstrip("/")
+        if cmd == "status":
+            snap = {
+                "mode": self.config.mode,
+                "strategy": getattr(self, "_strategy_name", None)
+                or getattr(self.strategy, "name", type(self.strategy).__name__),
+                "session_ready": bool(getattr(self, "_session_ready", True)),
+                "entries_paused": self.portfolio.entries_paused,
+                "trading_paused": bool(self._trading_paused or self.reconcile_breaker.trading_paused),
+                "oms_open": (self.oms.stats() or {}).get("open"),
+            }
+            return json.dumps(snap, ensure_ascii=False, default=str)
+        if cmd == "kill":
+            (self.runtime / "KILL").write_text("1", encoding="utf-8")
+            self._apply_remote_kill()
+            self.request_stop()
+            return "kill_ok"
+        if cmd == "pause":
+            self.portfolio.pause("telegram")
+            self._persist_risk_state()
+            return "paused"
+        if cmd == "switch":
+            if len(parts) < 2:
+                return "usage: /switch name"
+            name = parts[1]
+            out = self.switch_strategy(name)
+            return json.dumps(out, ensure_ascii=False)
+        return "unknown_command"
 
     def _remote_kill_active(self) -> bool:
         if os.getenv("BOT_KILL", "").strip().lower() in {"1", "true", "yes"}:
@@ -362,9 +469,15 @@ class DerivativeAutoBot(EvalCycleMixin, LiveExecutorMixin, RuntimeLoopsMixin):
         bal = self.trader.get_balances()
         self.portfolio.reset_day_if_needed(bal["remain_secure"])
         self.paper.cash_secure = float(bal.get("remain_secure") or 0)
-        self.reconcile_exchange(startup=True)
+        restore = self.restore_session()
         self._persist_risk_state()
-        self.events.emit("setup_ok", remain_secure=bal["remain_secure"])
+        self.events.emit(
+            "setup_ok",
+            remain_secure=bal["remain_secure"],
+            session_ready=self._session_ready,
+            config_hash=self.config.config_hash(),
+            restore=restore.get("session_ready"),
+        )
         self._apply_remote_kill()
 
     def _shutdown_sync(self) -> None:
@@ -374,6 +487,10 @@ class DerivativeAutoBot(EvalCycleMixin, LiveExecutorMixin, RuntimeLoopsMixin):
             self.events.emit("strategy_on_stop_error", error=str(exc))
         self._persist_risk_state()
         self.state_store.save()
+        try:
+            self.ohlc_store.save_all(force=True)
+        except Exception as exc:
+            self.events.emit("ohlc_persist_save_error", error=str(exc))
         self.metrics.write_prometheus(self.runtime / "metrics.prom")
         self.events.close()
         if self._lock:
@@ -406,7 +523,8 @@ class DerivativeAutoBot(EvalCycleMixin, LiveExecutorMixin, RuntimeLoopsMixin):
                 "mode": self.config.mode,
                 "symbols": [s.symbol for s in self.config.enabled_symbols()],
                 "symbol": self.config.symbol,
-                "strategy": getattr(self.strategy, "name", type(self.strategy).__name__),
+                "strategy": getattr(self, "_strategy_name", None)
+                or getattr(self.strategy, "name", type(self.strategy).__name__),
                 "risk_profile": self.portfolio_cfg.profile.value,
                 "entries_paused": self.portfolio.entries_paused,
                 "pause_reason": self.portfolio.pause_reason,
@@ -428,6 +546,11 @@ class DerivativeAutoBot(EvalCycleMixin, LiveExecutorMixin, RuntimeLoopsMixin):
                 "trading_paused": self._trading_paused or self.reconcile_breaker.trading_paused,
                 "circuit": self.reconcile_breaker.snapshot(),
                 "affordability": self.affordability.snapshot(),
+                "session_ready": bool(getattr(self, "_session_ready", True)),
+                "config_hash": self.config.config_hash(),
+                "restore": getattr(self, "_last_restore", {}) or {},
+                "heartbeat_seconds": float(self.config.heartbeat_seconds),
+                "ohlc": self.ohlc_store.snapshot(),
             }
         )
 
